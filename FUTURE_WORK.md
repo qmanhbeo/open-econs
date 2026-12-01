@@ -642,3 +642,19 @@ The strict 1e-6 coef AND se assertions in tests/stata/tests/test_stata_rreg.py
 now PASS (xfail removed). Root cause and fix documented in
 methodology/linear/robust_reg.md. No further work required.
 
+## Time-series and Oaxaca backend upgrades
+
+- **Statsmodels 0.15 is deferred.** The `<0.15` bound keeps the ARDL bounds
+  result fields consumed by the wrapper and the RNG used by seeded Oaxaca
+  bootstraps. Version 0.15 renamed the bounds fields and defaults Oaxaca to
+  a private generator, so setting NumPy's global seed no longer controls the
+  draws. Support both bounds result contracts and pass an explicit RNG for
+  Oaxaca while preserving the existing seeded behavior before lifting the
+  bound. See `methodology/timeseries/ardl.md`.
+- **Arch 9 is deferred.** The `<9` bound preserves the unit-root reference
+  tables and the GARCH backend's typed keyword spellings. Preserve the existing
+  Stata p-value convention, label the new critical-value tables, and reconcile
+  the case-insensitive GARCH runtime options with both versions' type
+  annotations before lifting the bound. See
+  `methodology/timeseries/unitroot_cv_and_dfgls.md`.
+

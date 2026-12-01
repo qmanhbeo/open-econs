@@ -34,18 +34,18 @@ classifiers = [
 dependencies = [
     "numpy>=1.26",
     "pandas>=2.2",
-    "statsmodels>=0.14",
+    "statsmodels>=0.14,<0.15",
     "formulaic>=1.0",
     "scipy>=1.11",
     "linearmodels>=6.0",
     "jinja2>=3.0",
     "pyfixest==0.60.0",
-    "arch>=7.0",
+    "arch>=7.0,<9",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-cov", "hypothesis>=6.0", "sympy>=1.12"]
-lint = ["mypy>=1.8", "ruff>=0.3"]
+lint = ["mypy>=1.8", "ruff==0.15.21"]
 plot = ["matplotlib>=3.8"]
 rd = ["rdrobust>=2.0", "rddensity>=2.0"]
 nls = ["sympy>=1.12"]
