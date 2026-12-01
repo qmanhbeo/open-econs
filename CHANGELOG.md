@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.4.4] - 2026-12-01
+
+- Keep installs on the compatible statsmodels 0.14 and arch 7–8 series.
+  Statsmodels 0.15 changed the ARDL bounds result fields and the seeded
+  Oaxaca bootstrap behavior. Arch 9 changed unit-root reference tables.
+  See [backend upgrade notes](FUTURE_WORK.md#time-series-and-oaxaca-backend-upgrades).
+- Add a runnable README quickstart with CSV export and an Applied Micro Tour
+  in Markdown and Colab.
+- Check the installed wheel before publishing. The check runs a regression
+  with CSV export and an ARDL bounds test in a clean environment.
+
 ## [1.4.3] - 2026-07-20
 
 Point release — limited-dependent-variable (LDV) trust-hardening, now on `main` and shipping in 1.4.3.

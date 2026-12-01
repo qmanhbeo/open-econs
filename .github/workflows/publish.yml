@@ -24,6 +24,23 @@ jobs:
           pip install build
           python -m build
 
+      - name: Smoke test installed wheel
+        shell: bash
+        run: |
+          shopt -s nullglob
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          if [[ ${#wheels[@]} -ne 1 ]]; then
+            echo "Expected exactly one built wheel, found ${#wheels[@]}" >&2
+            exit 1
+          fi
+          smoke_dir=$(mktemp -d "$RUNNER_TEMP/open-econs-smoke.XXXXXX")
+          python -m venv "$smoke_dir/venv"
+          cd "$smoke_dir"
+          venv_python="$smoke_dir/venv/bin/python"
+          "$venv_python" -I -m pip install "${wheels[0]}"
+          "$venv_python" -I -m pip check
+          "$venv_python" -I "$GITHUB_WORKSPACE/.github/scripts/smoke_wheel.py"
+
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         # OIDC trusted publishing: no token stored. PyPI must have a trusted

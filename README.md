@@ -12,12 +12,9 @@ for researchers migrating off Stata/R and for Python users who need causal
 inference, it is the econometrics toolkit a Stata/R researcher would reach for,
 but native in Python.**
 
-Unlike statsmodels, linearmodels, or fixest, open-econs is validated against
-Stata and R across the whole causal-inference stack: **550+ parity tests
-(330+ vs Stata, 220+ vs R) run in CI on every release, and a numerical
-mismatch fails the build before it ships.** New methods are checked to ≤1e-6;
-IV, Arellano-Bond, and synthetic control reproduce reference results to machine
-precision.
+The library checks supported configurations against Stata and R reference
+fixtures in CI. The methodology notes describe which results are compared,
+the numerical tolerances, and known differences in conventions.
 
 It covers 40+ estimators in one consistent API: OLS, fixed effects, IV/2SLS,
 GMM & Arellano-Bond, logit/probit/mlogit, Oaxaca-Blinder, nonlinear least
@@ -39,51 +36,35 @@ Requires Python ≥ 3.10.
 
 ## Quick start
 
+Fit an ordinary least squares model of income using education and age, with
+heteroskedasticity-robust standard errors. This example uses a small synthetic
+dataset.
+
 ```python
 import open_econs as oe
 import pandas as pd
 
 df = pd.DataFrame({
-    "income":    [30, 45, 55, 70, 85, 40, 60, 95],
+    "income": [30, 45, 55, 70, 85, 40, 60, 95],
     "education": [10, 12, 14, 16, 18, 11, 15, 20],
-    "age":       [25, 30, 35, 40, 45, 28, 38, 50],
-    "female":    [0,  0,  0,  0,  1,  1,  1,  1],
-    "province":  ["A","A","B","B","C","C","A","B"],
+    "age": [42, 30, 52, 26, 45, 21, 35, 29],
 })
 
-r = oe.ols("income ~ education + age", data=df, cluster="province")
-print(r.tidy())        # coefficient table (named pd.DataFrame)
-print(r.summary())     # full OLS results
-
-# Causal estimators use the same API:
-oe.did_cs("y ~ x1 + x2 | group + time", data=panel_df)   # Callaway-Sant'Anna DiD
-oe.psm("treat ~ x1 + x2", data=df)                        # propensity-score matching
-oe.synth(...)                                            # synthetic control
+r = oe.ols("income ~ education + age", data=df, cov_type="HC1")
+print(r.tidy().to_string(index=False))
+r.export("coefficients.csv")
 ```
 
-Every result returns named `pd.Series` / `pd.DataFrame` outputs and exports to
-JSON, CSV, LaTeX, or HTML with one call — `.export()`, `.to_latex()`,
-`.to_html()`. Results are immutable after estimation.
+In the `education` row, `Coef` is the estimated change in income per additional
+year of education, holding age fixed. `Std Err` is the HC1 standard error, and
+`0.025` and `0.975` are the endpoints of the 95% confidence interval. The same
+table is saved to `coefficients.csv` in your current directory.
 
-## Applied-micro example (limited dependent variables)
-
-open-econs reproduces the **robust and cluster standard errors** that applied
-microeconometricians rely on daily — validated to ≤1e-6 against Stata:
-
-```python
-import open_econs as oe
-
-# Poisson PPML — non-clustered robust SE matches Stata ppmlhdfe's
-# Correia-Guimaraes-Zylkin adjustment; cluster-robust matches to <=1e-6.
-r = oe.poisson("y ~ x1 + x2", data=df, vcov_backend="stata")
-r = oe.poisson("y ~ x1 + x2", data=df, vcov_backend="stata", cluster="id")
-
-# Tobit with robust SEs (matches Stata tobit, vce(robust))
-r = oe.tobit("y ~ x1 + x2", data=df, cov_type="HC1")
-
-# Ordered logit with heteroskedasticity-robust SEs (matches Stata ologit, vce(robust))
-r = oe.ologit("y_ordered ~ x1 + x2", data=df, cov_type="HC1")
-```
+For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.md)
+([open in Colab](https://colab.research.google.com/github/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.ipynb)),
+[difference-in-differences](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/did.md),
+[matching](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/psm.md), and
+[synthetic control](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/synth_control.md).
 
 ## Stata / R → open-econs (top mappings)
 
@@ -100,21 +81,20 @@ r = oe.ologit("y_ordered ~ x1 + x2", data=df, cov_type="HC1")
 | `teffects psmatch` (Stata) / `MatchIt` (R) | `oe.psm()` |
 | `synth_runner` (Stata) / `synth` (R) | `oe.synth()` / `oe.placebo_space()` / `oe.placebo_time()` |
 
-Full mapping: [docs/stata-r-mapping.md](docs/stata-r-mapping.md). Migration
-guides: [Stata](docs/migrating_from_stata.md) / [R](docs/migrating_from_r.md).
+Full mapping: [docs/stata-r-mapping.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/stata-r-mapping.md). Migration
+guides: [Stata](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_stata.md) / [R](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_r.md).
 
-## Parity coverage (validated to ≤1e-6)
+## Stata and R reference coverage
 
-Every estimator below is checked against its Stata and/or R reference in CI;
-a numerical mismatch fails the build. The limited-DV family's **robust and
-cluster standard errors** were hardened this release to match Stata exactly.
+These are examples of reference comparisons. See the methodology notes and
+fixture tests for the supported specifications, tolerances, and known differences.
 
 | Family | Stata anchor | R anchor | Robust / cluster SE |
 |--------|--------------|----------|---------------------|
 | OLS / WLS | `reg`, `newey` | `lm` | ✓ robust, cluster, HC0–HC3, HAC |
-| Fixed effects (2-way) | `xtreg, fe` | `plm` | ✓ |
+| Fixed effects (2-way) | `xtreg y x i.year, fe` | `plm` | See the tutorial for the specification and covariance options |
 | IV / 2SLS | `ivregress 2sls` | `AER::ivreg` | ✓ robust, cluster, HC0–HC3 (HAC = R-reference) |
-| Arellano-Bond (Diff + System GMM) | `xtabond2` | — | ✓ AR(1)/AR(2), Windmeijer 2-step |
+| Arellano-Bond (difference and collapsed system GMM) | `xtabond2` | — | Difference GMM includes Windmeijer SE checks; collapsed system GMM checks coefficients and AR statistics |
 | Poisson (PPML) | `ppmlhdfe` | `fixest::fepois` | ✓ cluster **and** non-clustered robust (CGZ) |
 | Tobit (censored) | `tobit` | `AER::tobit` | ✓ OIM, robust, cluster |
 | Ordered logit / probit | `ologit` / `oprobit` | `MASS::polr` | ✓ OIM **and** robust (HC1) |
@@ -134,30 +114,28 @@ no parity tolerance loosened: `psm` is ~4× faster (k-NN + variance loops
 batched), `_hac_S` Newey-West accumulation is a single `einsum`, and `did_cs`
 bootstrap runs through an opt-in `parallel=` pool. GPU offload was evaluated
 and deliberately declined (BLAS is already CPU-threaded). Full detail:
-[docs/performance.md](docs/performance.md).
+[docs/performance.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/performance.md).
 
 ## Compare
 
-open-econs is the only Python library covering the full causal-inference stack
-*and* enforcing Stata/R parity. The side-by-side matrix against statsmodels,
-linearmodels, and fixest is here:
-[docs/comparison.md](docs/comparison.md).
+Compare features with statsmodels, linearmodels, and fixest:
+[docs/comparison.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/comparison.md).
 
 ## Documentation
 
-- [Methodology](methodology/) — per-estimator math, assumptions, inference, and
+- [Methodology](https://github.com/qmanhbeo/open-econs/tree/main/methodology/) — per-estimator math, assumptions, inference, and
   Stata/R equivalents.
-- [Tutorials](docs/tutorials/README.md) — OLS, FE, IV, DiD, RDD, PSM, synthetic
+- [Tutorials](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/README.md) — OLS, FE, IV, DiD, RDD, PSM, synthetic
   control walkthroughs.
-- [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md) ·
-  [v1.1.0 release notes](docs/release_notes_v1.1.0.md) ·
-  [v1.0.3 release notes](docs/release_notes_v1.0.3.md)
+- [Roadmap](https://github.com/qmanhbeo/open-econs/blob/main/ROADMAP.md) · [Changelog](https://github.com/qmanhbeo/open-econs/blob/main/CHANGELOG.md) ·
+  [v1.1.0 release notes](https://github.com/qmanhbeo/open-econs/blob/main/docs/release_notes_v1.1.0.md) ·
+  [v1.0.3 release notes](https://github.com/qmanhbeo/open-econs/blob/main/docs/release_notes_v1.0.3.md)
 
 ## Development
 
 ```bash
 pip install -e ".[dev]"
-python -m pytest tests/
+python -m pytest -m "not synth_placebo"
 ```
 
 ## License

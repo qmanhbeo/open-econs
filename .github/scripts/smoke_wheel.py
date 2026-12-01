@@ -1,0 +1,40 @@
+"""Verify the first-run workflows in a fresh, non-editable wheel install."""
+
+from importlib.metadata import version
+from math import isfinite
+from pathlib import Path
+from sysconfig import get_path
+from tempfile import TemporaryDirectory
+
+import numpy as np
+import pandas as pd
+
+import open_econs as oe
+
+
+def main() -> None:
+    installed_package = Path(get_path("purelib")).resolve() / "open_econs"
+    assert Path(oe.__file__).resolve().parent == installed_package, oe.__file__
+    assert oe.__version__ == version("open-econs")
+
+    rng = np.random.default_rng(7)
+    x = rng.normal(size=120)
+    data = pd.DataFrame({"x": x, "y": 0.8 * x + rng.normal(size=len(x))})
+    result = oe.ols("y ~ x", data=data)
+    table = result.tidy()
+    assert set(table["Variable"]) == {"Intercept", "x"}
+    assert np.isfinite(table[["Coef", "Std Err"]].to_numpy()).all()
+    with TemporaryDirectory() as temp:
+        csv_path = Path(temp) / "coefficients.csv"
+        result.export(str(csv_path))
+        pd.testing.assert_frame_equal(pd.read_csv(csv_path), table, check_dtype=False)
+
+    x = np.cumsum(rng.normal(size=120))
+    series = pd.DataFrame({"x": x, "y": 0.8 * x + rng.normal(size=len(x))})
+    model = oe.uecm_fit(series, "y", exog="x", lags=1, order=1)
+    assert isfinite(model.bounds_test(3).f_stat)
+    print(f"open-econs {oe.__version__}: OLS CSV export and ARDL bounds checks passed")
+
+
+if __name__ == "__main__":
+    main()
