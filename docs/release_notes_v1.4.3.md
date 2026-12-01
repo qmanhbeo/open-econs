@@ -1,13 +1,6 @@
 # open-econs — PyPI Launch Notes
 
-**Status: RELEASE 1.4.3.** `open-econs` **is already published on
-PyPI** — the current released version is **1.4.2** (see
-`docs/release_notes_v1.4.2.md`). This release builds on the already-published
-1.4.2, adding the limited-DV (LDV) trust-hardening sprint and the new
-`examples/` applied-micro demos. Per the project's Standard of Practice, the
-tag/push/PyPI upload is performed by the release supervisor.
-
-Target version: **1.4.3** (current `pyproject.toml` bumped from `1.4.2`).
+Version 1.4.3 was [published on PyPI](https://pypi.org/project/open-econs/1.4.3/) on July 20, 2026.
 
 ## The parity thesis
 
@@ -54,7 +47,7 @@ In addition, a **DFBETAS convention toggle** was added
 diagnostics can be matched to either the Stata/R standardized convention or the
 statsmodels convention.
 
-See the [parity-coverage table in the README](../README.md#parity-coverage-validated-to-1e-6)
+See the [parity-coverage table in the README](../README.md#stata-and-r-reference-coverage)
 for the full validated matrix, and [`examples/`](../examples/) for runnable
 applied-micro walkthroughs.
 
@@ -67,11 +60,7 @@ pip install open-econs[nls]                 # + sympy for nls()
 pip install open-econs[dev,lint]            # + development & linting tools
 ```
 
-> **Note:** `open-econs` **is published on PyPI** (latest = `1.4.2`). The
-> commands above install the released version today. The limited-DV hardening and
-> `examples/` added on `main` ship in **1.4.3** (this release). Until 1.4.3 is
-> published, install the unreleased `main` from a local checkout with
-> `pip install -e ".[dev]"`.
+> To install this specific release, run `pip install open-econs==1.4.3`.
 
 Requires Python ≥ 3.10.
 
