@@ -658,3 +658,12 @@ methodology/linear/robust_reg.md. No further work required.
   annotations before lifting the bound. See
   `methodology/timeseries/unitroot_cv_and_dfgls.md`.
 
+## Stata DFBETAS fixture tolerance
+
+The onboarding audit found that
+`tests/stata/tests/test_stata_diagnostics.py::TestStataDiagnostics::test_dfbetas`
+uses `rtol=1e-4` and reports a maximum absolute gap of about `4e-8`.
+Source-check the Stata target and measure the error before replacing this
+assertion with a rule-2-compliant guard. The tutorial uses the existing strict
+R `stats::dfbetas` comparison for standardized DFBETAS.
+
