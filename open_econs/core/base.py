@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
+from html import escape
 from typing import Any
 
 import pandas as pd
@@ -150,11 +151,11 @@ class BaseModel(ABC):
     def to_html(self, caption: str = "") -> str:
         """Return an HTML table of the ``.tidy()`` coefficient table.
 
-        Pass ``caption`` to embed a ``<caption>`` element.
+        Pass ``caption`` to add a text caption before the table headers.
         """
         html = self.tidy().to_html(index=False)
         if caption:
-            html = html.replace("<table", f'<table\n<caption>{caption}</caption>', 1)
+            html = html.replace(">", f">\n  <caption>{escape(caption)}</caption>", 1)
         return html
 
     def __repr__(self) -> str:
