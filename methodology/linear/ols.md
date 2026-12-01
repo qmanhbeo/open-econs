@@ -113,14 +113,20 @@ X'X\hat{\beta} = X'Y
 |-----------|---------|----------|-----------|
 | Classical (`nonrobust`) | `σ̂² (X'X)⁻¹`, `σ̂² = e'e / (n−k)` | Homoskedastic iid errors | — |
 | HC0 | `(X'X)⁻¹ X' diag(eᵢ²) X (X'X)⁻¹` | Heteroskedastic-robust | @white1980 |
-| HC1 | `(n/(n−k)) · HC0` | Stata `reg, robust` default | @mackinnonwhite1985 |
-| HC2 | `(X'X)⁻¹ X' diag(eᵢ²/(1−hᵢᵢ)) X (X'X)⁻¹` | Leverage-adjusted, **default** | @mackinnonwhite1985 |
+| HC1 | `(n/(n−k)) · HC0` | Stata `regress, robust` without clustering | @mackinnonwhite1985 |
+| HC2 | `(X'X)⁻¹ X' diag(eᵢ²/(1−hᵢᵢ)) X (X'X)⁻¹` | Leverage-adjusted, open-econs default | @mackinnonwhite1985 |
 | HC3 | `(X'X)⁻¹ X' diag(eᵢ²/(1−hᵢᵢ)²) X (X'X)⁻¹` | Conservative (drop-1 jackknife approx) | @mackinnonwhite1985 |
 | Cluster (single) | Sandwich clustered by `g∈{1,…,G}` | Correlated errors within groups | @liangzeger1986 |
 | Multi-way cluster | `V_{g1}+V_{g2}−V_{g1∩g2}` (inclusion-exclusion minik) | Multiple clustering dimensions | @camerongelbachmiller2011 |
 | HAC (Newey-West) | `(X'X)⁻¹ Ŝ (X'X)⁻¹` with Bartlett kernel | Autocorrelated time-series errors | @neweywest1987 |
 
-**Notes on the default (`HC2`)**: open-econs defaults to `cov_type="HC2"`, matching R's `sandwich::vcovHC(type="HC2")` and modern Stata (which adopted HC2 in Stata 14+ for `reg, vce(robust)`). Original Stata `reg, robust` (pre-Stata 14) used HC1.
+open-econs defaults to `cov_type="HC2"`. Bare Stata `regress` uses
+classical homoskedastic standard errors. Its unclustered `vce(robust)`
+scales the squared residuals by `n/(n−k)` (HC1). Explicit `vce(hc2)`
+divides them by `1−hᵢᵢ` (HC2). The committed `ols_robust` fixture
+checks HC1 standard errors against `regress, robust`.
+[Stata regress manual](https://www.stata.com/manuals/rregress.pdf) and
+[fixture test](../../tests/stata/tests/test_stata_ols.py).
 
 ### Multi-way Cluster Implementation
 
@@ -164,7 +170,8 @@ where `e_t` are OLS residuals and `L` is the `lags` parameter. When `hac_adjust=
 
 | Feature | open-econs | Stata | R |
 |---------|------------|-------|---|
-| Default robust SE | HC2 | HC1 (pre-14); HC2 (14+) | HC2 (`vcovHC`) |
+| OLS standard errors without options | HC2 | Classical (`vce(ols)`) | Classical (`summary(lm(...))`) |
+| Unclustered HC1 / HC2 | `cov_type="HC1"` / `"HC2"` | `vce(robust)` / `vce(hc2)` | `sandwich::vcovHC(type="HC1")` / `type="HC2"` |
 | Multi-way cluster t-dist | z-based (normal) | `reghdfe` uses t with `min(G, N−k)` df | `vcovCL` uses z-based |
 | HAC N/(N−K) adjustment | Off by default (`hac_adjust=False`) | Always on (`newey`) | Off by default (`adjust=FALSE`) |
 | HAC lags | User-specified (required) | Default `floor(N^{1/4})` or `floor(T^{1/4})` | User-specified |
@@ -270,8 +277,9 @@ When `weights` is specified:
 
 | open-econs | Stata | Notes |
 |------------|-------|-------|
-| `oe.ols("y ~ x1 + x2", data=df)` | `reg y x1 x2` | HC2 default vs Stata classical default |
-| `oe.ols("y ~ x1 + x2", data=df, cov_type="HC1")` | `reg y x1 x2, robust` | Matches Stata's `vce(robust)` |
+| `oe.ols("y ~ x1 + x2", data=df, cov_type="nonrobust")` | `regress y x1 x2` | Classical SE |
+| `oe.ols("y ~ x1 + x2", data=df, cov_type="HC1")` | `regress y x1 x2, robust` | HC1 SE |
+| `oe.ols("y ~ x1 + x2", data=df, cov_type="HC2")` | `regress y x1 x2, vce(hc2)` | HC2 SE |
 | `oe.ols("y ~ x1 + x2", data=df, cluster="cl")` | `reg y x1 x2, vce(cluster cl)` | Cluster SE |
 | `oe.ols("y ~ x1 + x2", data=df, cluster=["a","b"])` | `reghdfe y x1 x2, cluster(a b)` | Multi-way cluster |
 | `oe.ols("y ~ x1 + x2", data=df, cov_type="HAC", lags=2, time="t", hac_adjust=True)` | `newey y x1 x2, lag(2)` | HAC matching Stata |
@@ -280,8 +288,8 @@ When `weights` is specified:
 
 | open-econs | R | Notes |
 |------------|---|-------|
-| `oe.ols("y ~ x1 + x2")` | `lm(y ~ x1 + x2, data=df)` | — |
-| `oe.ols("y ~ x1 + x2", cov_type="HC2")` | `lmtest::coeftest(lm(...), vcov=vcovHC(type="HC2"))` | Both default to HC2 |
+| `oe.ols("y ~ x1 + x2", data=df, cov_type="nonrobust")` | `lm(y ~ x1 + x2, data=df)` | Classical SE |
+| `oe.ols("y ~ x1 + x2", data=df, cov_type="HC2")` | `lmtest::coeftest(lm(...), vcov. = sandwich::vcovHC, type = "HC2")` | HC2 SE |
 | `oe.ols("y ~ x1 + x2", cluster="cl")` | `lmtest::coeftest(lm(...), vcov=vcovCL(cluster=~cl))` | — |
 | `oe.ols("y ~ x1 + x2", cov_type="HAC", lags=2)` | `lmtest::coeftest(lm(...), vcov=NeweyWest(lag=2, adjust=F))` | Both default to no adjustment |
 

@@ -1,3 +1,5 @@
+from xml.etree import ElementTree
+
 import matplotlib
 
 matplotlib.use("Agg")  # never open a window in tests
@@ -31,6 +33,21 @@ def test_ols_export_formats(ols_data):
     d = r.to_dict()
     assert d["formula"] == "y ~ x + z"
     assert "results" in d and len(d["results"]) == 3
+
+
+def test_html_caption_is_first_child_and_treated_as_text(ols_data):
+    result = oe.ols("y ~ x + z", data=ols_data)
+    caption = "OLS <em>fit</em> & checks"
+    plain_html = result.tidy().to_html(index=False)
+    assert result.to_html() == plain_html
+
+    table = ElementTree.fromstring(result.to_html(caption=caption))
+    plain_table = ElementTree.fromstring(plain_html)
+    assert table.tag == "table"
+    assert table.attrib == plain_table.attrib
+    assert [child.tag for child in table] == ["caption", "thead", "tbody"]
+    assert table[0].text == caption
+    assert len(table[0]) == 0
 
 
 def test_latex_html_run_on_all_result_types():

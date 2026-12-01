@@ -8,8 +8,9 @@ every estimator, so the mental model you build once transfers across methods.
 
 | Stata | open-econs |
 | --- | --- |
-| `reg y x1 x2` | `oe.ols("y ~ x1 + x2", data=df)` |
-| `reg y x, robust` | `oe.ols("y ~ x", data=df, cov_type="HC2")` |
+| `regress y x1 x2` | `oe.ols("y ~ x1 + x2", data=df, cov_type="nonrobust")` |
+| `regress y x, robust` | `oe.ols("y ~ x", data=df, cov_type="HC1")` |
+| `regress y x, vce(hc2)` | `oe.ols("y ~ x", data=df, cov_type="HC2")` |
 | `reg y x, cluster(firm)` | `oe.ols("y ~ x", data=df, cluster="firm")` |
 | `reg y x, cluster(firm year)` | `oe.ols("y ~ x", data=df, cluster=["firm", "year"])` |
 | `newey y x, lag(2)` | `oe.ols("y ~ x", data=df, cov_type="HAC", lags=2, time="year")` |
@@ -27,6 +28,10 @@ every estimator, so the mental model you build once transfers across methods.
 
 ## Differences to know
 
+- **OLS standard errors** default to HC2 in open-econs. Use
+  `cov_type="nonrobust"` for the classical standard errors of bare
+  `regress` and `cov_type="HC1"` for unclustered `regress, robust`.
+  [Stata regress manual](https://www.stata.com/manuals/rregress.pdf)
 - **Formula syntax** uses Python `formulaic` (R-style): `y ~ x1 + x2`.
 - **Inference is entity-clustered by default for panel-pooled OLS** (Stata's
   `xtreg, vce(cluster)` behaviour), matching modern applied practice.
