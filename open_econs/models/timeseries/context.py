@@ -42,13 +42,15 @@ class TimeSeriesContext:
     data : pd.DataFrame
         The working dataset (one column is the series of interest).
     time : str, optional
-        Column name for the time index.  When set, it defines the ordering used
-        by estimators and is the ``tsset`` equivalent.
+        Column used to sort data selected from the context in ascending order.
+        It must exist and contain unique, nonmissing time values.  Parse date
+        strings before constructing the context so dates sort chronologically.
+        With no time column, the context uses the input row order.  Series,
+        arrays, or data frames passed directly to a method keep their own order.
     freq : str, optional
         Pandas-style frequency string (e.g. ``"D"``, ``"M"``, ``"Q"``, ``"Y"``)
         recording the sampling frequency / lag-operator convention.  Informational
-        only -- it is stored and surfaced but not currently enforced by the
-        wrapped backends.
+        only. The context does not enforce a frequency, fill gaps, or resample.
 
     Examples
     --------
@@ -71,29 +73,47 @@ class TimeSeriesContext:
 
     # ── internals ──────────────────────────────────────────────────
 
+    def _ordered_data(self) -> pd.DataFrame:
+        """Return context data in time order without modifying the input."""
+        if self._time is None:
+            return self._data
+        if self._time not in self._data.columns:
+            raise KeyError(f"Time column {self._time!r} not found in the context data.")
+
+        times = self._data[self._time]
+        if not isinstance(times, pd.Series):
+            raise ValueError(f"Time column {self._time!r} must identify a single column.")
+        if times.isna().any():
+            raise ValueError(f"Time column {self._time!r} has missing values.")
+        if not times.is_unique:
+            raise ValueError(f"Time column {self._time!r} has duplicate values.")
+        if times.is_monotonic_increasing:
+            return self._data
+        # Use row positions even if the index shares the time column's name.
+        return self._data.iloc[times.argsort(kind="stable").to_numpy()]
+
     def _series(self, y: str | pd.Series | np.ndarray) -> pd.Series:
-        """Resolve a column name / Series / ndarray to a 1-D Series.
-
-        If a column name is given and a ``time`` index is set, the series is
-        returned in time order (the ``tsset`` ordering).
-        """
-        import numpy as np
-
+        """Resolve a column name or an explicitly ordered series."""
         if isinstance(y, str):
             if y not in self._data.columns:
                 raise KeyError(f"Column {y!r} not found in the context data.")
-            s = self._data[y].astype(float)
-        elif isinstance(y, pd.Series):
-            s = y.astype(float).reset_index(drop=True)
-        elif isinstance(y, np.ndarray):
-            s = pd.Series(y).astype(float)
-        else:
-            raise TypeError("y must be a column name, Series, or ndarray")
+            series = self._ordered_data()[y].astype(float)
+            return series.reset_index(drop=True) if self._time is not None else series
+        if isinstance(y, pd.Series):
+            return y.astype(float).reset_index(drop=True)
+        if isinstance(y, np.ndarray):
+            return pd.Series(y).astype(float)
+        raise TypeError("y must be a column name, Series, or ndarray")
 
-        if isinstance(y, str) and self._time is not None and self._time in self._data.columns:
-            s = self._data.set_index(self._time)[y].astype(float)
-            s = s.reset_index(drop=True)
-        return s
+    def _matrix(
+        self, columns: str | list[str] | pd.DataFrame | np.ndarray
+    ) -> pd.DataFrame | np.ndarray:
+        """Order selected context columns, and pass explicit data through."""
+        if isinstance(columns, str):
+            columns = [columns]
+        if isinstance(columns, list):
+            return self._ordered_data()[columns].astype(float)
+        return columns
 
     def _capture(self, **kwargs: Any) -> dict[str, Any]:
         kwargs.setdefault("time", self._time)
@@ -136,57 +156,37 @@ class TimeSeriesContext:
         """ARMA model.  See :func:`open_econs.arma`."""
         return arma(self._series(y), **kwargs)
 
-    def var_fit(self, columns: list[str] | pd.DataFrame | np.ndarray, **kwargs: Any) -> Any:
+    def var_fit(self, columns: str | list[str] | pd.DataFrame | np.ndarray, **kwargs: Any) -> Any:
         """Fit a VAR model.  See :func:`open_econs.var_fit`."""
-        if isinstance(columns, str):
-            columns = [columns]
-        if isinstance(columns, list):
-            data = self._data[columns].astype(float)
-        else:
-            data = columns
-        return var_fit(data, **kwargs)
+        return var_fit(self._matrix(columns), **kwargs)
 
-    def var_select_order(self, columns: list[str] | pd.DataFrame | np.ndarray, **kwargs: Any) -> Any:
+    def var_select_order(
+        self, columns: str | list[str] | pd.DataFrame | np.ndarray, **kwargs: Any
+    ) -> Any:
         """Select VAR lag order.  See :func:`open_econs.var_select_order`."""
-        if isinstance(columns, str):
-            columns = [columns]
-        if isinstance(columns, list):
-            data = self._data[columns].astype(float)
-        else:
-            data = columns
-        return var_select_order(data, **kwargs)
+        return var_select_order(self._matrix(columns), **kwargs)
 
-    def johansen_cointegration(self, columns: list[str] | pd.DataFrame | np.ndarray, **kwargs: Any) -> Any:
+    def johansen_cointegration(
+        self, columns: str | list[str] | pd.DataFrame | np.ndarray, **kwargs: Any
+    ) -> Any:
         """Johansen cointegration test.  See :func:`open_econs.johansen_cointegration`."""
-        if isinstance(columns, str):
-            columns = [columns]
-        if isinstance(columns, list):
-            data = self._data[columns].astype(float)
-        else:
-            data = columns
-        return johansen_cointegration(data, **kwargs)
+        return johansen_cointegration(self._matrix(columns), **kwargs)
 
-    def vecm_fit(self, columns: list[str] | pd.DataFrame | np.ndarray, **kwargs: Any) -> Any:
+    def vecm_fit(self, columns: str | list[str] | pd.DataFrame | np.ndarray, **kwargs: Any) -> Any:
         """Fit a VECM.  See :func:`open_econs.vecm_fit`."""
-        if isinstance(columns, str):
-            columns = [columns]
-        if isinstance(columns, list):
-            data = self._data[columns].astype(float)
-        else:
-            data = columns
-        return vecm_fit(data, **kwargs)
+        return vecm_fit(self._matrix(columns), **kwargs)
 
     def ardl_fit(self, y: str, **kwargs: Any) -> Any:
         """Fit an ARDL(p, q1, ..., qk) model.  See :func:`open_econs.ardl_fit`."""
-        return ardl_fit(self._data, y, **kwargs)
+        return ardl_fit(self._ordered_data(), y, **kwargs)
 
     def uecm_fit(self, y: str, **kwargs: Any) -> Any:
         """Fit the UECM (error-correction) form of an ARDL.  See :func:`open_econs.uecm_fit`."""
-        return uecm_fit(self._data, y, **kwargs)
+        return uecm_fit(self._ordered_data(), y, **kwargs)
 
     def ardl_select_order(self, y: str, **kwargs: Any) -> Any:
         """Select ARDL order by IC.  See :func:`open_econs.ardl_select_order`."""
-        return ardl_select_order(self._data, y, **kwargs)
+        return ardl_select_order(self._ordered_data(), y, **kwargs)
 
     def __repr__(self) -> str:
         head = f"TimeSeriesContext ({self._data.shape[0]} rows, {self._data.shape[1]} cols)"
