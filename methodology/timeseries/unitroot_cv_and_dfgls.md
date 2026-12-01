@@ -84,3 +84,13 @@ Fixture: `tests/stata/fixtures/expected/ur_dfgls_c.dta` (`stat_siclag`,
 **Resolution path:** implement `method="ng-perron"` (sequential-t / SIC / MAIC)
 gated behind an explicit arg (arch-AIC stays default). When landed, the xfails
 flip and must become real passing assertions.
+
+## Arch 9 response surfaces
+
+Arch 9's `mackinnonp` and `mackinnoncrit` use new simulations for the one-root
+ADF and Phillips–Perron tau tests. Arch 8 uses the original MacKinnon (1994)
+p-value response surface and the MacKinnon (2010) critical-value tables for
+these cases. The wrapper forwards the backend p-value and labels the critical
+values with the older vintage. The dependency is bounded to `<9` until the
+wrapper can preserve the Stata p-value convention and label the new tables
+accurately. The existing Stata assertions and fixtures guard the old convention.

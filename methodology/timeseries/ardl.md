@@ -232,3 +232,11 @@ mult <- multipliers(m)          # long-run coefficients
 
 *Recon source-verified 2026-07-18 against Stata `ardl.ado`/`ardlbounds.ado`,
 R `ARDL`/`dynamac` sources, and statsmodels `tsa/ardl/model.py`.*
+
+## Statsmodels 0.15 compatibility
+
+Statsmodels 0.15 renamed the bounds result fields `stat`, `crit_vals`, and
+`p_values` to `statistic`, `critical_values`, and `pvalue` in
+`statsmodels/tsa/ardl/model.py`. The open-econs adapter consumes the 0.14
+fields. The dependency is bounded to `<0.15` until the adapter supports both
+result contracts and the existing Stata, R, and statsmodels checks pass.
