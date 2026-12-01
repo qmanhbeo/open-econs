@@ -45,7 +45,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-cov", "hypothesis>=6.0", "sympy>=1.12"]
-lint = ["mypy>=1.8", "ruff>=0.3"]
+lint = ["mypy>=1.8", "ruff==0.15.21"]
 plot = ["matplotlib>=3.8"]
 rd = ["rdrobust>=2.0", "rddensity>=2.0"]
 nls = ["sympy>=1.12"]
