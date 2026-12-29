@@ -649,7 +649,7 @@ def did_sa(
     w = np.zeros(k)
     w[dummy_keep_idx] = shares
     att_var = float(w @ V @ w)
-    att_se = np.sqrt(max(att_var, 0.0))
+    att_se: float = float(np.sqrt(max(att_var, 0.0)))
 
     # ── Period-level and cohort-level aggregated views ────────────────────
     (period_coefs, period_ses, period_names,

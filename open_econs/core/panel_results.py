@@ -169,7 +169,7 @@ class RandomEffectsResult(BaseModel):
 
     def _isnan(self, v: float) -> bool:
         try:
-            return np.isnan(v)
+            return bool(np.isnan(v))
         except (TypeError, ValueError):
             return True
 
