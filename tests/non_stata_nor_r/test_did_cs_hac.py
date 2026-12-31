@@ -7,7 +7,8 @@ correction on the aggregated influence function), NOT externally validated.
 These tests therefore assert only the *internal-consistency* floor:
 
   (a) ``lags=0`` HAC reduces exactly to the cluster-robust SE;
-  (b) HAC SE is non-negative and PSD (factor floored at 0);
+  (b) HAC SE is finite and non-negative (factor floored at 0) and warns that
+      the option is experimental, for both the default and ``method="reg"``;
   (c) an invalid ``cov_type`` raises a clear ``ValueError``;
   (d) ``cov_type="HAC"`` without ``lags`` raises a clear ``ValueError``.
 
@@ -19,6 +20,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import open_econs as oe
 
@@ -39,85 +41,41 @@ def _sim_staggered(tau=2.0, n=200, T=6, seed=0):
     return pd.DataFrame({"y": y, "entity": ent, "time": t, "treat": treat})
 
 
+def _fit(df, **kw):
+    return oe.did_cs(df, y="y", entity="entity", time="time", treatment="treat", **kw)
+
+
 def test_hac_lags0_equals_cluster_se():
     df = _sim_staggered(seed=1)
-    base = oe.did_cs(
-        df, y="y", entity="entity", time="time", treatment="treat", cov_type="cluster"
-    )
+    base = _fit(df, cov_type="cluster")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        hac = oe.did_cs(
-            df, y="y", entity="entity", time="time", treatment="treat",
-            cov_type="HAC", lags=0,
-        )
+        hac = _fit(df, cov_type="HAC", lags=0)
     assert hac.cov_type == "HAC"
     assert base.att_se == hac.att_se
 
 
-def test_hac_inflates_se_under_autocorrelation():
+@pytest.mark.parametrize("method", [None, "reg"])
+def test_hac_finite_nonnegative_and_warns(method):
     df = _sim_staggered(seed=2)
-    oe.did_cs(
-        df, y="y", entity="entity", time="time", treatment="treat", cov_type="cluster"
-    )
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        hac = oe.did_cs(
-            df, y="y", entity="entity", time="time", treatment="treat",
-            cov_type="HAC", lags=2,
-        )
-    assert hac.att_se >= 0.0
-    # With genuine time structure the HAC factor should be positive; SE stays finite.
-    assert np.isfinite(hac.att_se)
-
-
-def test_hac_warns_experimental():
-    df = _sim_staggered(seed=3)
+    kw = {} if method is None else {"method": method}
     with warnings.catch_warnings(record=True) as record:
         warnings.simplefilter("always")
-        oe.did_cs(
-            df, y="y", entity="entity", time="time", treatment="treat",
-            cov_type="HAC", lags=1,
-        )
+        hac = _fit(df, cov_type="HAC", lags=2, **kw)
     assert any(
         issubclass(w.category, UserWarning) and "HAC" in str(w.message)
         for w in record
     )
-
-
-def test_invalid_cov_type_raises():
-    df = _sim_staggered(seed=4)
-    try:
-        oe.did_cs(
-            df, y="y", entity="entity", time="time", treatment="treat",
-            cov_type="hacx",
-        )
-        raised = None
-    except ValueError as exc:
-        raised = exc
-    assert raised is not None
-    assert "cov_type" in str(raised)
-
-
-def test_hac_without_lags_raises():
-    df = _sim_staggered(seed=5)
-    try:
-        oe.did_cs(
-            df, y="y", entity="entity", time="time", treatment="treat",
-            cov_type="HAC",
-        )
-        raised = None
-    except ValueError as exc:
-        raised = exc
-    assert raised is not None
-    assert "lags" in str(raised)
-
-
-def test_hac_reg_method_proxy_runs():
-    df = _sim_staggered(seed=6)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        hac = oe.did_cs(
-            df, y="y", entity="entity", time="time", treatment="treat",
-            method="reg", cov_type="HAC", lags=1,
-        )
+    assert hac.att_se >= 0.0
     assert np.isfinite(hac.att_se)
+
+
+@pytest.mark.parametrize(
+    "kwargs, needle",
+    [({"cov_type": "hacx"}, "cov_type"), ({"cov_type": "HAC"}, "lags")],
+    ids=["invalid_cov_type", "hac_without_lags"],
+)
+def test_invalid_hac_args_raise(kwargs, needle):
+    with pytest.raises(ValueError) as e:
+        _fit(_sim_staggered(seed=4), **kwargs)
+    assert needle in str(e.value)

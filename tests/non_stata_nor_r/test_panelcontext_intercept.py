@@ -12,12 +12,15 @@ only as standalone terms (see ``panel_context.py``).
 
 import numpy as np
 import pandas as pd
+import pytest
 
 import open_econs as oe
 
 
-def _make_panel(n: int = 15, t: int = 10, seed: int = 42) -> pd.DataFrame:
-    rng = np.random.default_rng(seed)
+@pytest.fixture(scope="module")
+def df_int() -> pd.DataFrame:
+    rng = np.random.default_rng(42)
+    n, t = 15, 10
     ids = np.repeat(np.arange(n), t)
     times = np.tile(np.arange(t), n)
     x1 = rng.standard_normal(n * t)
@@ -25,19 +28,14 @@ def _make_panel(n: int = 15, t: int = 10, seed: int = 42) -> pd.DataFrame:
     # Known intercept (1.5) so we can also check recovery, not just presence.
     e = rng.standard_normal(n * t) * (0.3 + 0.5 * np.sin(times))
     y = 1.5 + 0.8 * x1 - 1.2 * x2 + e
-    return pd.DataFrame({"y": y, "x1": x1, "x2": x2, "id": ids, "t": times})
+    return pd.DataFrame({"y": y, "x1": x1, "x2": x2, "id": ids, "t": times,
+                         "year2020": x1, "lag1": x2})
 
 
-def _has_intercept(result) -> bool:
-    return any("Intercept" in str(name) for name in result.coefficients.index)
-
-
-def test_driscoll_kraay_adds_intercept_for_digit_regressors():
-    df = _make_panel()
-    ctx = oe.PanelContext(df, entity="id", time="t")
+def test_intercept_added_for_digit_regressors(df_int):
+    ctx = oe.PanelContext(df_int, entity="id", time="t")
     # Buggy behavior produced coefficients ['x1', 'x2'] with no intercept.
     r = ctx.driscoll_kraay("y ~ x1 + x2")
-    assert _has_intercept(r), "intercept silently dropped for y ~ x1 + x2"
     assert list(r.coefficients.index) == ["Intercept", "x1", "x2"]
     # Adding the intercept explicitly must yield the same estimates.
     r_explicit = ctx.driscoll_kraay("y ~ 1 + x1 + x2")
@@ -45,40 +43,23 @@ def test_driscoll_kraay_adds_intercept_for_digit_regressors():
     # And the known intercept is recovered (regressors are not mean-zero).
     assert abs(r.coefficients["Intercept"] - 1.5) < 0.2
 
-
-def test_re_adds_intercept_for_digit_regressors():
-    df = _make_panel()
-    ctx = oe.PanelContext(df, entity="id", time="t")
-    r = ctx.re("y ~ x1 + x2")
-    assert _has_intercept(r), "intercept silently dropped for re(y ~ x1 + x2)"
-    assert list(r.coefficients.index) == ["Intercept", "x1", "x2"]
+    assert list(ctx.re("y ~ x1 + x2").coefficients.index) == ["Intercept", "x1", "x2"]
+    # Names like year2020 / lag1 at the operator boundary must not fool the detector.
+    assert list(ctx.driscoll_kraay("y ~ year2020 + lag1").coefficients.index) == [
+        "Intercept", "year2020", "lag1"]
 
 
-def test_explicit_intercept_not_duplicated():
-    df = _make_panel()
-    ctx = oe.PanelContext(df, entity="id", time="t")
-    r = ctx.driscoll_kraay("y ~ 1 + x1 + x2")
-    names = [str(n) for n in r.coefficients.index]
-    assert names.count("Intercept") == 1
-    # trailing "+ 1" (previously also mis-handled) must not double the intercept.
-    r_tail = ctx.driscoll_kraay("y ~ x1 + x2 + 1")
-    assert names == [str(n) for n in r_tail.coefficients.index]
-
-
-def test_explicit_intercept_suppression_preserved():
-    df = _make_panel()
-    ctx = oe.PanelContext(df, entity="id", time="t")
-    for formula in ("y ~ 0 + x1 + x2", "y ~ x1 + x2 - 1", "y ~ x1 + x2 + 0"):
-        r = ctx.driscoll_kraay(formula)
-        assert not _has_intercept(r), f"intercept should be suppressed for {formula!r}"
-        assert list(r.coefficients.index) == ["x1", "x2"]
-
-
-def test_latent_bug_no_longer_needs_x_z_workaround():
-    # Names like year2020 / lag1 at the operator boundary must no longer fool
-    # the detector.
-    df = _make_panel()
-    df = df.rename(columns={"x1": "year2020", "x2": "lag1"})
-    ctx = oe.PanelContext(df, entity="id", time="t")
-    r = ctx.driscoll_kraay("y ~ year2020 + lag1")
-    assert list(r.coefficients.index) == ["Intercept", "year2020", "lag1"]
+def test_explicit_intercept_terms_respected(df_int):
+    ctx = oe.PanelContext(df_int, entity="id", time="t")
+    cases = {
+        # explicit / trailing "+ 1" (previously also mis-handled) must not double it
+        "y ~ 1 + x1 + x2": ["Intercept", "x1", "x2"],
+        "y ~ x1 + x2 + 1": ["Intercept", "x1", "x2"],
+        # explicit suppression is preserved
+        "y ~ 0 + x1 + x2": ["x1", "x2"],
+        "y ~ x1 + x2 - 1": ["x1", "x2"],
+        "y ~ x1 + x2 + 0": ["x1", "x2"],
+    }
+    for formula, expected in cases.items():
+        names = [str(n) for n in ctx.driscoll_kraay(formula).coefficients.index]
+        assert names == expected, formula

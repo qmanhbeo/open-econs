@@ -21,142 +21,76 @@ from open_econs.models.causal.psm import (
 FIXTURE = "tests/stata/fixtures/inputs/df_psm.csv"
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def df():
     return pd.read_csv(FIXTURE)
 
 
-def test_psm_ate_matches_stata(df):
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0)
-    assert r.effect == pytest.approx(1.5333212, abs=1e-6)
+@pytest.fixture(scope="module")
+def r(df):
+    return psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0)
 
 
-def test_psm_se_nn2_matches_stata(df):
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0, nn=2)
-    assert r.se == pytest.approx(0.0765811, abs=1e-6)
+@pytest.mark.parametrize("nn, attr, expected", [
+    (None, "effect", 1.5333212),
+    (2, "se", 0.0765811),
+    (5, "se", 0.08283881),
+    (10, "se", 0.08351363),
+], ids=["ate", "se_nn2", "se_nn5", "se_nn10"])
+def test_psm_matches_stata(df, nn, attr, expected):
+    kw = {} if nn is None else {"nn": nn}
+    res = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0, **kw)
+    assert getattr(res, attr) == pytest.approx(expected, abs=1e-6)
 
 
-def test_psm_se_nn5_matches_stata(df):
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0, nn=5)
-    assert r.se == pytest.approx(0.08283881, abs=1e-6)
-
-
-def test_psm_se_nn10_matches_stata(df):
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0, nn=10)
-    assert r.se == pytest.approx(0.08351363, abs=1e-6)
-
-
-def test_psm_result_shape(df):
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0)
+def test_psm_result_api(df, r):
     assert r.n_matched == 500
     assert r.n_treated == 470
     assert r.n_control == 530
     assert isinstance(r.tidy(), pd.DataFrame)
     assert isinstance(r.summary(), str)
-
-
-def test_psm_caliper_drops_outliers(df):
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=0.01)
-    assert r.n_matched < 500
-    assert r.effect is not None
-
-
-def test_psm_common_support(df):
-    r1 = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0, common_support=False)
-    r2 = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0, common_support=True)
-    assert r1.n_matched == 500
-    assert r2.n_matched < r1.n_matched
-
-
-# ── Weights / matched attributes ─────────────────────────────
-
-def test_psm_weights_pattern(df):
-    """Treated weight = 1, unused control weight = 0, used control weight >= 1."""
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0)
-    t = df["t"].values
-
-    treated_w = r.weights.values[t == 1]
-    control_w = r.weights.values[t == 0]
-
-    assert (treated_w == 1.0).all(), "all treated should have weight 1"
-    assert (control_w >= 0).all(), "all control weights must be non-negative"
-    assert (control_w[control_w > 0] >= 1).all(), "used controls have weight >= 1"
-    unused = control_w == 0
-    assert unused.any(), "at least one control should be unused"
-    assert (r.weights.values >= 0).all()
-
-
-def test_psm_weights_consistency_with_internal_k(df):
-    """Exposed weights equal independently-computed K(i) *from same inputs*."""
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0)
-
-    ps, z, V_gamma = _compute_propensity_scores(df, "t", ["x1", "x2"])
-    t = df["t"].values
-    pairs = _nearest_neighbor_match_with_replacement(ps, t, 1.0)
-    K = _count_matches(pairs, len(df))
-
-    expected_w = np.where(t == 1, 1.0, K.astype(float))
-    assert np.array_equal(r.weights.values, expected_w), (
-        "exposed weights do not match independently computed K(i) counts"
-    )
-
-
-def test_psm_matched_pattern(df):
-    """Matched observations are those with a pair or K(i) > 0."""
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0)
-    t = df["t"].values
-
-    # All treated with weight > 0 should be matched
-    assert (r.matched.values[t == 1]).all(), "all treated should be matched"
-    # Controls with weight > 0 should be matched
-    c_matched = r.matched.values[t == 0]
-    c_w = r.weights.values[t == 0]
-    assert (c_matched == (c_w > 0)).all(), (
-        "control matched status should match weight > 0"
-    )
-
-
-def test_psm_result_attributes(df):
-    """Smoke-test the new PSMResult attributes."""
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0)
     assert isinstance(r.original_data, pd.DataFrame)
-    assert isinstance(r.weights, pd.Series)
-    assert isinstance(r.matched, pd.Series)
     assert r.weights.name == "psm_weights"
     assert r.matched.name == "psm_matched"
     assert len(r.weights) == len(df)
     assert len(r.matched) == len(df)
 
 
-# ── Balance delegation ───────────────────────────────────────
+def test_psm_weights_and_matched(df, r):
+    """Treated weight = 1; control weight = K(i) (independently recomputed);
+    matched = treated or K(i) > 0."""
+    t = df["t"].values
+    ps, _, _ = _compute_propensity_scores(df, "t", ["x1", "x2"])
+    K = _count_matches(_nearest_neighbor_match_with_replacement(ps, t, 1.0), len(df))
+    expected_w = np.where(t == 1, 1.0, K.astype(float))
+    assert np.array_equal(r.weights.values, expected_w)
+    assert (r.weights.values[t == 0] == 0).any(), "at least one control should be unused"
 
-def test_psm_balance_delegation(df):
+    assert r.matched.values[t == 1].all(), "all treated should be matched"
+    assert (r.matched.values[t == 0] == (r.weights.values[t == 0] > 0)).all()
+
+
+def test_psm_balance_delegation(df, r):
     """PSMResult.balance() matches direct balance() call with same inputs."""
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0)
-
     result_bal = r.balance(covariates=["x1", "x2"])
-
     m = r.matched.values.astype(bool)
     data_m = df.iloc[m].copy()
     data_m["_psm_weights_"] = r.weights.values[m]
-    direct_bal = _balance(
-        data=data_m,
-        treatment="t",
-        covariates=["x1", "x2"],
-        weights="_psm_weights_",
-    )
-
+    direct_bal = _balance(data=data_m, treatment="t", covariates=["x1", "x2"],
+                          weights="_psm_weights_")
     pd.testing.assert_frame_equal(result_bal, direct_bal)
+    assert {"SMD", "Variance Ratio"} <= set(result_bal.columns)
+    assert len(result_bal) == 2
+    assert result_bal["P>|t|"].is_monotonic_increasing  # sorted by p-value
 
 
-def test_psm_balance_shape(df):
-    """Smoke test: balance() returns expected columns."""
-    r = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0)
-    bal = r.balance(covariates=["x1", "x2"])
-    assert "SMD" in bal.columns
-    assert "Variance Ratio" in bal.columns
-    assert len(bal) == 2  # x1 and x2
-    assert bal["P>|t|"].is_monotonic_increasing  # sorted by p-value
+def test_psm_caliper_and_common_support(df, r):
+    tight = psm(df, treatment="t", covariates=["x1", "x2"], caliper=0.01)
+    assert tight.n_matched < r.n_matched
+    assert tight.effect is not None
+    cs = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0, common_support=True)
+    assert r.n_matched == 500  # common_support=False is the default
+    assert cs.n_matched < r.n_matched
 
 
 # ── Vectorization determinism (rule 19: parity-preserving refactor) ──
@@ -205,21 +139,14 @@ def _scalar_opposite_treatment_matching(ps, treatment, n_neighbors):
 
 
 @pytest.mark.parametrize("h", [2, 5, 10])
-def test_psm_within_matching_bit_identical_to_scalar(df, h):
+def test_psm_neighbor_matching_bit_identical_to_scalar(df, h):
     ps, _, _ = _compute_propensity_scores(df, "t", ["x1", "x2"])
     t = df["t"].values
-    vec = _within_treatment_matching(ps, t, h)
-    ref = _scalar_within_treatment_matching(ps, t, h)
-    assert [a.tolist() for a in vec] == [a.tolist() for a in ref]
-
-
-@pytest.mark.parametrize("h", [2, 5, 10])
-def test_psm_opposite_matching_bit_identical_to_scalar(df, h):
-    ps, _, _ = _compute_propensity_scores(df, "t", ["x1", "x2"])
-    t = df["t"].values
-    vec = _opposite_treatment_matching(ps, t, h)
-    ref = _scalar_opposite_treatment_matching(ps, t, h)
-    assert [a.tolist() for a in vec] == [a.tolist() for a in ref]
+    for vec_fn, ref_fn in ((_within_treatment_matching, _scalar_within_treatment_matching),
+                           (_opposite_treatment_matching, _scalar_opposite_treatment_matching)):
+        vec = vec_fn(ps, t, h)
+        ref = ref_fn(ps, t, h)
+        assert [a.tolist() for a in vec] == [a.tolist() for a in ref], vec_fn.__name__
 
 
 def test_psm_c_tau_vectorization_bit_identical(df):
@@ -242,7 +169,6 @@ def test_psm_c_tau_vectorization_bit_identical(df):
         if i in pairs:
             psi[i] = (2 * t[i] - 1) * (y[i] - y[pairs[i]])
     dev = psi - tau
-    V_base = np.nansum(dev ** 2 + 0.0) / (n ** 2)  # placeholder; recompute exactly below
     wt = _within_treatment_matching(ps, t, h)
     ot = _opposite_treatment_matching(ps, t, h)
     f_deriv = ps * (1.0 - ps)
@@ -270,7 +196,6 @@ def test_psm_c_tau_vectorization_bit_identical(df):
     V_base = np.nansum(dev ** 2 + xi2 * (Km ** 2 + 2 * Km - Km)) / (n ** 2)
     V_ref = V_base - V_adj_ref
 
+    # The SE built from this variance is pinned against Stata (nn=10) in
+    # test_psm_matches_stata.
     assert V_vec == V_ref
-    # And the SE must still hit the Stata pin.
-    se = float(np.sqrt(max(V_vec, 0.0)))
-    assert se == pytest.approx(0.08351363, abs=1e-6)

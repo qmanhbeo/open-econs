@@ -1,7 +1,3 @@
-import matplotlib
-
-matplotlib.use("Agg")
-
 import numpy as np
 import pandas as pd
 import pytest
@@ -34,59 +30,49 @@ def _simulate_dynamic_panel(
     return pd.DataFrame({"y": y, "x": x, "entity": ent, "time": t})
 
 
-def test_abond_recovers_dynamic_coefficients():
+def test_abond_recovery_dimensions_and_wrappers():
+    # Coefficient/SE/AR parity is pinned in tests/stata/tests/test_stata_abond.py;
+    # this checks recovery of the DGP, the lags=2 bookkeeping and the wrappers.
     df = _simulate_dynamic_panel()
     r = oe.abond("y ~ x", data=df, entity="entity", time="time")
     assert np.isclose(r.coefficients["L1.y"], 0.6, atol=0.08)
     assert np.isclose(r.coefficients["x"], 0.5, atol=0.08)
     assert r.step == "two-step"
 
+    r2 = oe.abond("y ~ x", data=df, entity="entity", time="time", lags=2)
+    assert list(r2.coefficients.index) == ["L1.y", "L2.y", "x"]
+    assert r2.n_entities == 120
+    assert r2.n_obs == 120 * (8 - 3)  # 5 differenced equations per entity
+    assert r2.n_instruments == 10  # collapsed default: 1 per depth + 1 IV
+    assert r2.hansen_j_dof == r2.n_instruments - 3
+    assert r2.ar1_pvalue <= 0.05
+    assert r2.ar2_pvalue > 0.05
 
-def test_abond_two_step_larger_than_one_step_se():
-    df = _simulate_dynamic_panel()
-    r2 = oe.abond("y ~ x", data=df, entity="entity", time="time", step="two-step")
-    r1 = oe.abond("y ~ x", data=df, entity="entity", time="time", step="one-step")
-    assert (r2.std_errors >= r1.std_errors * 0.5).all()
-
-
-def test_abond_internal_consistency():
-    df = _simulate_dynamic_panel()
-    r = oe.abond("y ~ x", data=df, entity="entity", time="time", lags=2)
-    assert list(r.coefficients.index) == ["L1.y", "L2.y", "x"]
-    assert r.n_entities == 120
-    assert r.n_obs == 120 * (8 - 3)  # 5 differenced equations per entity
-    assert r.n_instruments == 10  # collapsed default: 1 per depth + 1 IV
-    assert r.hansen_j_dof == r.n_instruments - 3
-    assert r.ar1_pvalue <= 0.05
-    assert r.ar2_pvalue > 0.05
+    pc = oe.PanelContext(df, entity="entity", time="time").abond("y ~ x")
+    ctx = oe.Context(df).abond("y ~ x", entity="entity", time="time")
+    assert np.allclose(pc.coefficients.values, r.coefficients.values)
+    assert np.allclose(ctx.coefficients.values, r.coefficients.values)
 
 
-def test_abond_valid_hansen_when_underidentified():
-    df = _simulate_dynamic_panel(n=200, T=12)
-    r = oe.abond("y ~ x", data=df, entity="entity", time="time")
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"short": True}, {"step": "three-step"}, {"lags": 0}],
+    ids=["too_few_periods", "bad_step", "zero_lags"],
+)
+def test_abond_invalid_inputs_raise(kwargs):
+    df = _simulate_dynamic_panel(n=20)
+    if kwargs.pop("short", False):
+        df = df[df["time"] < 2].copy()
+    with pytest.raises(ValueError):
+        oe.abond("y ~ x", data=df, entity="entity", time="time", **kwargs)
+
+
+def test_abond_degenerate_panels_finite():
+    # Many-instrument panel: Hansen J p-value must stay a valid probability.
+    big = _simulate_dynamic_panel(n=200, T=12)
+    r = oe.abond("y ~ x", data=big, entity="entity", time="time")
     assert 0.0 <= r.hansen_j_pvalue <= 1.0
 
-
-def test_abond_edge_cases():
-    df = _simulate_dynamic_panel()
-    short = df[df["time"] < 2].copy()
-    with pytest.raises(ValueError):
-        oe.abond("y ~ x", data=short, entity="entity", time="time")
-    with pytest.raises(ValueError):
-        oe.abond("y ~ x", data=df, entity="entity", time="time", step="three-step")
-    with pytest.raises(ValueError):
-        oe.abond("y ~ x", data=df, entity="entity", time="time", lags=0)
-
-
-def test_abond_panelcontext_and_context_wrappers():
-    df = _simulate_dynamic_panel()
-    pc = oe.PanelContext(df, entity="entity", time="time")
-    r1 = pc.abond("y ~ x")
-    r2 = oe.Context(df).abond("y ~ x", entity="entity", time="time")
-    assert np.allclose(r1.coefficients.values, r2.coefficients.values)
-
-
-def test_abond_tiny_panel_finite():
     # A small but identified panel: 3 entities x T=5 -> 9 differenced
     # equations, 6 instruments, 2 regressors (overidentified).  The estimator
     # must return finite coefficients and standard errors.

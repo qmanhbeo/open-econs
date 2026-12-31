@@ -70,15 +70,19 @@ class TestOLSRandom:
         assert isinstance(result.tidy(), pd.DataFrame)
         assert isinstance(result.summary(), str)
 
-    @settings(max_examples=30, print_blob=False)
+    # deadline=None + a hypothesis-drawn seed: the default 200 ms deadline and
+    # unseeded global RNG made this test non-reproducible (Hypothesis "Flaky").
+    @settings(max_examples=30, print_blob=False, deadline=None)
     @given(
         n=n_strategy,
         has_nan=st.booleans(),
+        seed=st.integers(min_value=0, max_value=2**32 - 1),
     )
-    def test_collinear_or_nan(self, n, has_nan):
+    def test_collinear_or_nan(self, n, has_nan, seed):
+        rng = np.random.default_rng(seed)
         df = pd.DataFrame({
-            "y": np.random.uniform(0, 10, n),
-            "x1": np.random.uniform(0, 10, n),
+            "y": rng.uniform(0, 10, n),
+            "x1": rng.uniform(0, 10, n),
             "x2": np.full(n, 1.0),  # constant column — collinear with Intercept
         })
         if has_nan:
