@@ -416,7 +416,7 @@ def _compute_ai_variance(
 
     # --- ψ_i = (2T_i - 1)(Y_i - Y_{m(i)}) ---
     keys = np.array(list(pairs.keys()))
-    js = np.array([pairs[k] for k in keys])
+    js = np.array([pairs[int(k)] for k in keys])
     psi = np.full(n, np.nan)
     psi[keys] = (2 * treatment[keys] - 1) * (y[keys] - y[js])
     dev = psi - tau

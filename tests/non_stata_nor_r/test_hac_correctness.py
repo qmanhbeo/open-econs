@@ -12,6 +12,8 @@ Stata/statsmodels source cross-checks in the hand-off report):
     == Stata ``newey`` (which applies N/(N-K) unconditionally).
 
 Both paths are required to match statsmodels at machine precision (rtol=1e-6).
+Stata parity at lags=2 lives in tests/stata/tests/test_stata_ols.py; this file
+covers the Bartlett weights over several other lag lengths.
 """
 
 from __future__ import annotations
@@ -38,33 +40,22 @@ def _ar1_data(n: int = 220, rho: float = 0.55, seed: int = 7) -> pd.DataFrame:
     return pd.DataFrame({"y": y, "x1": x1, "x2": x2, "time": t})
 
 
-@pytest.mark.parametrize("lags", [1, 3, 5])
-def test_hac_matches_statsmodels_default(lags: int) -> None:
-    """Default HAC (no N/(N-K)) must equal statsmodels use_correction=False."""
+@pytest.mark.parametrize("hac_adjust", [False, True])
+def test_hac_matches_statsmodels(hac_adjust: bool) -> None:
+    """hac_adjust=False == statsmodels use_correction=False (original NW);
+    hac_adjust=True == use_correction=True (Stata eq.)."""
     df = _ar1_data()
-    oe_r = oe.ols("y ~ x1 + x2", data=df, cov_type="HAC", lags=lags, time="time")
     X = sm.add_constant(df[["x1", "x2"]])
-    sm_r = sm.OLS(df["y"].values, X).fit(
-        cov_type="HAC", cov_kwds={"maxlags": lags, "use_correction": False}
-    )
-    npt.assert_allclose(oe_r.coefficients.values, sm_r.params, rtol=1e-9)
-    npt.assert_allclose(oe_r.std_errors.values, sm_r.bse, rtol=1e-6)
-
-
-@pytest.mark.parametrize("lags", [1, 3, 5])
-def test_hac_matches_statsmodels_adjust(lags: int) -> None:
-    """hac_adjust=True must equal statsmodels use_correction=True (Stata eq.)."""
-    df = _ar1_data()
-    oe_r = oe.ols(
-        "y ~ x1 + x2", data=df, cov_type="HAC", lags=lags,
-        time="time", hac_adjust=True,
-    )
-    X = sm.add_constant(df[["x1", "x2"]])
-    sm_r = sm.OLS(df["y"].values, X).fit(
-        cov_type="HAC", cov_kwds={"maxlags": lags, "use_correction": True}
-    )
-    npt.assert_allclose(oe_r.coefficients.values, sm_r.params, rtol=1e-9)
-    npt.assert_allclose(oe_r.std_errors.values, sm_r.bse, rtol=1e-6)
+    for lags in (1, 3, 5):
+        oe_r = oe.ols(
+            "y ~ x1 + x2", data=df, cov_type="HAC", lags=lags,
+            time="time", hac_adjust=hac_adjust,
+        )
+        sm_r = sm.OLS(df["y"].values, X).fit(
+            cov_type="HAC", cov_kwds={"maxlags": lags, "use_correction": hac_adjust}
+        )
+        npt.assert_allclose(oe_r.coefficients.values, sm_r.params, rtol=1e-9)
+        npt.assert_allclose(oe_r.std_errors.values, sm_r.bse, rtol=1e-6)
 
 
 def test_hac_requires_lags() -> None:

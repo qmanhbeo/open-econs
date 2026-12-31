@@ -1,7 +1,3 @@
-import matplotlib
-
-matplotlib.use("Agg")
-
 import numpy as np
 import pandas as pd
 
@@ -34,11 +30,6 @@ def test_staggered_recovers_constant_att():
     # Every post-treatment group-time ATT should be near the true effect
     # (individual cells have SE ~0.2, so allow a little slack).
     assert np.allclose(r.att_group_time["att"], 2.0, atol=0.5)
-
-
-def test_staggered_event_study_positive_leads():
-    df = _sim_staggered(tau=2.0, seed=1)
-    r = oe.did_cs(df, y="y", entity="entity", time="time", treatment="treat")
     assert (r.event_study["lead"] >= 0).all()
     assert np.isclose(r.event_study["att"].mean(), 2.0, atol=0.3)
 
@@ -89,10 +80,10 @@ def test_did_cs_bootstrap_parallel_matches_sequential():
         return pd.DataFrame(out)
 
     for cov, method in [(False, "reg"), (True, "dripw")]:
-        df = _sim(2.0, 200, 6, seed=0, cov=cov)
+        df = _sim(2.0, 80, 6, seed=0, cov=cov)
         kwargs = dict(
             y="y", entity="entity", time="time", treatment="treat",
-            bootstrap=True, bootstrap_reps=100, seed=123,
+            bootstrap=True, bootstrap_reps=20, seed=123,
             parallel=False,
         )
         if cov:

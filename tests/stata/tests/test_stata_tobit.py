@@ -40,116 +40,52 @@ pytestmark = pytest.mark.stata
 
 STATA = read_stata("tobit")
 DF = pd.read_csv("tests/r/fixtures/inputs/tobit_input.csv")
+XS = ["x1", "x2", "x3"]
 
 
-class TestStataTobitLeftCensored:
-    """Left-censored (ll(0)) Tobit: coefs / sigma / OIM SE / ll."""
-
-    def test_b_x1(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.coefficients["x1"], STATA["b_x1"], rtol=0, atol=1e-6)
-
-    def test_b_x2(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.coefficients["x2"], STATA["b_x2"], rtol=0, atol=1e-6)
-
-    def test_b_x3(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.coefficients["x3"], STATA["b_x3"], rtol=0, atol=1e-6)
-
-    def test_sigma(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.sigma, STATA["sigma_l"], rtol=0, atol=1e-6)
-
-    def test_log_scale(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.log_scale, STATA["logscale_l"], rtol=0, atol=1e-6)
-
-    def test_se_x1(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.std_errors["x1"], STATA["se_x1"], rtol=0, atol=1e-6)
-
-    def test_se_x2(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.std_errors["x2"], STATA["se_x2"], rtol=0, atol=1e-6)
-
-    def test_se_x3(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.std_errors["x3"], STATA["se_x3"], rtol=0, atol=1e-6)
-
-    def test_loglik(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.llf, STATA["ll_l"], rtol=0, atol=1e-6)
-
-    def test_n_left(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        assert r.n_left == int(STATA["n_left_l"])
+def test_tobit_left_censored():
+    """Left-censored (ll(0)) Tobit: coefs / sigma / log-scale / OIM SE / ll / n_left."""
+    r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
+    npt.assert_allclose(
+        [*r.coefficients[XS], r.sigma, r.log_scale, *r.std_errors[XS], r.llf],
+        [
+            *(STATA[f"b_{x}"] for x in XS),
+            STATA["sigma_l"],
+            STATA["logscale_l"],
+            *(STATA[f"se_{x}"] for x in XS),
+            STATA["ll_l"],
+        ],
+        rtol=0, atol=1e-6,
+    )
+    assert r.n_left == int(STATA["n_left_l"])
 
 
-class TestStataTobitNoCensoring:
+def test_tobit_no_censoring():
     """No-censoring variant: Stata tobit ll(-1e15) ul(1e15) ~ OLS MLE."""
-
-    def test_b_x1(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.coefficients["x1"], STATA["b2_x1"], rtol=0, atol=1e-6)
-
-    def test_b_x2(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.coefficients["x2"], STATA["b2_x2"], rtol=0, atol=1e-6)
-
-    def test_b_x3(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.coefficients["x3"], STATA["b2_x3"], rtol=0, atol=1e-6)
-
-    def test_sigma(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.sigma, STATA["sigma2"], rtol=0, atol=1e-6)
-
-    def test_se_x1(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.std_errors["x1"], STATA["se2_x1"], rtol=0, atol=1e-6)
-
-    def test_se_x2(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.std_errors["x2"], STATA["se2_x2"], rtol=0, atol=1e-6)
-
-    def test_se_x3(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.std_errors["x3"], STATA["se2_x3"], rtol=0, atol=1e-6)
-
-    def test_loglik(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.llf, STATA["ll2"], rtol=0, atol=1e-6)
+    r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
+    npt.assert_allclose(
+        [*r.coefficients[XS], r.sigma, *r.std_errors[XS], r.llf],
+        [
+            *(STATA[f"b2_{x}"] for x in XS),
+            STATA["sigma2"],
+            *(STATA[f"se2_{x}"] for x in XS),
+            STATA["ll2"],
+        ],
+        rtol=0, atol=1e-6,
+    )
 
 
-class TestStataTobitRobustCluster:
-    """Closed gap: ``oe.tobit`` robust (HC1 == Stata ``vce(robust)``) and cluster
-    (CRV1 == Stata ``vce(cluster ...)``) SEs now use the EXACT analytic
-    censored-region score bread (OIM ``inv(Hessian)`` + analytic OPG meat),
-    matching Stata to ``1e-6`` (verified to 1e-10). The OIM (nonrobust) SE is
-    still asserted in TestStataTobitLeftCensored / TestStataTobitNoCensoring.
-    """
-
-    def test_robust_se_x1(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0, cov_type="HC1")
-        npt.assert_allclose(r.std_errors["x1"], STATA["rse_x1"], rtol=0, atol=1e-6)
-
-    def test_robust_se_x2(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0, cov_type="HC1")
-        npt.assert_allclose(r.std_errors["x2"], STATA["rse_x2"], rtol=0, atol=1e-6)
-
-    def test_robust_se_x3(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0, cov_type="HC1")
-        npt.assert_allclose(r.std_errors["x3"], STATA["rse_x3"], rtol=0, atol=1e-6)
-
-    def test_cluster_se_x1(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0, cluster="id")
-        npt.assert_allclose(r.std_errors["x1"], STATA["cse_x1"], rtol=0, atol=1e-6)
-
-    def test_cluster_se_x2(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0, cluster="id")
-        npt.assert_allclose(r.std_errors["x2"], STATA["cse_x2"], rtol=0, atol=1e-6)
-
-    def test_cluster_se_x3(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0, cluster="id")
-        npt.assert_allclose(r.std_errors["x3"], STATA["cse_x3"], rtol=0, atol=1e-6)
+@pytest.mark.parametrize(
+    ("kwargs", "prefix"),
+    [({"cov_type": "HC1"}, "rse"), ({"cluster": "id"}, "cse")],
+    ids=["robust", "cluster"],
+)
+def test_tobit_robust_cluster_se(kwargs, prefix):
+    """Closed gap: robust (HC1 == Stata ``vce(robust)``) and cluster (CRV1 ==
+    Stata ``vce(cluster ...)``) SEs use the EXACT analytic censored-region score
+    bread (OIM ``inv(Hessian)`` + analytic OPG meat), matching Stata to ``1e-6``
+    (verified to 1e-10)."""
+    r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0, **kwargs)
+    npt.assert_allclose(
+        r.std_errors[XS], [STATA[f"{prefix}_{x}"] for x in XS], rtol=0, atol=1e-6
+    )

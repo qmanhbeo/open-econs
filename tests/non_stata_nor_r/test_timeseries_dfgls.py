@@ -56,25 +56,15 @@ def _y() -> np.ndarray:
 
 
 @pytest.mark.parametrize("trend", ["c", "ct"])
-class TestDFGLSArchIdentity:
+def test_dfgls_matches_arch(trend):
     """OE ``dfgls`` must reproduce ``arch.unitroot.DFGLS`` exactly."""
-
-    def test_statistic_identical(self, trend):
-        y = _y()
-        oe_r = oe.dfgls(y, trend=trend, method="aic")
-        arch_r = ArchDFGLS(y, lags=None, trend=trend, max_lags=None, method="aic")
-        npt.assert_allclose(oe_r.stat, float(arch_r.stat), rtol=0, atol=1e-12)
-
-    def test_lags_identical(self, trend):
-        y = _y()
-        oe_r = oe.dfgls(y, trend=trend, method="aic")
-        arch_r = ArchDFGLS(y, lags=None, trend=trend, max_lags=None, method="aic")
-        assert oe_r.lags == int(arch_r.lags)
-
-    def test_cv_vintage_label(self, trend):
-        # Same-backend regression guard only (arch's own DF-GLS simulation CV).
-        oe_r = oe.dfgls(_y(), trend=trend, method="aic")
-        assert "MacKinnon" in oe_r.cv_vintage
+    y = _y()
+    oe_r = oe.dfgls(y, trend=trend, method="aic")
+    arch_r = ArchDFGLS(y, lags=None, trend=trend, max_lags=None, method="aic")
+    npt.assert_allclose(oe_r.stat, float(arch_r.stat), rtol=0, atol=1e-12)
+    assert oe_r.lags == int(arch_r.lags)
+    # Same-backend regression guard only (arch's own DF-GLS simulation CV).
+    assert "MacKinnon" in oe_r.cv_vintage
 
 
 class TestDFGLSStataLagSelectionGap:

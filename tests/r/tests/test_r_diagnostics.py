@@ -20,8 +20,8 @@ committed ``df_ols`` input):
 * **Ljung-Box** (``ljung_box``): ``Box.test(resid(fit), lag=1, type="Ljung-Box")``.
 * **Cook's distance** (``cooks_distance``): ``cooks.distance(fit)``.
 * **Leverage** (``leverage``): ``hatvalues(fit)``.
-* **DFBETAS** (``dfbetas``): ``dfbetas(fit)`` -- exact parity (see
-  ``test_dfbetas_vector_strict_parity``).
+* **DFBETAS** (``dfbetas``): ``dfbetas(fit)`` -- exact parity (< 1e-6, after
+  the LOO-variance factor 1/(1-h_i) fix).
 """
 
 from __future__ import annotations
@@ -46,133 +46,61 @@ def _fit():
     return oe.ols(_FORMULA, data=df)
 
 
+@pytest.fixture(scope="module")
+def res():
+    return _fit()
+
+
 class TestRDiagnostics:
     """OLS diagnostics parity against R (lm + lmtest + base influence)."""
 
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.r = _fit()
+    @pytest.mark.parametrize("order", [1, 2])
+    def test_breusch_godfrey(self, res, order):
+        got = res.bg_test(lags=order)
+        ref = R["bg"][f"order{order}"]
+        npt.assert_allclose([got["lm_stat"], got["lm_pvalue"]],
+                            [ref["lm_stat"], ref["lm_pvalue"]], atol=1e-6)
 
-    # --- Breusch-Godfrey ---------------------------------------------------
+    def test_white(self, res):
+        got = res.white_test(interaction=True)
+        ref = R["white"]
+        npt.assert_allclose([got["white_stat"], got["white_pvalue"]],
+                            [ref["white_stat"], ref["white_pvalue"]], atol=1e-6)
+        assert got["df"] == ref["df"]
 
-    def test_bg_order1_stat(self):
-        got = self.r.bg_test(lags=1)
-        npt.assert_allclose(got["lm_stat"], R["bg"]["order1"]["lm_stat"], atol=1e-6)
+    def test_ljung_box(self, res):
+        got = res.ljung_box(lags=1)
+        ref = R["ljung_box"]
+        npt.assert_allclose([got["lb_stat"], got["lb_pvalue"]],
+                            [ref["lb_stat"], ref["lb_pvalue"]], atol=1e-6)
 
-    def test_bg_order1_pvalue(self):
-        got = self.r.bg_test(lags=1)
-        npt.assert_allclose(got["lm_pvalue"], R["bg"]["order1"]["lm_pvalue"], atol=1e-6)
+    def test_influence_vectors(self, res):
+        cooks = res.cooks_distance()
+        assert cooks.name == "cooks_distance"
+        npt.assert_allclose(cooks.values, np.asarray(R["cooks_distance"], float),
+                            atol=1e-6)
 
-    def test_bg_order2_stat(self):
-        got = self.r.bg_test(lags=2)
-        npt.assert_allclose(got["lm_stat"], R["bg"]["order2"]["lm_stat"], atol=1e-6)
+        lev = res.leverage()
+        assert lev.name == "leverage"
+        npt.assert_allclose(lev.values, np.asarray(R["leverage"], float), atol=1e-6)
 
-    def test_bg_order2_pvalue(self):
-        got = self.r.bg_test(lags=2)
-        npt.assert_allclose(got["lm_pvalue"], R["bg"]["order2"]["lm_pvalue"], atol=1e-6)
+        dfb = res.dfbetas()
+        assert list(dfb.columns) == ["Intercept", "x1", "x2"]
+        assert dfb.shape == (int(R["n"]), 3)
+        npt.assert_allclose(dfb.values, np.asarray(R["dfbetas"], float), atol=1e-6)
 
-    # --- White's general heteroskedasticity test ---------------------------
-
-    def test_white_stat(self):
-        got = self.r.white_test(interaction=True)
-        npt.assert_allclose(got["white_stat"], R["white"]["white_stat"], atol=1e-6)
-
-    def test_white_pvalue(self):
-        got = self.r.white_test(interaction=True)
-        npt.assert_allclose(got["white_pvalue"], R["white"]["white_pvalue"], atol=1e-6)
-
-    def test_white_df(self):
-        got = self.r.white_test(interaction=True)
-        assert got["df"] == R["white"]["df"]
-
-    # --- Ljung-Box ---------------------------------------------------------
-
-    def test_ljung_box_stat(self):
-        got = self.r.ljung_box(lags=1)
-        npt.assert_allclose(got["lb_stat"], R["ljung_box"]["lb_stat"], atol=1e-6)
-
-    def test_ljung_box_pvalue(self):
-        got = self.r.ljung_box(lags=1)
-        npt.assert_allclose(got["lb_pvalue"], R["ljung_box"]["lb_pvalue"], atol=1e-6)
-
-    # --- Cook's distance (full vector) ------------------------------------
-
-    def test_cooks_distance_vector(self):
-        got = self.r.cooks_distance()
-        assert got.name == "cooks_distance"
-        npt.assert_allclose(
-            got.values, np.asarray(R["cooks_distance"], dtype=float), atol=1e-6
-        )
-
-    # --- Leverage / hatvalues (full vector) -------------------------------
-
-    def test_leverage_vector(self):
-        got = self.r.leverage()
-        assert got.name == "leverage"
-        npt.assert_allclose(
-            got.values, np.asarray(R["leverage"], dtype=float), atol=1e-6
-        )
-
-    # --- DFBETAS -----------------------------------------------------------
-
-    def test_dfbetas_shape_and_columns(self):
-        got = self.r.dfbetas()
-        assert isinstance(got, pd.DataFrame)
-        assert list(got.columns) == ["Intercept", "x1", "x2"]
-        assert got.shape == (int(R["n"]), 3)
-
-    def test_dfbetas_vector_strict_parity(self):
-        got = self.r.dfbetas().values
-        r_mat = np.asarray(R["dfbetas"], dtype=float)
-        npt.assert_allclose(got, r_mat, atol=1e-6)
-
-    def test_dfbetas_gap_magnitude(self):
-        """DFBETAS now match R to < 1e-6 (fixed LOO-variance factor 1/(1-h_i)).
-
-        Pins the closed gap so a future regression that widens it past 1e-6 is
-        caught.
-        """
-        got = self.r.dfbetas().values
-        r_mat = np.asarray(R["dfbetas"], dtype=float)
-        max_gap = float(np.max(np.abs(got - r_mat)))
-        assert max_gap < 1e-6, f"DFBETAS gap regressed to {max_gap:g}"
-
-    # --- diagnostics_table -------------------------------------------------
-
-    def test_diagnostics_table_rows(self):
-        tbl = self.r.diagnostics_table()
-        assert isinstance(tbl, pd.DataFrame)
+    def test_diagnostics_table(self, res):
+        tbl = res.diagnostics_table()
         assert list(tbl.columns) == ["test", "stat", "pvalue", "df"]
         expected_rows = {
-            "jarque_bera",
-            "breusch_pagan",
-            "white",
-            "bgodfrey",
-            "ramsey_reset",
-            "durbin_watson",
-            "ljung_box",
-            "condition_number",
+            "jarque_bera", "breusch_pagan", "white", "bgodfrey",
+            "ramsey_reset", "durbin_watson", "ljung_box", "condition_number",
         }
         assert expected_rows.issubset(set(tbl["test"]))
-
-    def test_diagnostics_table_white_matches_r(self):
-        tbl = self.r.diagnostics_table().set_index("test")
+        stat = tbl.set_index("test")["stat"]
         npt.assert_allclose(
-            float(tbl.loc["white", "stat"]), R["white"]["white_stat"], atol=1e-6
-        )
-
-    def test_diagnostics_table_bgodfrey_matches_r(self):
-        tbl = self.r.diagnostics_table().set_index("test")
-        npt.assert_allclose(
-            float(tbl.loc["bgodfrey", "stat"]),
-            R["bg"]["order1"]["lm_stat"],
-            atol=1e-6,
-        )
-
-    def test_diagnostics_table_ljung_box_matches_r(self):
-        tbl = self.r.diagnostics_table().set_index("test")
-        npt.assert_allclose(
-            float(tbl.loc["ljung_box", "stat"]),
-            R["ljung_box"]["lb_stat"],
+            [stat["white"], stat["bgodfrey"], stat["ljung_box"]],
+            [R["white"]["white_stat"], R["bg"]["order1"]["lm_stat"],
+             R["ljung_box"]["lb_stat"]],
             atol=1e-6,
         )

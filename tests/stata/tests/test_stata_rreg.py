@@ -38,83 +38,34 @@ pytestmark = pytest.mark.stata
 S = read_stata("rreg")
 
 # Stata rreg is reproduced to machine precision (verified 2026-07-19); the
-# strict 1e-6 parity is the hard requirement (rule 2).  The looser bounds below
-# are kept as the primary assertions (they are satisfied with large margin).
+# strict 1e-6 parity is the hard requirement (rule 2).
 COEF_ATOL = 1.0e-6
 SE_ATOL = 1.0e-6
 
-
-class TestStataRregCoefficients:
-    """Point estimates vs Stata rreg (default parity target)."""
-
-    def test_coef_x1(self, df_rreg):
-        r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
-        npt.assert_allclose(r.coefficients["x1"], S["b_x1"], rtol=0, atol=COEF_ATOL)
-
-    def test_coef_x2(self, df_rreg):
-        r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
-        npt.assert_allclose(r.coefficients["x2"], S["b_x2"], rtol=0, atol=COEF_ATOL)
-
-    def test_coef_cons(self, df_rreg):
-        r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
-        npt.assert_allclose(r.coefficients["(Intercept)"], S["b_cons"], rtol=0, atol=COEF_ATOL)
-
-    def test_coef_strict_1e6(self, df_rreg):
-        r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
-        npt.assert_allclose(
-            [r.coefficients["(Intercept)"], r.coefficients["x1"], r.coefficients["x2"]],
-            [S["b_cons"], S["b_x1"], S["b_x2"]],
-            rtol=0, atol=1e-6,
-        )
+TERMS = ["(Intercept)", "x1", "x2"]
+KEYS = ["cons", "x1", "x2"]
 
 
-class TestStataRregVCov:
-    """``parity='stata'`` reproduces Stata's robust sandwich ``e(V)`` (formula)."""
-
-    def test_se_x1(self, df_rreg):
-        r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
-        npt.assert_allclose(r.std_errors["x1"], S["se_x1"], rtol=0, atol=SE_ATOL)
-
-    def test_se_x2(self, df_rreg):
-        r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
-        npt.assert_allclose(r.std_errors["x2"], S["se_x2"], rtol=0, atol=SE_ATOL)
-
-    def test_se_cons(self, df_rreg):
-        r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
-        npt.assert_allclose(r.std_errors["(Intercept)"], S["se_cons"], rtol=0, atol=SE_ATOL)
-
-    def test_se_strict_1e6(self, df_rreg):
-        r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
-        npt.assert_allclose(
-            [r.std_errors["(Intercept)"], r.std_errors["x1"], r.std_errors["x2"]],
-            [S["se_cons"], S["se_x1"], S["se_x2"]],
-            rtol=0, atol=1e-6,
-        )
-
-
-class TestStataRregMetadata:
-    def test_nobs(self, df_rreg):
-        r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
-        assert r.nobs == int(S["N"])
-
-    def test_parity_recorded(self, df_rreg):
-        r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
-        assert r.parity == "stata"
+def test_rreg_stata_parity(df_rreg):
+    """``parity='stata'`` (default target): e(b), robust sandwich e(V), N."""
+    r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
+    npt.assert_allclose(
+        r.coefficients[TERMS], [S[f"b_{k}"] for k in KEYS], rtol=0, atol=COEF_ATOL
+    )
+    npt.assert_allclose(
+        r.std_errors[TERMS], [S[f"se_{k}"] for k in KEYS], rtol=0, atol=SE_ATOL
+    )
+    assert r.nobs == int(S["N"])
+    assert r.parity == "stata"
 
 
 @pytest.mark.skipif(not r_available(), reason="R/MASS::rlm not installed")
-class TestStataRregRlmDiverges:
+def test_rlm_toggle_diverges_from_stata(df_rreg):
     """``parity='rlm'`` follows R, so it deliberately diverges from Stata.
 
     Guard against accidental regression to Stata parity on the R toggle
     (mirrors the GMM pattern in test_stata_gmm.py).
     """
-
-    def test_coef_diverges_from_stata(self, df_rreg):
-        r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="rlm")
-        gap = np.max([
-            abs(r.coefficients["x1"] - S["b_x1"]),
-            abs(r.coefficients["x2"] - S["b_x2"]),
-            abs(r.coefficients["(Intercept)"] - S["b_cons"]),
-        ])
-        assert gap > 1e-4, "parity='rlm' unexpectedly matches Stata rreg coefs"
+    r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="rlm")
+    gap = np.max(np.abs(r.coefficients[TERMS].values - [S[f"b_{k}"] for k in KEYS]))
+    assert gap > 1e-4, "parity='rlm' unexpectedly matches Stata rreg coefs"

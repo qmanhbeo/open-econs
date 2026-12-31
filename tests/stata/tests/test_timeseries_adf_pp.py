@@ -57,71 +57,40 @@ def _y() -> pd.Series:
     return pd.read_csv(UR_INPUT)["y"].astype(float).reset_index(drop=True)
 
 
-class TestADFStata:
-    """ADF vs Stata ``dfuller`` -- statistic + MacKinnon p-value."""
-
-    def test_c_statistic(self):
-        oe_r = oe.adf(_y(), lags=0, trend="c")
-        npt.assert_allclose(oe_r.stat, S_ADF_C["stat"], rtol=RTOL)
-
-    def test_c_pvalue(self):
-        oe_r = oe.adf(_y(), lags=0, trend="c")
-        npt.assert_allclose(oe_r.pvalue, S_ADF_C["pvalue"], rtol=RTOL)
-
-    def test_ct_statistic(self):
-        oe_r = oe.adf(_y(), lags=0, trend="ct")
-        npt.assert_allclose(oe_r.stat, S_ADF_CT["stat"], rtol=RTOL)
-
-    def test_ct_pvalue(self):
-        oe_r = oe.adf(_y(), lags=0, trend="ct")
-        npt.assert_allclose(oe_r.pvalue, S_ADF_CT["pvalue"], rtol=RTOL)
-
-    def test_cv_vintage_label(self):
-        # Regression guard: same-backend only -- arch's MacKinnon (2010) table.
-        oe_r = oe.adf(_y(), lags=0, trend="c")
-        assert "MacKinnon" in oe_r.cv_vintage
-
-    @pytest.mark.xfail(
-        strict=True,
-        reason="TS-1 (FUTURE_WORK line ~252): OE ADF CV = arch MacKinnon (2010);"
-        " Stata dfuller CV = interpolated Fuller (1976). 5% quantile differs by"
-        " ~7.2e-3 >> 1e-6 until the Fuller-vintage table is ported. The "
-        "statistic and MacKinnon p-value (asserted above) remain the genuine "
-        "cross-tool anchors.",
-    )
-    def test_cv5_matches_stata_fuller(self):
-        # TS-1 gap: the tabulated 5% CV diverges from Stata's Fuller table even
-        # though the statistic/p-value agree to <=8e-9 (standing rule 2: the
-        # divergence is captured, not papered over with a loose tolerance).
-        oe_r = oe.adf(_y(), lags=0, trend="c")
-        npt.assert_allclose(
-            oe_r.critical_values["5%"], S_ADF_C["cv_5"], atol=1e-6
-        )
+@pytest.mark.parametrize(
+    ("test", "trend", "stata"),
+    [
+        # ADF vs Stata ``dfuller`` (lags=0).
+        ("adf", "c", S_ADF_C),
+        ("adf", "ct", S_ADF_CT),
+        # PP vs Stata ``pperron``. OE's default ``bandwidth="stata"`` =
+        # ``int(4*(T/100)**(2/9))`` matches pperron's Newey-West bandwidth.
+        ("pp", "c", S_PP_C),
+        ("pp", "ct", S_PP_CT),
+    ],
+)
+def test_unit_root_stat_and_pvalue(test, trend, stata):
+    """Statistic + MacKinnon p-value vs Stata; CV-vintage label regression guard
+    (same-backend only -- arch's MacKinnon (2010) table)."""
+    if test == "adf":
+        oe_r = oe.adf(_y(), lags=0, trend=trend)
+    else:
+        oe_r = oe.pp(_y(), trend=trend)
+    npt.assert_allclose([oe_r.stat, oe_r.pvalue], [stata["stat"], stata["pvalue"]], rtol=RTOL)
+    assert "MacKinnon" in oe_r.cv_vintage
 
 
-class TestPPStata:
-    """PP vs Stata ``pperron`` -- statistic + MacKinnon p-value.
-
-    OE's ``pp`` default ``bandwidth="stata"`` = ``int(4*(T/100)**(2/9))``, which
-    matches Stata ``pperron``'s default Newey-West bandwidth exactly.
-    """
-
-    def test_c_statistic(self):
-        oe_r = oe.pp(_y(), trend="c")
-        npt.assert_allclose(oe_r.stat, S_PP_C["stat"], rtol=RTOL)
-
-    def test_c_pvalue(self):
-        oe_r = oe.pp(_y(), trend="c")
-        npt.assert_allclose(oe_r.pvalue, S_PP_C["pvalue"], rtol=RTOL)
-
-    def test_ct_statistic(self):
-        oe_r = oe.pp(_y(), trend="ct")
-        npt.assert_allclose(oe_r.stat, S_PP_CT["stat"], rtol=RTOL)
-
-    def test_ct_pvalue(self):
-        oe_r = oe.pp(_y(), trend="ct")
-        npt.assert_allclose(oe_r.pvalue, S_PP_CT["pvalue"], rtol=RTOL)
-
-    def test_cv_vintage_label(self):
-        oe_r = oe.pp(_y(), trend="c")
-        assert "MacKinnon" in oe_r.cv_vintage
+@pytest.mark.xfail(
+    strict=True,
+    reason="TS-1 (FUTURE_WORK line ~252): OE ADF CV = arch MacKinnon (2010);"
+    " Stata dfuller CV = interpolated Fuller (1976). 5% quantile differs by"
+    " ~7.2e-3 >> 1e-6 until the Fuller-vintage table is ported. The "
+    "statistic and MacKinnon p-value (asserted above) remain the genuine "
+    "cross-tool anchors.",
+)
+def test_adf_cv5_matches_stata_fuller():
+    # TS-1 gap: the tabulated 5% CV diverges from Stata's Fuller table even
+    # though the statistic/p-value agree to <=8e-9 (standing rule 2: the
+    # divergence is captured, not papered over with a loose tolerance).
+    oe_r = oe.adf(_y(), lags=0, trend="c")
+    npt.assert_allclose(oe_r.critical_values["5%"], S_ADF_C["cv_5"], atol=1e-6)

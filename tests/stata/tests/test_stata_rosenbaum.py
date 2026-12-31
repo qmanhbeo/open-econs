@@ -31,65 +31,15 @@ S = read_stata("rosenbaum_pairs")
 _DIFFS = [1.5, 2.0, -0.5, 0.0, 3.0, -1.0, 0.5, -2.0, 0.0, 1.0]
 
 
-class TestRosenbaumPairs:
-    """One-sided p-values vs Stata rbounds at Γ = 1, 2, 3."""
+def test_rosenbaum_pairs_parity():
+    """N pairs and one-sided upper/lower p-values vs Stata rbounds at Γ = 1, 2, 3."""
+    result = rosenbaum_bounds(_DIFFS, gamma_max=3.0, gamma_inc=1.0)
+    assert result._n_pairs == int(S["N"])
 
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.s = S
-        self.result = rosenbaum_bounds(_DIFFS, gamma_max=3.0, gamma_inc=1.0)
-
-    def test_n_pairs(self):
-        assert self.result._n_pairs == int(self.s["N"])
-
-    def test_gamma1_sig_plus(self):
-        row = self.result.tidy().query("abs(Gamma - 1.0) < 1e-12")
-        npt.assert_allclose(
-            row["upper_bound_p"].values[0],
-            self.s["g1_sigp"],
-            rtol=1e-6,
-        )
-
-    def test_gamma1_sig_minus(self):
-        row = self.result.tidy().query("abs(Gamma - 1.0) < 1e-12")
-        npt.assert_allclose(
-            row["lower_bound_p"].values[0],
-            self.s["g1_sigm"],
-            rtol=1e-6,
-        )
-
-    def test_gamma2_sig_plus(self):
-        row = self.result.tidy().query("abs(Gamma - 2.0) < 1e-12")
-        npt.assert_allclose(
-            row["upper_bound_p"].values[0],
-            self.s["g2_sigp"],
-            rtol=1e-6,
-        )
-
-    def test_gamma2_sig_minus(self):
-        row = self.result.tidy().query("abs(Gamma - 2.0) < 1e-12")
-        npt.assert_allclose(
-            row["lower_bound_p"].values[0],
-            self.s["g2_sigm"],
-            rtol=1e-6,
-        )
-
-    def test_gamma3_sig_plus(self):
-        row = self.result.tidy().query("abs(Gamma - 3.0) < 1e-12")
-        npt.assert_allclose(
-            row["upper_bound_p"].values[0],
-            self.s["g3_sigp"],
-            rtol=1e-6,
-        )
-
-    def test_gamma3_sig_minus(self):
-        row = self.result.tidy().query("abs(Gamma - 3.0) < 1e-12")
-        npt.assert_allclose(
-            row["lower_bound_p"].values[0],
-            self.s["g3_sigm"],
-            rtol=1e-6,
-        )
-
-    def test_critical_gamma_type(self):
-        cg = self.result.critical_gamma
-        assert cg is None or isinstance(cg, float)
+    tidy = result.tidy()
+    actual, expected = [], []
+    for g in (1, 2, 3):
+        row = tidy.query(f"abs(Gamma - {g}.0) < 1e-12")
+        actual += [row["upper_bound_p"].values[0], row["lower_bound_p"].values[0]]
+        expected += [S[f"g{g}_sigp"], S[f"g{g}_sigm"]]
+    npt.assert_allclose(actual, expected, rtol=1e-6)

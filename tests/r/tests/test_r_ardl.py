@@ -39,58 +39,27 @@ DF = pd.read_csv("tests/r/fixtures/inputs/ardl_input.csv")
 ATOL = 1e-6
 
 
-class TestARDLUECMBoundsR:
+def test_bounds_and_long_run_match_r():
     """OE uecm_fit + bounds_test vs R ARDL package, PSS case 3, k=3."""
-
-    @pytest.fixture(scope="class")
-    def uecm_result(self):
-        return oe.uecm_fit(
-            DF,
-            "LRM",
-            exog=["LRY", "IBO", "IDE"],
-            order={"LRY": 1, "IBO": 3, "IDE": 2},
-            lags=3,
-            trend="c",
-        )
-
-    @pytest.fixture(scope="class")
-    def bounds(self, uecm_result):
-        return uecm_result.bounds_test(3, cv_vintage="pss2001")
-
-    def test_f_stat(self, bounds):
-        npt.assert_allclose(bounds.f_stat, R["f_stat"], rtol=0, atol=ATOL)
-
-    def test_t_stat(self, bounds):
-        npt.assert_allclose(bounds.t_stat, R["t_stat"], rtol=0, atol=ATOL)
-
-    def test_ec_term(self, uecm_result):
-        npt.assert_allclose(uecm_result.ec_term, R["ec_term"], rtol=0, atol=ATOL)
-
-    def test_long_run_LRY(self, uecm_result):
-        npt.assert_allclose(uecm_result.long_run["LRY"], R["lr_LRY"], rtol=0, atol=ATOL)
-
-    def test_long_run_IBO(self, uecm_result):
-        npt.assert_allclose(uecm_result.long_run["IBO"], R["lr_IBO"], rtol=0, atol=ATOL)
-
-    def test_long_run_IDE(self, uecm_result):
-        npt.assert_allclose(uecm_result.long_run["IDE"], R["lr_IDE"], rtol=0, atol=ATOL)
-
-    def test_f_crit_lower(self, bounds):
-        npt.assert_allclose(bounds.f_crit_lower["10%"], R["f_cv_lower_10"], rtol=0, atol=ATOL)
-        npt.assert_allclose(bounds.f_crit_lower["5%"], R["f_cv_lower_5"], rtol=0, atol=ATOL)
-        npt.assert_allclose(bounds.f_crit_lower["1%"], R["f_cv_lower_1"], rtol=0, atol=ATOL)
-
-    def test_f_crit_upper(self, bounds):
-        npt.assert_allclose(bounds.f_crit_upper["10%"], R["f_cv_upper_10"], rtol=0, atol=ATOL)
-        npt.assert_allclose(bounds.f_crit_upper["5%"], R["f_cv_upper_5"], rtol=0, atol=ATOL)
-        npt.assert_allclose(bounds.f_crit_upper["1%"], R["f_cv_upper_1"], rtol=0, atol=ATOL)
-
-    def test_t_crit_lower(self, bounds):
-        npt.assert_allclose(bounds.t_crit_lower["10%"], R["t_cv_lower_10"], rtol=0, atol=ATOL)
-        npt.assert_allclose(bounds.t_crit_lower["5%"], R["t_cv_lower_5"], rtol=0, atol=ATOL)
-        npt.assert_allclose(bounds.t_crit_lower["1%"], R["t_cv_lower_1"], rtol=0, atol=ATOL)
-
-    def test_t_crit_upper(self, bounds):
-        npt.assert_allclose(bounds.t_crit_upper["10%"], R["t_cv_upper_10"], rtol=0, atol=ATOL)
-        npt.assert_allclose(bounds.t_crit_upper["5%"], R["t_cv_upper_5"], rtol=0, atol=ATOL)
-        npt.assert_allclose(bounds.t_crit_upper["1%"], R["t_cv_upper_1"], rtol=0, atol=ATOL)
+    uecm_result = oe.uecm_fit(
+        DF,
+        "LRM",
+        exog=["LRY", "IBO", "IDE"],
+        order={"LRY": 1, "IBO": 3, "IDE": 2},
+        lags=3,
+        trend="c",
+    )
+    bounds = uecm_result.bounds_test(3, cv_vintage="pss2001")
+    got, want = [], []
+    got += [bounds.f_stat, bounds.t_stat, uecm_result.ec_term]
+    want += [R["f_stat"], R["t_stat"], R["ec_term"]]
+    for v in ("LRY", "IBO", "IDE"):
+        got.append(uecm_result.long_run[v])
+        want.append(R[f"lr_{v}"])
+    for stat in ("f", "t"):
+        for side in ("lower", "upper"):
+            crit = getattr(bounds, f"{stat}_crit_{side}")
+            for lvl in ("10", "5", "1"):
+                got.append(crit[f"{lvl}%"])
+                want.append(R[f"{stat}_cv_{side}_{lvl}"])
+    npt.assert_allclose(got, want, rtol=0, atol=ATOL)

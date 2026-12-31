@@ -62,9 +62,10 @@ STATA = read_stata("ardl")
 DF = pd.read_csv("tests/r/fixtures/inputs/ardl_input.csv")
 
 
-def _fit(signif=(0.10, 0.05, 0.01)):
-    """Estimate the UECM and run the PSS bounds test (case 3)."""
-    model = uecm_fit(
+@pytest.fixture(scope="module")
+def model():
+    """Estimate the UECM (case 3)."""
+    return uecm_fit(
         DF,
         "LRM",
         exog=["LRY", "IBO", "IDE"],
@@ -72,109 +73,34 @@ def _fit(signif=(0.10, 0.05, 0.01)):
         lags=3,
         trend="c",
     )
+
+
+def test_bounds_stats_and_coefficients(model):
+    """PSS F/t statistics, EC term and long-run multipliers vs ``ardl ..., ec``."""
+    bt = model.bounds_test(3, signif=(0.10, 0.05, 0.01))
+    npt.assert_allclose(
+        [bt.f_stat, bt.t_stat, model.ec_term,
+         model.long_run["LRY"], model.long_run["IBO"], model.long_run["IDE"]],
+        [STATA["f_stat"], STATA["t_stat"], STATA["ec_term"],
+         STATA["lr_LRY"], STATA["lr_IBO"], STATA["lr_IDE"]],
+        rtol=0, atol=1e-6,
+    )
+
+
+@pytest.mark.parametrize(
+    ("signif", "levels"),
+    [((0.10, 0.05, 0.01), ["10", "5", "1"]), ((0.025,), ["2.5"])],
+    ids=["10-5-1", "2.5"],
+)
+def test_critical_values(model, signif, levels):
+    """F and t lower/upper bounds vs Stata ``e(F_critval)`` / ``e(t_critval)``
+    (PSS 2001); 2.5% is exposed when ``signif`` includes 0.025."""
     bt = model.bounds_test(3, signif=signif)
-    return model, bt
-
-
-class TestStataARDLBoundsStats:
-    """OE PSS F/t stats vs Stata ``ardl ..., ec`` anchors."""
-
-    @pytest.fixture(scope="class")
-    def fit(self):
-        return _fit()
-
-    def test_f_stat(self, fit):
-        _, bt = fit
-        npt.assert_allclose(bt.f_stat, STATA["f_stat"], rtol=0, atol=1e-6)
-
-    def test_t_stat(self, fit):
-        _, bt = fit
-        npt.assert_allclose(bt.t_stat, STATA["t_stat"], rtol=0, atol=1e-6)
-
-
-class TestStataARDLCoefficients:
-    """OE EC term and long-run multipliers vs Stata ``ardl ..., ec``."""
-
-    @pytest.fixture(scope="class")
-    def fit(self):
-        return _fit()
-
-    def test_ec_term(self, fit):
-        model, _ = fit
-        npt.assert_allclose(model.ec_term, STATA["ec_term"], rtol=0, atol=1e-6)
-
-    def test_lr_LRY(self, fit):
-        model, _ = fit
-        npt.assert_allclose(model.long_run["LRY"], STATA["lr_LRY"], rtol=0, atol=1e-6)
-
-    def test_lr_IBO(self, fit):
-        model, _ = fit
-        npt.assert_allclose(model.long_run["IBO"], STATA["lr_IBO"], rtol=0, atol=1e-6)
-
-    def test_lr_IDE(self, fit):
-        model, _ = fit
-        npt.assert_allclose(model.long_run["IDE"], STATA["lr_IDE"], rtol=0, atol=1e-6)
-
-
-class TestStataARDLFCritVals:
-    """OE F critical values vs Stata ``e(F_critval)`` (PSS 2001)."""
-
-    @pytest.fixture(scope="class")
-    def fit(self):
-        return _fit()
-
-    def test_f_10(self, fit):
-        _, bt = fit
-        npt.assert_allclose(bt.f_crit_lower["10%"], STATA["f_cv_lower_10"], rtol=0, atol=1e-6)
-        npt.assert_allclose(bt.f_crit_upper["10%"], STATA["f_cv_upper_10"], rtol=0, atol=1e-6)
-
-    def test_f_5(self, fit):
-        _, bt = fit
-        npt.assert_allclose(bt.f_crit_lower["5%"], STATA["f_cv_lower_5"], rtol=0, atol=1e-6)
-        npt.assert_allclose(bt.f_crit_upper["5%"], STATA["f_cv_upper_5"], rtol=0, atol=1e-6)
-
-    def test_f_1(self, fit):
-        _, bt = fit
-        npt.assert_allclose(bt.f_crit_lower["1%"], STATA["f_cv_lower_1"], rtol=0, atol=1e-6)
-        npt.assert_allclose(bt.f_crit_upper["1%"], STATA["f_cv_upper_1"], rtol=0, atol=1e-6)
-
-
-class TestStataARDLTCritVals:
-    """OE t critical values vs Stata ``e(t_critval)`` (PSS 2001)."""
-
-    @pytest.fixture(scope="class")
-    def fit(self):
-        return _fit()
-
-    def test_t_10(self, fit):
-        _, bt = fit
-        npt.assert_allclose(bt.t_crit_lower["10%"], STATA["t_cv_lower_10"], rtol=0, atol=1e-6)
-        npt.assert_allclose(bt.t_crit_upper["10%"], STATA["t_cv_upper_10"], rtol=0, atol=1e-6)
-
-    def test_t_5(self, fit):
-        _, bt = fit
-        npt.assert_allclose(bt.t_crit_lower["5%"], STATA["t_cv_lower_5"], rtol=0, atol=1e-6)
-        npt.assert_allclose(bt.t_crit_upper["5%"], STATA["t_cv_upper_5"], rtol=0, atol=1e-6)
-
-    def test_t_1(self, fit):
-        _, bt = fit
-        npt.assert_allclose(bt.t_crit_lower["1%"], STATA["t_cv_lower_1"], rtol=0, atol=1e-6)
-        npt.assert_allclose(bt.t_crit_upper["1%"], STATA["t_cv_upper_1"], rtol=0, atol=1e-6)
-
-
-class TestStataARDLCritVals25:
-    """OE 2.5% F- and t-bounds (``signif`` incl. 0.025) vs Stata PSS 2001."""
-
-    @pytest.fixture(scope="class")
-    def fit(self):
-        return _fit(signif=(0.025,))
-
-    def test_f_25(self, fit):
-        _, bt = fit
-        npt.assert_allclose(bt.f_crit_lower["2.5%"], STATA["f_cv_lower_25"], rtol=0, atol=1e-6)
-        npt.assert_allclose(bt.f_crit_upper["2.5%"], STATA["f_cv_upper_25"], rtol=0, atol=1e-6)
-
-    def test_t_25(self, fit):
-        _, bt = fit
-        npt.assert_allclose(bt.t_crit_lower["2.5%"], STATA["t_cv_lower_25"], rtol=0, atol=1e-6)
-        npt.assert_allclose(bt.t_crit_upper["2.5%"], STATA["t_cv_upper_25"], rtol=0, atol=1e-6)
+    actual, expected = [], []
+    for lvl in levels:
+        key = lvl.replace(".", "")
+        for stat in ("f", "t"):
+            actual += [getattr(bt, f"{stat}_crit_lower")[f"{lvl}%"],
+                       getattr(bt, f"{stat}_crit_upper")[f"{lvl}%"]]
+            expected += [STATA[f"{stat}_cv_lower_{key}"], STATA[f"{stat}_cv_upper_{key}"]]
+    npt.assert_allclose(actual, expected, rtol=0, atol=1e-6)

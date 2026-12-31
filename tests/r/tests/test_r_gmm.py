@@ -40,189 +40,63 @@ pytestmark = pytest.mark.r
 R = read_r("gmm")
 
 
-class TestGmmRExactlyIdentifiedOneStep:
-    """Exactly-identified (3 instruments = 3 params), one-step, non-robust.
-    R: gmm(g_eid, ..., type='twoStep', wmatrix='ident', vcov='iid').
-    OE: gmm('y ~ x1 + x2 | z1 + z2', step='one-step', cov_type='robust').
-    Parity at machine-epsilon (both use identity weighting → 2SLS).
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["eid_1s_nr"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2", gmm_input,
-            step="one-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        npt.assert_allclose(self.oe_r.coefficients.values, self.r["coef"], atol=1e-6)
-
-    def test_standard_errors(self):
-        npt.assert_allclose(self.oe_r.std_errors.values, self.r["se"], atol=1e-6)
-
-    def test_hansen_j(self):
-        assert self.oe_r.hansen_j_dof == 0
+_EID = "y ~ x1 + x2 | z1 + z2"                    # 3 instruments = 3 params
+_OID = "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5"     # 6 instruments, 3 df
 
 
-class TestGmmRExactlyIdentifiedTwoStep:
-    """Exactly-identified, two-step, non-robust."""
+@pytest.fixture(scope="module")
+def fit(gmm_input):
+    """Memoised ``oe.gmm`` so flavors sharing an OE call fit only once."""
+    cache = {}
 
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["eid_2s_nr"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2", gmm_input,
-            step="two-step", cov_type="robust",
-        )
+    def _fit(formula, **kw):
+        key = (formula, tuple(sorted(kw.items())))
+        if key not in cache:
+            cache[key] = oe.gmm(formula, gmm_input, **kw)
+        return cache[key]
 
-    def test_coefficients(self):
-        npt.assert_allclose(self.oe_r.coefficients.values, self.r["coef"], atol=1e-6)
-
-    def test_standard_errors(self):
-        npt.assert_allclose(self.oe_r.std_errors.values, self.r["se"], atol=1e-6)
+    return _fit
 
 
-class TestGmmRExactlyIdentifiedRobust:
-    """Exactly-identified, one-step, robust (HAC in R, sandwich in OE)."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["eid_1s_r"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2", gmm_input,
-            step="one-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        npt.assert_allclose(self.oe_r.coefficients.values, self.r["coef"], atol=1e-6)
-
-    def test_standard_errors(self):
-        npt.assert_allclose(self.oe_r.std_errors.values, self.r["se"], atol=1e-6)
-
-
-class TestGmmRExactlyIdentifiedTwoStepRobust:
-    """Exactly-identified, two-step, robust."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["eid_2s_r"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2", gmm_input,
-            step="two-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        npt.assert_allclose(self.oe_r.coefficients.values, self.r["coef"], atol=1e-6)
-
-    def test_standard_errors(self):
-        npt.assert_allclose(self.oe_r.std_errors.values, self.r["se"], atol=1e-6)
+# The 8 basic flavors: (R fixture key, formula, step, expected J dof).  All use
+# OE cov_type='robust'.  R one-step = gmm(type='twoStep', wmatrix='ident').
+#   * Exactly-identified: parity at machine-epsilon (identity weighting -> 2SLS).
+#   * Over-identified one-step: exact 2SLS, coef + sandwich SE match.
+#   * Over-identified two-step: R wmatrix='optimal', vcov='MDS',
+#     centeredVcov=FALSE; coef, Windmeijer SEs and two-step J match.
+_FLAVORS = [
+    ("eid_1s_nr", _EID, "one-step", 0),
+    ("eid_2s_nr", _EID, "two-step", 0),
+    ("eid_1s_r", _EID, "one-step", 0),
+    ("eid_2s_r", _EID, "two-step", 0),
+    ("oid_1s_nr", _OID, "one-step", 3),
+    ("oid_2s_nr", _OID, "two-step", 3),
+    ("oid_1s_r", _OID, "one-step", 3),
+    ("oid_2s_r", _OID, "two-step", 3),
+]
 
 
-class TestGmmROverIdentifiedOneStep:
-    """Over-identified (6 instruments, 3 params, 3 df), one-step, non-robust.
-    R: gmm(g_oid, ..., type='twoStep', wmatrix='ident', vcov='iid').
-    OE: gmm('y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5', step='one-step', ...).
-
-    Both compute exact 2SLS (identity weighting), so coefficients and
-    sandwich SEs match to machine epsilon.  The J-statistic uses OE's
-    model-based formula J = g'(Z'Z)^{-1}g / sig2 (matching R's specTest
-    with the /sig2 convention).
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["oid_1s_nr"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", gmm_input,
-            step="one-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        npt.assert_allclose(self.oe_r.coefficients.values, self.r["coef"], atol=1e-6)
-
-    def test_standard_errors(self):
-        npt.assert_allclose(self.oe_r.std_errors.values, self.r["se"], atol=1e-6)
-
-    def test_hansen_j_overidentified(self):
-        assert self.oe_r.hansen_j_dof == 3
-        assert self.oe_r.hansen_j > 0
+@pytest.mark.parametrize("key, formula, step, j_dof", _FLAVORS,
+                         ids=[f[0] for f in _FLAVORS])
+def test_gmm_flavor_matches_r(fit, key, formula, step, j_dof):
+    ref = R[key]
+    res = fit(formula, step=step, cov_type="robust")
+    npt.assert_allclose(res.coefficients.values, ref["coef"], atol=1e-6)
+    npt.assert_allclose(res.std_errors.values, ref["se"], atol=1e-6)
+    assert res.hansen_j_dof == j_dof
+    if key in ("oid_2s_nr", "oid_2s_r"):
+        npt.assert_allclose(res.hansen_j, ref["J"], atol=1e-6)
+    elif j_dof:
         # NOTE: OE's one-step J uses A2=S^{-1} (robust) when cov_type="robust",
         # not A1=(Z'Z)^{-1}/sig2.  The R fixture's J_1s=3.770 is model-based
         # (g'(Z'Z)^{-1}g/sig2) which differs from OE's actual output (4.085).
         # Not compared here — see FUTURE_WORK for J-convention audit.
+        assert res.hansen_j > 0
 
 
-class TestGmmROverIdentifiedTwoStep:
-    """Over-identified, two-step, non-robust.
-    R: gmm(g_oid, ..., wmatrix='optimal', vcov='MDS', centeredVcov=FALSE).
-    OE: gmm('y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5', step='two-step', ...).
+class TestGmmROverIdentifiedHAC:
+    """Over-identified, two-step, HAC (Bartlett kernel, L=3 lags), rule 15.
 
-    OE matches R to machine-epsilon on coefficients, Windmeijer SEs, and
-    two-step J (both use efficient weighting + centeredVcov=FALSE).
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["oid_2s_nr"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", gmm_input,
-            step="two-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        npt.assert_allclose(self.oe_r.coefficients.values, self.r["coef"], atol=1e-6)
-
-    def test_standard_errors(self):
-        npt.assert_allclose(self.oe_r.std_errors.values, self.r["se"], atol=1e-6)
-
-    def test_hansen_j(self):
-        assert self.oe_r.hansen_j_dof == 3
-        npt.assert_allclose(self.oe_r.hansen_j, self.r["J"], atol=1e-6)
-
-
-class TestGmmROverIdentifiedRobust:
-    """Over-identified, one-step, robust (same as non-robust for 2SLS)."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["oid_1s_r"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", gmm_input,
-            step="one-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        npt.assert_allclose(self.oe_r.coefficients.values, self.r["coef"], atol=1e-6)
-
-    def test_standard_errors(self):
-        npt.assert_allclose(self.oe_r.std_errors.values, self.r["se"], atol=1e-6)
-
-
-class TestGmmROverIdentifiedTwoStepRobust:
-    """Over-identified, two-step, robust."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["oid_2s_r"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", gmm_input,
-            step="two-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        npt.assert_allclose(self.oe_r.coefficients.values, self.r["coef"], atol=1e-6)
-
-    def test_standard_errors(self):
-        npt.assert_allclose(self.oe_r.std_errors.values, self.r["se"], atol=1e-6)
-
-    def test_hansen_j(self):
-        assert self.oe_r.hansen_j_dof == 3
-        npt.assert_allclose(self.oe_r.hansen_j, self.r["J"], atol=1e-6)
-
-
-class TestGmmROverIdentifiedHACTwoStep:
-    """Over-identified, two-step, HAC (Bartlett kernel, L=3 lags).
     R: gmm(..., vcov='HAC', kernel='Bartlett', bw=4, prewhite=0, centeredVcov=FALSE).
     OE: gmm(..., cov_type='HAC', lags=3, time='t').
 
@@ -236,67 +110,35 @@ class TestGmmROverIdentifiedHACTwoStep:
         (each observation its own entity), giving coefficient [0.885, 2.018,
         1.534] and SE [0.128, 0.097, 0.802].
     So the default OE HAC must NOT silently match R; the R-matching behavior is
-    selected via ``hac_weighting=True`` (see TestGmmROverIdentifiedHACWeighting).
+    selected via ``hac_weighting=True``.
     """
 
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["oid_hac_2s"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", gmm_input,
-            step="two-step", cov_type="HAC", lags=3, time="t",
-        )
-
-    def test_coefficients_finite(self):
-        assert all(np.isfinite(self.oe_r.coefficients.values))
-
-    def test_standard_errors_positive(self):
-        assert all(self.oe_r.std_errors.values > 0)
-
-    def test_hansen_j(self):
-        assert self.oe_r.hansen_j_dof == 3
-        assert self.oe_r.hansen_j > 0
-
-    def test_default_hac_does_not_match_r(self):
+    def test_default_hac_does_not_match_r(self, fit):
         # Guard: OE's default (per-entity) HAC coefficient must differ from
         # R's pooled-sample HAC coefficient.  If this fails, a hac_weighting
         # default changed and the R-parity assertion must move accordingly.
-        gap = np.max(np.abs(self.oe_r.coefficients.values - np.array(self.r["coef"])))
+        res = fit(_OID, step="two-step", cov_type="HAC", lags=3, time="t")
+        assert res.hansen_j_dof == 3
+        assert res.hansen_j > 0
+        gap = np.max(np.abs(res.coefficients.values - np.array(R["oid_hac_2s"]["coef"])))
         assert gap > 1e-3, (
             "OE default HAC coefficient unexpectedly matches R HAC; if "
             "hac_weighting became the default, assert R parity explicitly."
         )
 
-
-class TestGmmROverIdentifiedHACWeighting:
-    """``hac_weighting=True`` makes OE's pooled-sample HAC match R (rule 15).
-
-    With ``hac_weighting=True`` the HAC long-run S (bread AND meat) is computed
-    over the full sample as one time series, matching R's ``gmm(vcov="HAC")``
-    kernel-in-both-W-and-VCE convention.  Coefficient matches R to <=1e-6; SE
-    matches R to within ~6e-4 (see below).
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["oid_hac_2s"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", gmm_input,
-            step="two-step", cov_type="HAC", lags=3, time="t",
-            windmeijer=False, robust_meat="two-step", hac_weighting=True,
-        )
-
-    def test_coefficients_match_r(self):
+    def test_hac_weighting_matches_r(self, fit):
+        """``hac_weighting=True``: the HAC long-run S (bread AND meat) is
+        computed over the full sample as one time series, matching R's
+        kernel-in-both-W-and-VCE convention."""
+        ref = R["oid_hac_2s"]
+        res = fit(_OID, step="two-step", cov_type="HAC", lags=3, time="t",
+                  windmeijer=False, robust_meat="two-step", hac_weighting=True)
         # Coefficient matches R's pooled-sample HAC to <=1e-6.  R's two-step
         # coefficient is optimized with a HAC weight W=S^-1 built from the
         # FIRST-STAGE 2SLS residuals (R .weightFct is called with res1$par, the
         # 2SLS theta).  OE's bread is the same full-sample HAC S from the
         # one-step (2SLS) residuals, matching R's kerneled weighting matrix.
-        npt.assert_allclose(
-            self.oe_r.coefficients.values, self.r["coef"], atol=1e-6
-        )
-
-    def test_standard_errors_match_r(self):
+        npt.assert_allclose(res.coefficients.values, ref["coef"], atol=1e-6)
         # SE matches R's HAC SE to within ~6e-4 (atol=1e-3).  Root cause
         # (source-confirmed): R's reported vcov builds v from the TWO-STEP
         # (final) residuals, NOT the 2SLS residuals used for the coefficient.
@@ -308,100 +150,44 @@ class TestGmmROverIdentifiedHACWeighting:
         # coefficient + ~6e-4 on R's inconsistent SE.  Do NOT tighten to 1e-6:
         # that would force OE to replicate R's coef<->SE inconsistency and break
         # the exact coefficient match.  See FUTURE_WORK GMM-HAC / methodology.
-        npt.assert_allclose(
-            self.oe_r.std_errors.values, self.r["se"], atol=1e-3
-        )
-
-    def test_hansen_j(self):
-        assert self.oe_r.hansen_j_dof == 3
-        assert self.oe_r.hansen_j > 0
+        npt.assert_allclose(res.std_errors.values, ref["se"], atol=1e-3)
+        assert res.hansen_j_dof == 3
+        assert res.hansen_j > 0
 
 
-class TestGmmROverIdentifiedIidTwoStep:
-    """Over-identified, two-step, R ``vcov='iid'`` (homoskedastic iid GMM).
+class TestGmmWeightToggleIid:
+    """``weight='iid'`` selects R's homoskedastic iid efficient weight (rule 15).
 
     IMPORTANT (rule 6): R's ``gmm`` ``cluster=`` argument is a **no-op** — it is
     not a real parameter (it falls through ``...`` and is never consumed in the
     ``gmm`` / ``FinRes`` / ``.weightFct`` source).  R therefore has NO genuine
-    cluster VCE.  The historical "R cluster" fixture value is simply R's plain
-    ``vcov="iid"`` two-step GMM: coef ``[0.850, 2.012, 1.354]``, SE
+    cluster VCE.  The historical "R cluster" fixture (``oid_2s_cl``) is simply
+    R's plain ``vcov="iid"`` two-step GMM: coef ``[0.850, 2.012, 1.354]``, SE
     ``[0.132, 0.102, 0.805]``.  This is the genuine R parity anchor.
 
     R's ``vcov="iid"`` uses a *homoskedastic* efficient weight
     ``S_iid = Z_iid' Z_iid / n`` (Z_iid = intercept + explicit instruments,
     exogenous regressors excluded) with the meat scaled by the two-step residual
-    variance.  OE reproduces it exactly via ``weight='iid'`` (default
-    ``windmeijer=False``, ``robust_meat='two-step'``).  Source-confirmed against
-    R ``gmm`` v1.9-1.  Note R ``vcov="MDS"`` (EHW robust) instead matches OE's
-    default/``cov_type='robust'`` coefficient ``[0.870, 2.027, 1.464]``.
+    variance.  The toggle switches BOTH the two-step efficient-weight bread and
+    the robust meat, reproducing R's coefficient AND SE to machine precision.
+    Source-confirmed against R ``gmm`` v1.9-1.  Note R ``vcov="MDS"`` (EHW
+    robust) instead matches OE's default/``cov_type='robust'`` coefficient
+    ``[0.870, 2.027, 1.464]``.
     """
 
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["oid_2s_cl"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", gmm_input,
-            step="two-step", cov_type="robust",
-            windmeijer=False, robust_meat="two-step", weight="iid",
-        )
+    _KW = dict(step="two-step", cov_type="robust", windmeijer=False,
+               robust_meat="two-step")
 
-    def test_coefficients_match_r_iid(self):
-        npt.assert_allclose(
-            self.oe_r.coefficients.values, self.r["coef"], atol=1e-6
-        )
+    def test_iid_matches_r(self, fit):
+        ref = R["oid_2s_cl"]
+        res = fit(_OID, weight="iid", **self._KW)
+        npt.assert_allclose(res.coefficients.values, ref["coef"], atol=1e-6)
+        npt.assert_allclose(res.std_errors.values, ref["se"], atol=1e-6)
 
-    def test_standard_errors_match_r_iid(self):
-        npt.assert_allclose(
-            self.oe_r.std_errors.values, self.r["se"], atol=1e-6
-        )
-
-    def test_coefficients_finite(self):
-        assert all(np.isfinite(self.oe_r.coefficients.values))
-
-    def test_standard_errors_positive(self):
-        assert all(self.oe_r.std_errors.values > 0)
-
-
-class TestGmmWeightToggleIidBread:
-    """``weight='iid'`` selects the homoskedastic iid efficient weight (rule 15).
-
-    The toggle switches BOTH the two-step efficient-weight bread and the robust
-    meat to R's ``gmm(..., vcov="iid")`` homoskedastic S
-    (``Z_iid' Z_iid / n``, Z_iid = intercept + explicit instruments).  It
-    reproduces R's ``vcov="iid"`` coefficient AND SE to machine precision (see
-    TestGmmROverIdentifiedIidTwoStep).  It is a genuine, documented convention
-    switch distinct from OE's default Stata-style cov-structure bread.
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, gmm_input):
-        self.r = R["oid_2s_cl"]
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", gmm_input,
-            step="two-step", cov_type="robust",
-            windmeijer=False, robust_meat="two-step", weight="iid",
-        )
-
-    def test_coefficients_match_r_iid(self):
-        # weight='iid' must reproduce R's gmm(vcov="iid") coefficient exactly.
-        npt.assert_allclose(
-            self.oe_r.coefficients.values, self.r["coef"], atol=1e-6
-        )
-
-    def test_standard_errors_match_r_iid(self):
-        npt.assert_allclose(
-            self.oe_r.std_errors.values, self.r["se"], atol=1e-6
-        )
-
-    def test_iid_bread_distinct_from_cov_structure_bread(self, gmm_input):
+    def test_iid_bread_distinct_from_cov_structure_bread(self, fit):
         # weight='iid' must differ from the Stata-style cov-structure bread
         # (the default), confirming the toggle actually switches the convention.
-        oe_stata = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", gmm_input,
-            step="two-step", cov_type="robust",
-            windmeijer=False, robust_meat="two-step", weight="stata",
-        )
-        gap = np.max(
-            np.abs(self.oe_r.coefficients.values - oe_stata.coefficients.values)
-        )
+        iid = fit(_OID, weight="iid", **self._KW)
+        stata = fit(_OID, weight="stata", **self._KW)
+        gap = np.max(np.abs(iid.coefficients.values - stata.coefficients.values))
         assert gap > 1e-3

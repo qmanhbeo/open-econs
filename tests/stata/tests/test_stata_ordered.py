@@ -35,62 +35,40 @@ pytestmark = pytest.mark.stata
 
 STATA = read_stata("ordered")
 DF = pd.read_csv("tests/r/fixtures/inputs/ordered_input.csv")
+FORMULA = "y ~ x1 + x2 + x3"
+XS = ["x1", "x2", "x3"]
+CUTS = ["cut1", "cut2", "cut3"]
 
 
-class TestStataOrderedLogit:
-    @pytest.mark.parametrize("x", ["x1", "x2", "x3"])
-    def test_coef(self, x):
-        r = oe.ologit("y ~ x1 + x2 + x3", data=DF)
-        npt.assert_allclose(r.coefficients[x], STATA[f"ologit_b_{x}"], rtol=0, atol=1e-6)
-
-    @pytest.mark.parametrize("c", ["cut1", "cut2", "cut3"])
-    def test_cutpoint(self, c):
-        r = oe.ologit("y ~ x1 + x2 + x3", data=DF)
-        npt.assert_allclose(r.cutpoints[c], STATA[f"ologit_{c}"], rtol=0, atol=1e-6)
-
-    def test_loglik(self):
-        r = oe.ologit("y ~ x1 + x2 + x3", data=DF)
-        npt.assert_allclose(r.llf, STATA["ologit_ll"], rtol=0, atol=1e-6)
-
-    @pytest.mark.parametrize("x", ["x1", "x2", "x3"])
-    def test_oim_se(self, x):
-        r = oe.ologit("y ~ x1 + x2 + x3", data=DF)
-        npt.assert_allclose(r.std_errors[x], STATA[f"ologit_se_{x}"], rtol=0, atol=1e-6)
+@pytest.mark.parametrize("model", ["ologit", "oprobit"])
+def test_ordered_oim_parity(model):
+    """Coefficients, cutpoints, log-likelihood and OIM SEs (one fit)."""
+    r = getattr(oe, model)(FORMULA, data=DF)
+    actual = [
+        *r.coefficients[XS],
+        *r.cutpoints[CUTS],
+        r.llf,
+        *r.std_errors[XS],
+    ]
+    expected = [
+        *(STATA[f"{model}_b_{x}"] for x in XS),
+        *(STATA[f"{model}_{c}"] for c in CUTS),
+        STATA[f"{model}_ll"],
+        *(STATA[f"{model}_se_{x}"] for x in XS),
+    ]
+    npt.assert_allclose(actual, expected, rtol=0, atol=1e-6)
 
 
-class TestStataOrderedProbit:
-    @pytest.mark.parametrize("x", ["x1", "x2", "x3"])
-    def test_coef(self, x):
-        r = oe.oprobit("y ~ x1 + x2 + x3", data=DF)
-        npt.assert_allclose(r.coefficients[x], STATA[f"oprobit_b_{x}"], rtol=0, atol=1e-6)
-
-    @pytest.mark.parametrize("c", ["cut1", "cut2", "cut3"])
-    def test_cutpoint(self, c):
-        r = oe.oprobit("y ~ x1 + x2 + x3", data=DF)
-        npt.assert_allclose(r.cutpoints[c], STATA[f"oprobit_{c}"], rtol=0, atol=1e-6)
-
-    def test_loglik(self):
-        r = oe.oprobit("y ~ x1 + x2 + x3", data=DF)
-        npt.assert_allclose(r.llf, STATA["oprobit_ll"], rtol=0, atol=1e-6)
-
-    @pytest.mark.parametrize("x", ["x1", "x2", "x3"])
-    def test_oim_se(self, x):
-        r = oe.oprobit("y ~ x1 + x2 + x3", data=DF)
-        npt.assert_allclose(r.std_errors[x], STATA[f"oprobit_se_{x}"], rtol=0, atol=1e-6)
-
-
-class TestStataOrderedRobustSE:
+def test_ologit_robust_se():
     """Stata ``ologit, vce(robust)`` parity (CLOSED): OE's HC1 robust SE matches
     Stata ``ologit, vce(robust)`` to ``1e-6``. Root cause (FUTURE_WORK.md /
     ``methodology/limited/ordered.md`` open gap 4) was the numerical-score bread:
     OE now uses Stata's exact OIM bread ``inv(-H)`` with the EXACT analytical
     observation scores (over the full ``(β, cut1..)`` vector in Stata's
     cumulative-cutpoint parameterization) and Stata's ``n/(n-1)`` small-sample
-    factor. The OIM (nonrobust) SE — the original validated deliverable — is
-    unchanged and still matches to ``1e-6`` (TestStataOrderedLogit.test_oim_se).
+    factor. The OIM (nonrobust) SE is asserted in ``test_ordered_oim_parity``.
     """
-
-    @pytest.mark.parametrize("x", ["x1", "x2", "x3"])
-    def test_robust_se_x(self, x):
-        r = oe.ologit("y ~ x1 + x2 + x3", data=DF, cov_type="HC1")
-        npt.assert_allclose(r.std_errors[x], STATA[f"ologit_ser_{x}"], rtol=0, atol=1e-6)
+    r = oe.ologit(FORMULA, data=DF, cov_type="HC1")
+    npt.assert_allclose(
+        r.std_errors[XS], [STATA[f"ologit_ser_{x}"] for x in XS], rtol=0, atol=1e-6
+    )

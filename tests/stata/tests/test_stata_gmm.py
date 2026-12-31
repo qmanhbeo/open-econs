@@ -47,337 +47,94 @@ from ..stata_runner import read_stata
 
 pytestmark = pytest.mark.stata
 
-# Read Stata results once at module level, shared by all test classes.
+# Read Stata results once at module level.
 S = read_stata("gmm")
 
+# Exactly-identified: Z = [intercept, z1, z2] (3 instruments = 3 params);
+# expression form with winitial(identity) = 2SLS, matches OE to <=1e-7.
+EID = "y ~ x1 + x2 | z1 + z2"
+# Over-identified: Z = [intercept, z1..z5] (6 instruments, 3 params, 3 df);
+# instruments()+winitial(unadjusted) = standard 2SLS one-step.
+OID = "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5"
 
-class TestGmmExactlyIdentifiedOneStep:
-    """Exactly-identified (3 instruments = 3 params), one-step, non-robust.
-    OE formula: y ~ x1 + x2 | z1 + z2 -> Z = [intercept, z1, z2].
-    Expression form with winitial(identity) = 2SLS; matches OE to <=1e-7.
+
+def _b(sfx):
+    return [S[f"b{i}_{sfx}"] for i in range(3)]
+
+
+def _se(sfx):
+    return [S[f"se{i}_{sfx}"] for i in range(3)]
+
+
+# (fixture suffix, formula, step, tol, assert SEs, J check).
+# J check: "exact" = compare e(J); "positive" = one-step over-ID J is NOT
+# compared (Stata uses model-based weighting from winitial(unadjusted) even with
+# vce(robust); OE uses the robust S when cov_type="robust" -- both valid under
+# their conventions, GMM-J in FUTURE_WORK), only dof and J > 0; None = no check.
+# All fits use cov_type="robust" (the fixture's "_nr" and "_r" keys hold
+# identical values).
+FLAVORS = [
+    ("eid_1s_nr", EID, "one-step", 1e-7, True, "exact"),
+    ("eid_2s_nr", EID, "two-step", 1e-7, True, "exact"),
+    ("eid_1s_r", EID, "one-step", 1e-7, True, None),
+    ("eid_2s_r", EID, "two-step", 1e-7, True, None),
+    ("oid_1s_nr", OID, "one-step", 1e-6, True, "positive"),
+    # Two-step over-ID SEs not asserted on the default path: OE applies the
+    # Windmeijer correction, Stata gmm does not (~15% gap, GMM-WC in FUTURE_WORK).
+    ("oid_2s_nr", OID, "two-step", 1e-6, False, "exact"),
+    ("oid_1s_r", OID, "one-step", 1e-6, True, "positive"),
+]
+
+
+@pytest.mark.parametrize(("sfx", "formula", "step", "tol", "check_se", "j_check"),
+                         FLAVORS, ids=[f[0] for f in FLAVORS])
+def test_gmm_default_path(df_gmm, sfx, formula, step, tol, check_se, j_check):
+    r = oe.gmm(formula, df_gmm, step=step, cov_type="robust")
+    npt.assert_allclose(r.coefficients.values, _b(sfx), atol=tol)
+    if check_se:
+        npt.assert_allclose(r.std_errors.values, _se(sfx), atol=tol)
+    if j_check is None:
+        return
+    exactly_identified = formula == EID
+    assert r.hansen_j_dof == (0 if exactly_identified else 3)
+    if j_check == "exact":
+        # Exactly-identified J is ~0; asserted at 1e-10 (two-step over-ID J
+        # matches to machine eps when coefficients match: both use S^{-1}).
+        npt.assert_allclose(r.hansen_j, S[f"J_{sfx}"], atol=1e-10 if exactly_identified else tol)
+    else:
+        assert r.hansen_j > 0
+
+
+@pytest.mark.parametrize(
+    ("sfx", "vce"),
+    [
+        ("oid_2s_r", {"cov_type": "robust"}),
+        # Cluster: Stata builds BOTH the efficient weight (bread
+        # A2 = S_cluster^{-1}) AND the VCE meat from the clustered moment
+        # covariance, so the coefficient itself changes vs robust.
+        ("oid_2s_cl", {"cov_type": "cluster", "cluster": "cluster"}),
+        # HAC: bread and meat from the Newey-West (Bartlett) long-run
+        # covariance; the HAC meat is the two-step-residual HAC S.
+        ("oid_2s_hac", {"cov_type": "HAC", "lags": 3, "time": "t", "cluster": "cluster"}),
+    ],
+    ids=["robust", "cluster", "hac"],
+)
+def test_gmm_two_step_toggle_both_branches(df_gmm, sfx, vce):
+    """Over-identified two-step robust/cluster/HAC: rule-15 toggle, both branches.
+
+    Stata's ``gmm`` omits the Windmeijer correction and builds the robust MEAT
+    from two-step residuals; ``windmeijer=False, robust_meat="two-step"``
+    reproduces it to <=1e-6 (coefs, SEs, J).  The DEFAULT (Windmeijer,
+    one-step meat) matches the literature / R's ``gmm`` package instead and is
+    guarded against accidental regression to Stata parity.
     """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, df_gmm):
-        self.s = S
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2", df_gmm,
-            step="one-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        expected = [self.s["b0_eid_1s_nr"], self.s["b1_eid_1s_nr"], self.s["b2_eid_1s_nr"]]
-        npt.assert_allclose(self.oe_r.coefficients.values, expected, atol=1e-7)
-
-    def test_standard_errors(self):
-        expected = [self.s["se0_eid_1s_nr"], self.s["se1_eid_1s_nr"], self.s["se2_eid_1s_nr"]]
-        npt.assert_allclose(self.oe_r.std_errors.values, expected, atol=1e-7)
-
-    def test_hansen_j(self):
-        assert self.oe_r.hansen_j_dof == 0
-        npt.assert_allclose(self.oe_r.hansen_j, self.s["J_eid_1s_nr"], atol=1e-10)
-
-
-class TestGmmExactlyIdentifiedTwoStep:
-    """Exactly-identified, two-step, non-robust."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self, df_gmm):
-        self.s = S
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2", df_gmm,
-            step="two-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        expected = [self.s["b0_eid_2s_nr"], self.s["b1_eid_2s_nr"], self.s["b2_eid_2s_nr"]]
-        npt.assert_allclose(self.oe_r.coefficients.values, expected, atol=1e-7)
-
-    def test_standard_errors(self):
-        expected = [self.s["se0_eid_2s_nr"], self.s["se1_eid_2s_nr"], self.s["se2_eid_2s_nr"]]
-        npt.assert_allclose(self.oe_r.std_errors.values, expected, atol=1e-7)
-
-    def test_hansen_j(self):
-        assert self.oe_r.hansen_j_dof == 0
-        npt.assert_allclose(self.oe_r.hansen_j, self.s["J_eid_2s_nr"], atol=1e-10)
-
-
-class TestGmmExactlyIdentifiedRobust:
-    """Exactly-identified, one-step, robust."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self, df_gmm):
-        self.s = S
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2", df_gmm,
-            step="one-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        expected = [self.s["b0_eid_1s_r"], self.s["b1_eid_1s_r"], self.s["b2_eid_1s_r"]]
-        npt.assert_allclose(self.oe_r.coefficients.values, expected, atol=1e-7)
-
-    def test_standard_errors(self):
-        expected = [self.s["se0_eid_1s_r"], self.s["se1_eid_1s_r"], self.s["se2_eid_1s_r"]]
-        npt.assert_allclose(self.oe_r.std_errors.values, expected, atol=1e-7)
-
-
-class TestGmmExactlyIdentifiedTwoStepRobust:
-    """Exactly-identified, two-step, robust."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self, df_gmm):
-        self.s = S
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2", df_gmm,
-            step="two-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        expected = [self.s["b0_eid_2s_r"], self.s["b1_eid_2s_r"], self.s["b2_eid_2s_r"]]
-        npt.assert_allclose(self.oe_r.coefficients.values, expected, atol=1e-7)
-
-    def test_standard_errors(self):
-        expected = [self.s["se0_eid_2s_r"], self.s["se1_eid_2s_r"], self.s["se2_eid_2s_r"]]
-        npt.assert_allclose(self.oe_r.std_errors.values, expected, atol=1e-7)
-
-
-class TestGmmOverIdentifiedOneStep:
-    """Over-identified (6 instruments, 3 params, 3 df), one-step, non-robust.
-    OE formula: y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5 -> Z = [intercept, z1..z5].
-
-    Fixture uses instruments()+winitial(unadjusted) giving standard 2SLS.
-    Coefficients and SEs match OE to machine epsilon.
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, df_gmm):
-        self.s = S
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df_gmm,
-            step="one-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        expected = [self.s["b0_oid_1s_nr"], self.s["b1_oid_1s_nr"], self.s["b2_oid_1s_nr"]]
-        npt.assert_allclose(self.oe_r.coefficients.values, expected, atol=1e-6)
-
-    def test_standard_errors(self):
-        expected = [self.s["se0_oid_1s_nr"], self.s["se1_oid_1s_nr"], self.s["se2_oid_1s_nr"]]
-        npt.assert_allclose(self.oe_r.std_errors.values, expected, atol=1e-6)
-
-    def test_hansen_j(self):
-        assert self.oe_r.hansen_j_dof == 3
-        # NOTE: One-step J not compared — Stata uses model-based weighting
-        # (winitial(unadjusted)); OE uses robust S when cov_type="robust".
-        # Both valid under their respective conventions (GMM-J in FUTURE_WORK).
-        assert self.oe_r.hansen_j > 0
-
-
-class TestGmmOverIdentifiedTwoStep:
-    """Over-identified, two-step, non-robust.
-    Coefficients match OE to machine epsilon.  SEs not asserted (Windmeijer
-    correction: OE applies it, Stata gmm does not — see GMM-WC in FUTURE_WORK).
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, df_gmm):
-        self.s = S
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df_gmm,
-            step="two-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        expected = [self.s["b0_oid_2s_nr"], self.s["b1_oid_2s_nr"], self.s["b2_oid_2s_nr"]]
-        npt.assert_allclose(self.oe_r.coefficients.values, expected, atol=1e-6)
-
-    def test_standard_errors_not_asserted(self):
-        # NOTE: Two-step SEs differ at ~15% because Stata's gmm does not
-        # apply the Windmeijer (2005) finite-sample correction; OE always
-        # does.  See GMM-WC in FUTURE_WORK.md.
-        pass
-
-    def test_hansen_j(self):
-        assert self.oe_r.hansen_j_dof == 3
-        npt.assert_allclose(self.oe_r.hansen_j, self.s["J_oid_2s_nr"], atol=1e-6)
-
-
-class TestGmmOverIdentifiedRobust:
-    """Over-identified, one-step, robust.
-    Coefficients and SEs match OE to machine epsilon (one-step, no
-    Windmeijer).  J not compared (model-based vs robust weighting).
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, df_gmm):
-        self.s = S
-        self.oe_r = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df_gmm,
-            step="one-step", cov_type="robust",
-        )
-
-    def test_coefficients(self):
-        expected = [self.s["b0_oid_1s_r"], self.s["b1_oid_1s_r"], self.s["b2_oid_1s_r"]]
-        npt.assert_allclose(self.oe_r.coefficients.values, expected, atol=1e-6)
-
-    def test_standard_errors(self):
-        expected = [self.s["se0_oid_1s_r"], self.s["se1_oid_1s_r"], self.s["se2_oid_1s_r"]]
-        npt.assert_allclose(self.oe_r.std_errors.values, expected, atol=1e-6)
-
-    def test_hansen_j(self):
-        assert self.oe_r.hansen_j_dof == 3
-        # NOTE: One-step J not compared — same convention divergence as
-        # TestGmmOverIdentifiedOneStep.
-        assert self.oe_r.hansen_j > 0
-
-
-class TestGmmOverIdentifiedTwoStepRobust:
-    """Over-identified, two-step, robust.
-
-    DEFAULT (windmeijer=True, robust_meat="one-step") matches the
-    econometric literature / R's ``gmm`` package, NOT Stata's ``gmm``
-    command (which omits Windmeijer and uses two-step-residual S in the
-    robust meat).  Stata-parity is achieved with windmeijer=False,
-    robust_meat="two-step" — asserted below at <=1e-6.
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, df_gmm):
-        self.s = S
-        # Default: matches R / literature convention.
-        self.oe_default = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df_gmm,
-            step="two-step", cov_type="robust",
-        )
-        # Stata `gmm` parity: disable Windmeijer + use two-step-residual meat.
-        self.oe_stata = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df_gmm,
-            step="two-step", cov_type="robust",
-            windmeijer=False, robust_meat="two-step",
-        )
-
-    def test_coefficients(self):
-        expected = [self.s["b0_oid_2s_r"], self.s["b1_oid_2s_r"], self.s["b2_oid_2s_r"]]
-        npt.assert_allclose(self.oe_stata.coefficients.values, expected, atol=1e-6)
-
-    def test_standard_errors_stata_parity(self):
-        # Stata `gmm` two-step robust SEs reproduced to <=1e-6
-        # (windmeijer=False + robust_meat="two-step").  See GMM-WC in FUTURE_WORK.
-        expected = [
-            self.s["se0_oid_2s_r"], self.s["se1_oid_2s_r"], self.s["se2_oid_2s_r"],
-        ]
-        npt.assert_allclose(self.oe_stata.std_errors.values, expected, atol=1e-6)
-
-    def test_default_matches_r_not_stata(self):
-        # The default path deliberately differs from Stata `gmm` (~15%) and
-        # instead matches R's gmm::gmm default.  Guard against accidental
-        # regression to Stata parity on the default toggle.
-        expected_stata = [
-            self.s["se0_oid_2s_r"], self.s["se1_oid_2s_r"], self.s["se2_oid_2s_r"],
-        ]
-        gap = np.max(np.abs(self.oe_default.std_errors.values - np.array(expected_stata)))
-        assert gap > 1e-3, "default gmm() unexpectedly matches Stata gmm two-step robust SEs"
-
-    def test_hansen_j(self):
-        assert self.oe_stata.hansen_j_dof == 3
-        npt.assert_allclose(self.oe_stata.hansen_j, self.s["J_oid_2s_r"], atol=1e-6)
-
-
-class TestGmmOverIdentifiedTwoStepCluster:
-    """Over-identified, two-step, cluster-robust (Stata ``vce(cluster cluster)``).
-
-    Stata's ``gmm ..., twostep vce(cluster c)`` builds BOTH the efficient
-    weight (bread ``A2 = S_cluster^{-1}``) AND the VCE meat from the clustered
-    moment covariance.  The two-step efficient weight therefore differs from
-    the iid/robust case, so the coefficient itself changes
-    (``b = [0.915, 1.989, 1.621]`` vs robust ``[0.870, 2.027, 1.464]``).
-
-    Stata parity requires the same toggle recipe as robust:
-    ``windmeijer=False, robust_meat="two-step"`` — asserted at <=1e-6.  The
-    default (Windmeijer, one-step meat) matches R's convention instead and is
-    NOT a Stata-parity target (guarded below).
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, df_gmm):
-        self.s = S
-        self.oe_default = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df_gmm,
-            step="two-step", cov_type="cluster", cluster="cluster",
-        )
-        self.oe_stata = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df_gmm,
-            step="two-step", cov_type="cluster", cluster="cluster",
-            windmeijer=False, robust_meat="two-step",
-        )
-
-    def test_coefficients(self):
-        expected = [self.s["b0_oid_2s_cl"], self.s["b1_oid_2s_cl"], self.s["b2_oid_2s_cl"]]
-        npt.assert_allclose(self.oe_stata.coefficients.values, expected, atol=1e-6)
-
-    def test_standard_errors_stata_parity(self):
-        expected = [
-            self.s["se0_oid_2s_cl"], self.s["se1_oid_2s_cl"], self.s["se2_oid_2s_cl"],
-        ]
-        npt.assert_allclose(self.oe_stata.std_errors.values, expected, atol=1e-6)
-
-    def test_default_matches_r_not_stata(self):
-        # Default cluster (Windmeijer, one-step meat) gives a different SE than
-        # Stata's gmm cluster VCE; guard against accidental Stata regression.
-        expected_stata = [
-            self.s["se0_oid_2s_cl"], self.s["se1_oid_2s_cl"], self.s["se2_oid_2s_cl"],
-        ]
-        gap = np.max(np.abs(self.oe_default.std_errors.values - np.array(expected_stata)))
-        assert gap > 1e-3, "default cluster gmm() unexpectedly matches Stata cluster SEs"
-
-    def test_hansen_j(self):
-        assert self.oe_stata.hansen_j_dof == 3
-        npt.assert_allclose(self.oe_stata.hansen_j, self.s["J_oid_2s_cl"], atol=1e-6)
-
-
-class TestGmmOverIdentifiedTwoStepHAC:
-    """Over-identified, two-step, HAC-robust (Stata ``wmatrix(hac ...) vce(hac ...)``).
-
-    Stata's HAC ``gmm`` builds the efficient weight (bread) AND the VCE meat
-    from the Newey-West long-run covariance (Bartlett kernel).  As with
-    cluster, the coefficient changes vs robust
-    (``b = [0.892, 2.017, 1.570]``).  Stata parity again requires
-    ``windmeijer=False, robust_meat="two-step"`` (the HAC meat is the
-    two-step-residual HAC S, not the clustered S).  Coefficients are asserted
-    at <=1e-6; SEs too (now matched after the HAC-meat fix).
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, df_gmm):
-        self.s = S
-        self.oe_default = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df_gmm,
-            step="two-step", cov_type="HAC", lags=3, time="t", cluster="cluster",
-        )
-        self.oe_stata = oe.gmm(
-            "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df_gmm,
-            step="two-step", cov_type="HAC", lags=3, time="t", cluster="cluster",
-            windmeijer=False, robust_meat="two-step",
-        )
-
-    def test_coefficients(self):
-        expected = [self.s["b0_oid_2s_hac"], self.s["b1_oid_2s_hac"], self.s["b2_oid_2s_hac"]]
-        npt.assert_allclose(self.oe_stata.coefficients.values, expected, atol=1e-6)
-
-    def test_standard_errors_stata_parity(self):
-        expected = [
-            self.s["se0_oid_2s_hac"], self.s["se1_oid_2s_hac"], self.s["se2_oid_2s_hac"],
-        ]
-        npt.assert_allclose(self.oe_stata.std_errors.values, expected, atol=1e-6)
-
-    def test_default_matches_r_not_stata(self):
-        expected_stata = [
-            self.s["se0_oid_2s_hac"], self.s["se1_oid_2s_hac"], self.s["se2_oid_2s_hac"],
-        ]
-        gap = np.max(np.abs(self.oe_default.std_errors.values - np.array(expected_stata)))
-        assert gap > 1e-3, "default HAC gmm() unexpectedly matches Stata HAC SEs"
-
-    def test_hansen_j(self):
-        assert self.oe_stata.hansen_j_dof == 3
-        npt.assert_allclose(self.oe_stata.hansen_j, self.s["J_oid_2s_hac"], atol=1e-6)
+    oe_stata = oe.gmm(OID, df_gmm, step="two-step", windmeijer=False,
+                      robust_meat="two-step", **vce)
+    npt.assert_allclose(oe_stata.coefficients.values, _b(sfx), atol=1e-6)
+    npt.assert_allclose(oe_stata.std_errors.values, _se(sfx), atol=1e-6)
+    assert oe_stata.hansen_j_dof == 3
+    npt.assert_allclose(oe_stata.hansen_j, S[f"J_{sfx}"], atol=1e-6)
+
+    oe_default = oe.gmm(OID, df_gmm, step="two-step", **vce)
+    gap = np.max(np.abs(oe_default.std_errors.values - np.array(_se(sfx))))
+    assert gap > 1e-3, f"default gmm() unexpectedly matches Stata {sfx} SEs"

@@ -188,7 +188,7 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
 
     def _isnan(self, v: float) -> bool:
         try:
-            return np.isnan(v)
+            return bool(np.isnan(v))
         except (TypeError, ValueError):
             return True
 
@@ -742,7 +742,7 @@ class BinaryResult(BaseModel):
 
     def _isnan(self, v: float) -> bool:
         try:
-            return np.isnan(v)
+            return bool(np.isnan(v))
         except (TypeError, ValueError):
             return True
 
@@ -928,7 +928,7 @@ class CountResult(BaseModel):
 
     def _isnan(self, v: float) -> bool:
         try:
-            return np.isnan(v)
+            return bool(np.isnan(v))
         except (TypeError, ValueError):
             return True
 
@@ -1149,7 +1149,7 @@ class OrderedResult(BaseModel):
 
     def _isnan(self, v: float) -> bool:
         try:
-            return np.isnan(v)
+            return bool(np.isnan(v))
         except (TypeError, ValueError):
             return True
 
@@ -1380,7 +1380,7 @@ class NegBinResult(BaseModel):
 
     def _isnan(self, v: float) -> bool:
         try:
-            return np.isnan(v)
+            return bool(np.isnan(v))
         except (TypeError, ValueError):
             return True
 
@@ -1630,7 +1630,7 @@ class TobitResult(BaseModel):
 
     def _isnan(self, v: float) -> bool:
         try:
-            return np.isnan(v)
+            return bool(np.isnan(v))
         except (TypeError, ValueError):
             return True
 
@@ -2002,7 +2002,7 @@ class MultinomialResult(BaseModel):
 
     def _isnan(self, v: float) -> bool:
         try:
-            return np.isnan(v)
+            return bool(np.isnan(v))
         except (TypeError, ValueError):
             return True
 

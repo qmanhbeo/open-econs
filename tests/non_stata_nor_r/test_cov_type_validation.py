@@ -10,7 +10,7 @@ Covers the two flagged cross-estimator inconsistencies:
    (not silent misbehavior) everywhere else.
 
 Every estimator that accepts ``cov_type`` is exercised: invalid raises, the
-``"hac"`` alias behaves identically to ``"HAC"`` where supported, and
+``"hac"`` alias gives identical SEs to ``"HAC"`` where supported, and
 previously-valid values are confirmed unchanged.
 """
 
@@ -69,311 +69,144 @@ def _assert_clear_error(estimator_name: str, exc: Exception) -> None:
     assert "Accepted values" in msg, f"error must list accepted values: {msg!r}"
 
 
-# --------------------------------------------------------------------------- #
-# ols / reg
-# --------------------------------------------------------------------------- #
-class TestOLS:
-    def test_invalid_raises_clear_error(self):
-        df = _cross()
-        with pytest.raises(ValueError) as e:
-            oe.ols("y ~ x + z", data=df, cov_type="bogus")
-        _assert_clear_error("ols()", e.value)
-
-    def test_valid_values_unchanged(self):
-        df = _cross()
-        for ct in ("nonrobust", "HC0", "HC1", "HC2", "HC3"):
-            r = oe.ols("y ~ x + z", data=df, cov_type=ct)
-            assert r.cov_type == ct
-
-    def test_hac_alias_equals_HAC(self):
-        df = _cross()
-        r_upper = oe.ols("y ~ x + z", data=df, cov_type="HAC", lags=1, time="g")
-        r_lower = oe.ols("y ~ x + z", data=df, cov_type="hac", lags=1, time="g")
-        r_mixed = oe.ols("y ~ x + z", data=df, cov_type="Hac", lags=1, time="g")
-        assert np.allclose(r_upper.coefficients.values, r_lower.coefficients.values)
-        assert np.allclose(r_upper.coefficients.values, r_mixed.coefficients.values)
-        assert r_lower.cov_type == "HAC(1)"
-
-    def test_reg_alias_same_as_ols(self):
-        df = _cross()
-        r = oe.reg("y ~ x + z", data=df, cov_type="HC2")
-        assert r.cov_type == "HC2"
+_PANEL_CTX = None
 
 
-# --------------------------------------------------------------------------- #
-# fe
-# --------------------------------------------------------------------------- #
-class TestFE:
-    def test_invalid_raises_clear_error(self):
-        df = _panel()
-        with pytest.raises(ValueError) as e:
-            oe.fe("y ~ x + z", data=df, entity="entity", time="time", cov_type="nonsense")
-        _assert_clear_error("fe()", e.value)
-
-    def test_hac_alias_equals_HAC(self):
-        df = _panel()
-        r_upper = oe.fe("y ~ x + z", data=df, entity="entity", time="time",
-                        cov_type="HAC", lags=1)
-        r_lower = oe.fe("y ~ x + z", data=df, entity="entity", time="time",
-                        cov_type="hac", lags=1)
-        assert np.allclose(r_upper.coefficients.values, r_lower.coefficients.values)
+def _ctx():
+    global _PANEL_CTX
+    if _PANEL_CTX is None:
+        _PANEL_CTX = oe.PanelContext(_panel(), entity="entity", time="time")
+    return _PANEL_CTX
 
 
-# --------------------------------------------------------------------------- #
-# nls
-# --------------------------------------------------------------------------- #
-class TestNLS:
-    def test_invalid_raises_clear_error(self):
-        df = _cross()
-        with pytest.raises(ValueError) as e:
-            oe.nls("y ~ a*x + c", df, {"a": 1.0, "c": 0.0}, cov_type="garbage")
-        _assert_clear_error("nls()", e.value)
-
-    def test_valid_values_unchanged(self):
-        df = _cross()
-        for ct in ("nonrobust", "HC0", "HC1", "HC2", "HC3", "cluster"):
-            kw = {"cluster": "g"} if ct == "cluster" else {}
-            r = oe.nls("y ~ a*x + c", df, {"a": 1.0, "c": 0.0}, cov_type=ct, **kw)
-            if ct == "cluster":
-                # nls relabels cluster cov_type to "cluster(<groups>)"
-                assert "cluster" in r.cov_type
-            else:
-                assert r.cov_type == ct
-
-    def test_hac_alias_equals_HAC(self):
-        df = _cross()
-        r_upper = oe.nls("y ~ a*x + c", df, {"a": 1.0, "c": 0.0},
-                         cov_type="HAC", max_lags=1, time="g")
-        r_lower = oe.nls("y ~ a*x + c", df, {"a": 1.0, "c": 0.0},
-                         cov_type="hac", max_lags=1, time="g")
-        assert np.allclose(r_upper.coefficients.values, r_lower.coefficients.values)
+def _did(ct, **kw):
+    return oe.did("y ~ x * z", data=_cross(), treatment="x", post="z", cov_type=ct, **kw)
 
 
-# --------------------------------------------------------------------------- #
-# iv
-# --------------------------------------------------------------------------- #
-class TestIV:
-    def test_invalid_raises_clear_error_not_silent_fallback(self):
-        df = _cross()
-        with pytest.raises(ValueError) as e:
-            oe.iv("y ~ 1 | x ~ z", data=df, cov_type="bogus")
-        _assert_clear_error("iv()", e.value)
-
-    def test_valid_values_work(self):
-        df = _cross()
-        r_k = oe.iv("y ~ 1 | x ~ z", data=df, cov_type="kernel")
-        r_hc = oe.iv("y ~ 1 | x ~ z", data=df, cov_type="HC2")
-        assert r_k.cov_type == "kernel"
-        assert r_hc.cov_type == "HC2"
-
-    def test_hac_supported_with_lags(self):
-        df = _cross()
-        r = oe.iv("y ~ 1 | x ~ z", data=df, cov_type="HAC", lags=1)
-        assert r.cov_type == "HAC(1)"
-
-    def test_hac_requires_lags(self):
-        df = _cross()
-        with pytest.raises(ValueError) as e:
-            oe.iv("y ~ 1 | x ~ z", data=df, cov_type="HAC")
-        assert "lags" in str(e.value)
-
-    def test_hac_alias_same_as_HAC(self):
-        df = _cross()
-        r = oe.iv("y ~ 1 | x ~ z", data=df, cov_type="hac", lags=2)
-        assert r.cov_type == "HAC(2)"
-
-    def test_hac_no_time_ok(self):
-        df = _cross()
-        r = oe.iv("y ~ 1 | x ~ z", data=df, cov_type="HAC", lags=1)
-        assert r.cov_type == "HAC(1)"  # time not required
+def _event_study(ct, **kw):
+    df = _cross()
+    df["x_event_time"] = df["z"].astype(int)
+    return oe.event_study("y ~ x", data=df, treatment="x", post="z", cov_type=ct, **kw)
 
 
-# --------------------------------------------------------------------------- #
-# gmm
-# --------------------------------------------------------------------------- #
-class TestGMM:
-    def test_invalid_raises_clear_error(self):
-        df = _cross()
-        with pytest.raises(ValueError) as e:
-            oe.gmm("y ~ 1 | x ~ z", data=df, cov_type="weird")
-        _assert_clear_error("gmm()", e.value)
+_NLS_START = {"a": 1.0, "c": 0.0}
 
-    def test_valid_values_work(self):
-        df = _cross()
-        r_r = oe.gmm("y ~ 1 | x ~ z", data=df, cov_type="robust")
-        r_c = oe.gmm("y ~ 1 | x ~ z", data=df, cov_type="cluster", cluster="g")
-        assert r_r.cov_type == "robust"
-        assert r_c.cov_type == "cluster"
-
-    def test_hac_requires_lags_and_time(self):
-        df = _cross()
-        with pytest.raises(ValueError) as e:
-            oe.gmm("y ~ 1 | x ~ z", data=df, cov_type="HAC")
-        assert "lags" in str(e.value)
-
-    def test_hac_requires_time(self):
-        df = _cross()
-        with pytest.raises(ValueError) as e:
-            oe.gmm("y ~ 1 | x ~ z", data=df, cov_type="HAC", lags=1)
-        assert "time" in str(e.value)
-
-    def test_hac_with_cluster_entity(self):
-        df = _cross()
-        r = oe.gmm("y ~ 1 | x ~ z", data=df, cov_type="HAC", lags=1, time="g", cluster="g")
-        assert r.cov_type == "HAC(1)"
-
-    def test_hac_alias_equals_HAC(self):
-        df = _cross()
-        r_upper = oe.gmm("y ~ 1 | x ~ z", data=df, cov_type="HAC", lags=1, time="g")
-        r_lower = oe.gmm("y ~ 1 | x ~ z", data=df, cov_type="hac", lags=1, time="g")
-        assert np.allclose(r_upper.coefficients.values, r_lower.coefficients.values)
-        assert r_lower.cov_type == "HAC(1)"
+# estimator name in the error message -> callable(cov_type)
+_FITTERS = {
+    "ols()": lambda ct, **kw: oe.ols("y ~ x + z", data=_cross(), cov_type=ct, **kw),
+    "fe()": lambda ct, **kw: oe.fe("y ~ x + z", data=_panel(), entity="entity",
+                                   time="time", cov_type=ct, **kw),
+    "nls()": lambda ct, **kw: oe.nls("y ~ a*x + c", _cross(), _NLS_START, cov_type=ct, **kw),
+    "iv()": lambda ct, **kw: oe.iv("y ~ 1 | x ~ z", data=_cross(), cov_type=ct, **kw),
+    "gmm()": lambda ct, **kw: oe.gmm("y ~ 1 | x ~ z", data=_cross(), cov_type=ct, **kw),
+    "mlogit()": lambda ct, **kw: oe.mlogit("y ~ x + z", data=_multiclass(), cov_type=ct, **kw),
+    "logit()": lambda ct, **kw: oe.logit("y ~ x + z", data=_binary(), cov_type=ct, **kw),
+    "probit()": lambda ct, **kw: oe.probit("y ~ x + z", data=_binary(), cov_type=ct, **kw),
+    "did()": _did,
+    "event_study()": _event_study,
+    "PanelContext.pooled()": lambda ct, **kw: _ctx().pooled("y ~ x + z", cov_type=ct, **kw),
+    "PanelContext.re()": lambda ct, **kw: _ctx().re("y ~ x + z", cov_type=ct, **kw),
+    "PanelContext.driscoll_kraay()": lambda ct, **kw: _ctx().driscoll_kraay(
+        "y ~ x + z", cov_type=ct, **kw),
+}
 
 
-# --------------------------------------------------------------------------- #
-# mlogit / logit / probit
-# --------------------------------------------------------------------------- #
-class TestDiscrete:
-    def test_mlogit_invalid(self):
-        df = _multiclass()
-        with pytest.raises(ValueError) as e:
-            oe.mlogit("y ~ x + z", data=df, cov_type="bad")
-        _assert_clear_error("mlogit()", e.value)
-
-    def test_mlogit_valid(self):
-        df = _multiclass()
-        for ct in ("nonrobust", "HC0", "HC1", "HC2", "HC3"):
-            r = oe.mlogit("y ~ x + z", data=df, cov_type=ct)
-            assert r.cov_type == ct
-
-    def test_mlogit_hac_not_supported(self):
-        df = _multiclass()
-        with pytest.raises(ValueError) as e:
-            oe.mlogit("y ~ x + z", data=df, cov_type="hac")
-        _assert_clear_error("mlogit()", e.value)
-
-    def test_logit_invalid(self):
-        df = _binary()
-        with pytest.raises(ValueError) as e:
-            oe.logit("y ~ x + z", data=df, cov_type="bad")
-        _assert_clear_error("logit()", e.value)
-
-    def test_logit_valid(self):
-        df = _binary()
-        r = oe.logit("y ~ x + z", data=df, cov_type="HC2")
-        assert r.cov_type == "HC2"
-
-    def test_probit_invalid(self):
-        df = _binary()
-        with pytest.raises(ValueError) as e:
-            oe.probit("y ~ x + z", data=df, cov_type="bad")
-        _assert_clear_error("probit()", e.value)
-
-    def test_probit_hac_not_supported(self):
-        df = _binary()
-        with pytest.raises(ValueError) as e:
-            oe.probit("y ~ x + z", data=df, cov_type="HAC")
-        _assert_clear_error("probit()", e.value)
+@pytest.mark.parametrize(
+    "name, cov_type",
+    [
+        ("ols()", "bogus"),
+        ("fe()", "nonsense"),
+        ("nls()", "garbage"),
+        ("iv()", "bogus"),  # no silent fallback to a default
+        ("gmm()", "weird"),
+        ("mlogit()", "bad"),
+        ("mlogit()", "hac"),  # HAC unsupported -> clear error
+        ("logit()", "bad"),
+        ("probit()", "bad"),
+        ("probit()", "HAC"),
+        ("did()", "junk"),
+        ("event_study()", "junk"),
+        ("PanelContext.pooled()", "bogus"),
+        ("PanelContext.pooled()", "hac"),
+        ("PanelContext.re()", "bogus"),
+        ("PanelContext.re()", "HAC"),
+        ("PanelContext.driscoll_kraay()", "robust"),
+    ],
+)
+def test_invalid_cov_type_raises_clear_error(name, cov_type):
+    with pytest.raises(ValueError) as e:
+        _FITTERS[name](cov_type)
+    _assert_clear_error(name, e.value)
 
 
-# --------------------------------------------------------------------------- #
-# did / event_study
-# --------------------------------------------------------------------------- #
-class TestDiD:
-    def test_did_invalid_no_silent_fallback(self):
-        df = _cross()
-        with pytest.raises(ValueError) as e:
-            oe.did("y ~ x * z", data=df, treatment="x", post="z", cov_type="junk")
-        _assert_clear_error("did()", e.value)
-
-    def test_did_robust_alias_preserved(self):
-        df = _cross()
-        r = oe.did("y ~ x * z", data=df, treatment="x", post="z", cov_type="robust")
-        assert r.cov_type == "HC2"
-
-    def test_did_valid_values(self):
-        df = _cross()
-        for ct in ("nonrobust", "HC0", "HC1", "HC2", "HC3"):
-            r = oe.did("y ~ x * z", data=df, treatment="x", post="z", cov_type=ct)
-            assert r.cov_type == ct
-
-    def test_event_study_invalid(self):
-        df = _cross()
-        df["x_event_time"] = df["z"].astype(int)
-        with pytest.raises(ValueError) as e:
-            oe.event_study("y ~ x", data=df, treatment="x", post="z", cov_type="junk")
-        _assert_clear_error("event_study()", e.value)
-
-    def test_event_study_robust_alias_preserved(self):
-        df = _cross()
-        df["x_event_time"] = df["z"].astype(int)
-        r = oe.event_study("y ~ x", data=df, treatment="x", post="z", cov_type="robust")
-        assert r.cov_type == "HC2"
-
-
-# --------------------------------------------------------------------------- #
-# PanelContext
-# --------------------------------------------------------------------------- #
-class TestPanelContext:
-    def _ctx(self):
-        return oe.PanelContext(_panel(), entity="entity", time="time")
-
-    def test_pooled_invalid(self):
-        ctx = self._ctx()
-        with pytest.raises(ValueError) as e:
-            ctx.pooled("y ~ x + z", cov_type="bogus")
-        _assert_clear_error("PanelContext.pooled()", e.value)
-
-    def test_pooled_valid(self):
-        ctx = self._ctx()
-        # Note: pooled defaults to cluster-by-entity when the panel entity is
-        # known (so the stored label may be "cluster(entity)" rather than the
-        # input). We only assert here that every accepted value runs cleanly.
-        for ct in ("unadjusted", "nonrobust", "HC0", "HC1", "HC2", "HC3"):
-            r = ctx.pooled("y ~ x + z", cov_type=ct)
-            assert r.coefficients is not None
-
-    def test_pooled_hac_not_supported(self):
-        ctx = self._ctx()
-        with pytest.raises(ValueError) as e:
-            ctx.pooled("y ~ x + z", cov_type="hac")
-        _assert_clear_error("PanelContext.pooled()", e.value)
-
-    def test_re_invalid(self):
-        ctx = self._ctx()
-        with pytest.raises(ValueError) as e:
-            ctx.re("y ~ x + z", cov_type="bogus")
-        _assert_clear_error("PanelContext.re()", e.value)
-
-    def test_re_valid(self):
-        ctx = self._ctx()
-        for ct in ("unadjusted", "robust", "kernel", "clustered"):
-            r = ctx.re("y ~ x + z", cov_type=ct)
-            assert r.cov_type == ct
-
-    def test_re_hac_not_supported(self):
-        ctx = self._ctx()
-        with pytest.raises(ValueError) as e:
-            ctx.re("y ~ x + z", cov_type="HAC")
-        _assert_clear_error("PanelContext.re()", e.value)
-
-    def test_driscoll_kraay_invalid(self):
-        ctx = self._ctx()
-        with pytest.raises(ValueError) as e:
-            ctx.driscoll_kraay("y ~ x + z", cov_type="robust")
-        _assert_clear_error("PanelContext.driscoll_kraay()", e.value)
-
-    def test_driscoll_kraay_hac_alias_equals_HAC(self):
-        ctx = self._ctx()
-        r_upper = ctx.driscoll_kraay("y ~ x + z", cov_type="HAC", lags=1)
-        r_lower = ctx.driscoll_kraay("y ~ x + z", cov_type="hac", lags=1)
-        r_kernel = ctx.driscoll_kraay("y ~ x + z", cov_type="kernel", lags=1)
-        assert np.allclose(r_upper.coefficients.values, r_lower.coefficients.values)
-        assert np.allclose(r_upper.coefficients.values, r_kernel.coefficients.values)
-
-    def test_driscoll_kraay_kernel_still_accepted(self):
-        ctx = self._ctx()
-        r_hac = ctx.driscoll_kraay("y ~ x + z", cov_type="HAC", lags=2)
-        r_kernel = ctx.driscoll_kraay("y ~ x + z", cov_type="kernel", lags=2)
+@pytest.mark.parametrize(
+    "name, kwargs, label",
+    [
+        ("ols()", {"lags": 1, "time": "g"}, "HAC(1)"),
+        ("fe()", {"lags": 1}, None),
+        ("nls()", {"max_lags": 1, "time": "g"}, None),
+        ("iv()", {"lags": 2}, "HAC(2)"),  # time not required for iv
+        ("gmm()", {"lags": 1, "time": "g"}, "HAC(1)"),
+        ("PanelContext.driscoll_kraay()", {"lags": 1}, None),
+    ],
+)
+def test_hac_alias_equals_HAC(name, kwargs, label):
+    fit = _FITTERS[name]
+    r_upper = fit("HAC", **kwargs)
+    for alias in ("hac", "Hac"):
+        r_alias = fit(alias, **kwargs)
+        assert np.allclose(r_upper.std_errors.values, r_alias.std_errors.values)
+        if label is not None:
+            assert r_alias.cov_type == label
+    if name == "PanelContext.driscoll_kraay()":
         # "kernel" and "HAC" are aliases for the same estimator.
-        assert np.allclose(r_hac.coefficients.values, r_kernel.coefficients.values)
+        r_kernel = fit("kernel", **kwargs)
+        assert np.allclose(r_upper.std_errors.values, r_kernel.std_errors.values)
+
+
+_SAME = ("nonrobust", "HC0", "HC1", "HC2", "HC3")
+
+
+@pytest.mark.parametrize(
+    "name, cases",
+    [
+        ("ols()", [(ct, {}, ct) for ct in _SAME]),
+        ("nls()", [(ct, {}, ct) for ct in _SAME]
+         + [("cluster", {"cluster": "g"}, "cluster")]),  # relabelled cluster(<groups>)
+        ("iv()", [("kernel", {}, "kernel"), ("HC2", {}, "HC2")]),
+        ("gmm()", [("robust", {}, "robust"),
+                   ("cluster", {"cluster": "g"}, "cluster"),
+                   ("HAC", {"lags": 1, "time": "g", "cluster": "g"}, "HAC(1)")]),
+        ("mlogit()", [(ct, {}, ct) for ct in _SAME]),
+        ("logit()", [("HC2", {}, "HC2")]),
+        ("did()", [(ct, {}, ct) for ct in _SAME] + [("robust", {}, "HC2")]),
+        ("event_study()", [("robust", {}, "HC2")]),
+        # pooled may relabel to cluster(entity); only assert that it runs.
+        ("PanelContext.pooled()", [(ct, {}, None) for ct in ("unadjusted",) + _SAME]),
+        ("PanelContext.re()", [(ct, {}, ct)
+                               for ct in ("unadjusted", "robust", "kernel", "clustered")]),
+    ],
+)
+def test_valid_values_unchanged(name, cases):
+    for ct, kwargs, label in cases:
+        r = _FITTERS[name](ct, **kwargs)
+        if label is None:
+            assert r.coefficients is not None
+        elif name == "nls()" and ct == "cluster":
+            assert label in r.cov_type
+        else:
+            assert r.cov_type == label
+
+
+@pytest.mark.parametrize(
+    "name, kwargs, needle",
+    [
+        ("iv()", {}, "lags"),
+        ("gmm()", {}, "lags"),
+        ("gmm()", {"lags": 1}, "time"),
+    ],
+)
+def test_hac_missing_required_args(name, kwargs, needle):
+    with pytest.raises(ValueError) as e:
+        _FITTERS[name]("HAC", **kwargs)
+    assert needle in str(e.value)

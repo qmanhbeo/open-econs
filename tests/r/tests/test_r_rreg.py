@@ -34,95 +34,41 @@ R = read_r("rreg")
 DF = pd.read_csv("tests/r/fixtures/inputs/rreg_input.csv")
 
 
-class TestRRregMMCoefficients:
-    """MM-estimator (default) point estimates match R rlm(MM) to 1e-6."""
-
-    def _fit(self):
-        return oe.robust_reg("y ~ x1 + x2", data=DF, method="mm", parity="rlm")
-
-    def test_b_intercept(self):
-        r = self._fit()
-        npt.assert_allclose(r.coefficients["(Intercept)"], R["b0"], rtol=0, atol=1e-6)
-
-    def test_b_x1(self):
-        r = self._fit()
-        npt.assert_allclose(r.coefficients["x1"], R["b1"], rtol=0, atol=1e-6)
-
-    def test_b_x2(self):
-        r = self._fit()
-        npt.assert_allclose(r.coefficients["x2"], R["b2"], rtol=0, atol=1e-6)
-
-    def test_scale(self):
-        r = self._fit()
-        npt.assert_allclose(r.scale, R["scale"], rtol=0, atol=1e-5)
+NAMES = ["(Intercept)", "x1", "x2"]
 
 
-class TestRRregMMStdErrors:
-    """``parity='rlm'`` SEs match R MASS::rlm covariance to 1e-6."""
-
-    def _fit(self):
-        return oe.robust_reg("y ~ x1 + x2", data=DF, method="mm", parity="rlm")
-
-    def test_se_intercept(self):
-        r = self._fit()
-        npt.assert_allclose(r.std_errors["(Intercept)"], R["se0"], rtol=0, atol=1e-6)
-
-    def test_se_x1(self):
-        r = self._fit()
-        npt.assert_allclose(r.std_errors["x1"], R["se1"], rtol=0, atol=1e-6)
-
-    def test_se_x2(self):
-        r = self._fit()
-        npt.assert_allclose(r.std_errors["x2"], R["se2"], rtol=0, atol=1e-6)
+@pytest.fixture(scope="module")
+def mm_rlm():
+    return oe.robust_reg("y ~ x1 + x2", data=DF, method="mm", parity="rlm")
 
 
-class TestRRregMMWeights:
-    """Final robustness weights match R rlm$w to 1e-6."""
-
-    def test_weights(self):
-        r = oe.robust_reg("y ~ x1 + x2", data=DF, method="mm", parity="rlm")
-        npt.assert_allclose(
-            np.sort(r.weights.values), np.sort(np.asarray(R["w"])), rtol=0, atol=1e-5
-        )
-
-
-class TestRRregHuberBranch:
-    """``method="huber"`` → plain bisquare M-estimator, matches R rlm(M)."""
-
-    def _fit(self):
-        return oe.robust_reg("y ~ x1 + x2", data=DF, method="huber", parity="rlm")
-
-    def test_b_intercept(self):
-        r = self._fit()
-        npt.assert_allclose(r.coefficients["(Intercept)"], R["b0_m"], rtol=0, atol=1e-6)
-
-    def test_b_x1(self):
-        r = self._fit()
-        npt.assert_allclose(r.coefficients["x1"], R["b1_m"], rtol=0, atol=1e-6)
-
-    def test_b_x2(self):
-        r = self._fit()
-        npt.assert_allclose(r.coefficients["x2"], R["b2_m"], rtol=0, atol=1e-6)
-
-    def test_se_x1(self):
-        r = self._fit()
-        npt.assert_allclose(r.std_errors["x1"], R["se1_m"], rtol=0, atol=1e-6)
+def test_mm_matches_rlm(mm_rlm):
+    """MM-estimator (default) coefficients, SEs, scale and weights match R rlm(MM)."""
+    r = mm_rlm
+    npt.assert_allclose(
+        r.coefficients[NAMES].values, [R["b0"], R["b1"], R["b2"]], rtol=0, atol=1e-6
+    )
+    npt.assert_allclose(
+        r.std_errors[NAMES].values, [R["se0"], R["se1"], R["se2"]], rtol=0, atol=1e-6
+    )
+    npt.assert_allclose(r.scale, R["scale"], rtol=0, atol=1e-5)
+    npt.assert_allclose(
+        np.sort(r.weights.values), np.sort(np.asarray(R["w"])), rtol=0, atol=1e-5
+    )
 
 
-class TestRRregParityToggle:
-    """``parity='rlm'`` and ``parity='stata'`` are distinct conventions (rule 15).
+def test_huber_matches_rlm_m():
+    """``method="huber"`` -> plain bisquare M-estimator, matches R rlm(M)."""
+    r = oe.robust_reg("y ~ x1 + x2", data=DF, method="huber", parity="rlm")
+    npt.assert_allclose(
+        r.coefficients[NAMES].values, [R["b0_m"], R["b1_m"], R["b2_m"]], rtol=0, atol=1e-6
+    )
+    npt.assert_allclose(r.std_errors["x1"], R["se1_m"], rtol=0, atol=1e-6)
 
-    The ``rlm`` branch reproduces R's exact coefficients (validated 1e-6).  The
-    ``stata`` branch targets Stata's formula and differs by design.  Guard
-    against the two branches accidentally collapsing together.
-    """
 
-    def test_branches_differ(self):
-        r_rlm = oe.robust_reg("y ~ x1 + x2", data=DF, method="mm", parity="rlm")
-        r_stata = oe.robust_reg("y ~ x1 + x2", data=DF, method="mm", parity="stata")
-        gap = np.max(np.abs(r_stata.coefficients.values - r_rlm.coefficients.values))
-        assert gap > 1e-4, "parity='stata' and parity='rlm' unexpectedly coincide"
-
-    def test_rlm_branch_matches_r_fixture(self):
-        r_rlm = oe.robust_reg("y ~ x1 + x2", data=DF, method="mm", parity="rlm")
-        npt.assert_allclose(r_rlm.std_errors["x1"], R["se1"], rtol=0, atol=1e-6)
+def test_parity_branches_differ(mm_rlm):
+    """``parity='rlm'`` and ``parity='stata'`` are distinct conventions (rule 15);
+    guard against the two branches accidentally collapsing together."""
+    r_stata = oe.robust_reg("y ~ x1 + x2", data=DF, method="mm", parity="stata")
+    gap = np.max(np.abs(r_stata.coefficients.values - mm_rlm.coefficients.values))
+    assert gap > 1e-4, "parity='stata' and parity='rlm' unexpectedly coincide"

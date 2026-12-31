@@ -1,36 +1,7 @@
-import matplotlib
-
-matplotlib.use("Agg")  # never open a window in tests
-
 import numpy as np
 import pandas as pd
-import pytest
 
 import open_econs as oe
-
-
-@pytest.fixture(scope="module")
-def ols_data():
-    rng = np.random.default_rng(0)
-    n = 200
-    x = rng.normal(size=n)
-    z = rng.normal(size=n)
-    y = 1.5 * x - 0.7 * z + rng.normal(size=n)
-    treat = (rng.uniform(size=n) > 0.5).astype(int)
-    post = (rng.uniform(size=n) > 0.5).astype(int)
-    return pd.DataFrame({"y": y, "x": x, "z": z, "treat": treat, "post": post})
-
-
-def test_ols_export_formats(ols_data):
-    r = oe.ols("y ~ x + z", data=ols_data)
-    latex = r.to_latex(caption="OLS", label="tab:ols")
-    html = r.to_html(caption="OLS")
-    assert "\\begin{tabular}" in latex
-    assert "OLS" in latex
-    assert "<table" in html
-    d = r.to_dict()
-    assert d["formula"] == "y ~ x + z"
-    assert "results" in d and len(d["results"]) == 3
 
 
 def test_latex_html_run_on_all_result_types():
@@ -68,6 +39,11 @@ def test_latex_html_run_on_all_result_types():
     bal_r = oe.balance(df, treatment="b")
     ox_r = oe.oaxaca("y ~ x + b", data=df, by="b")
     ab_r = oe.abond("y ~ x", data=df, entity="firm", time="year")
+
+    latex = ols_r.to_latex(caption="OLS", label="tab:ols")
+    assert "OLS" in latex and "tab:ols" in latex
+    assert "OLS" in ols_r.to_html(caption="OLS")
+    assert len(ols_r.to_dict()["results"]) == 2
 
     for r in [ols_r, iv_r, fe_r, re_r, diff_r, logit_r, probit_r, did_r, ox_r, ab_r]:
         latex = r.to_latex()

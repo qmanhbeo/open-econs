@@ -47,68 +47,19 @@ S_VAR = read_stata("var_basic")
 DF_VAR_INPUT = pd.read_csv("tests/r/fixtures/inputs/var_input.csv")
 
 
-class TestVARLagOrderStataIC:
-    """OE ``var_fit`` IC at lag 2 vs Stata ``estat ic`` anchor points.
+def test_var_ic_lag2_matches_stata_estat_ic():
+    """``var_fit(2)`` LL / AIC / BIC / HQIC vs Stata ``var y1 y2, lags(1/2)`` +
+    ``estat ic`` (full-sample estimation, Stata IC convention with the
+    ``K*ln(2pi)+K`` offset).
 
-    Compares ``var_fit(2)`` (full-sample estimation, matching Stata's
-    ``var y1 y2, lags(1/2) / estat ic`` semantics) against the Stata
-    fixture.  ``var_fit`` returns Stata-convention IC values (with the
-    ``K*ln(2pi)+K`` offset applied).
+    ``var_fit`` BIC is per-obs (Stata convention); the fixture stores
+    ``e(N) * e(sbic)`` = total BIC, so it is compared as ``bic * nobs``.
+    Lag *selection* (``var_select_order``) is pinned against R ``VARselect`` in
+    ``tests/r/tests/test_r_var_lagorder.py``.
     """
-
-    @pytest.fixture(scope="class")
-    def result(self):
-        return oe.var_fit(DF_VAR_INPUT, lags=2, trend="c")
-
-    def test_ll_var(self, result):
-        """Log-likelihood at lag 2 matches Stata."""
-        npt.assert_allclose(result.llf, S_VAR["ll_var"], rtol=1e-6)
-
-    def test_aic_var(self, result):
-        """AIC at lag 2 matches Stata (all params in penalty)."""
-        npt.assert_allclose(
-            result.aic, S_VAR["aic_var"], rtol=1e-6,
-        )
-
-    def test_bic_var(self, result):
-        """BIC at lag 2 matches Stata (total BIC = N * per-obs BIC).
-
-        ``var_fit`` BIC is per-obs (Stata convention); fixture stores
-        ``e(N) * e(sbic)`` = total BIC.
-        """
-        bic_total = result.bic * result.nobs
-        npt.assert_allclose(bic_total, S_VAR["bic_var"], rtol=1e-6)
-
-    def test_hqic_var(self, result):
-        """HQIC at lag 2 matches Stata (all params in penalty)."""
-        npt.assert_allclose(
-            result.hqic, S_VAR["hqic_var"], rtol=1e-6,
-        )
-
-
-class TestVARLagOrderSelection:
-    """OE ``var_select_order`` lag selection and IC values.
-
-    ``var_select_order`` uses statsmodels convention (per-lag IC without
-    the Stata offset) for internal lag comparison.  Selected lags are
-    compared against R ``VARselect`` values (same underlying convention).
-    """
-
-    @pytest.fixture(scope="class")
-    def result(self):
-        return oe.var_select_order(DF_VAR_INPUT, maxlags=5, trend="c")
-
-    def test_selected_lag_all_ics(self, result):
-        """All ICs select lag 1 for this dataset (small T=200, K=2)."""
-        for ic in ["aic", "bic", "hqic", "fpe"]:
-            assert result.selected[ic] == 1, (
-                f"Expected lag 1 for {ic}, got {result.selected[ic]}"
-            )
-
-    def test_ic_values_monotone_decrease(self, result):
-        """IC values should generally decrease from lag 1 to lag 2."""
-        for ic in ["aic", "bic", "hqic"]:
-            vals = result.ic_values[ic]
-            assert vals[1] < vals[0], (
-                f"{ic}: lag 2 ({vals[1]:.6f}) should be < lag 1 ({vals[0]:.6f})"
-            )
+    r = oe.var_fit(DF_VAR_INPUT, lags=2, trend="c")
+    npt.assert_allclose(
+        [r.llf, r.aic, r.bic * r.nobs, r.hqic],
+        [S_VAR["ll_var"], S_VAR["aic_var"], S_VAR["bic_var"], S_VAR["hqic_var"]],
+        rtol=1e-6,
+    )

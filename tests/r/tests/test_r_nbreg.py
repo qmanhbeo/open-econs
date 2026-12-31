@@ -28,59 +28,23 @@ R = read_r("nbreg")
 DF = pd.read_csv("tests/r/fixtures/inputs/nbreg_input.csv")
 
 
-class TestRNBRegPooledCoefficients:
-    """Pooled NB2 (glm.nb) point estimates match R to 1e-6."""
-
-    def test_b_x1(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const")
-        npt.assert_allclose(r.coefficients["x1"], R["b_x1_p"], rtol=0, atol=1e-6)
-
-    def test_b_x2(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const")
-        npt.assert_allclose(r.coefficients["x2"], R["b_x2_p"], rtol=0, atol=1e-6)
-
-
-class TestRNBRegPooledOverdispersion:
-    """Pooled NB2 theta = 1/alpha matches R glm.nb to 1e-6."""
-
-    def test_theta(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const")
-        npt.assert_allclose(r.theta(), R["theta_p"], rtol=0, atol=1e-6)
-        npt.assert_allclose(1.0 / r.alpha(), R["theta_p"], rtol=0, atol=1e-6)
-
-    def test_loglik(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const")
-        npt.assert_allclose(r.llf, R["loglik_p"], rtol=0, atol=1e-6)
+def test_pooled_matches_glm_nb():
+    """Pooled NB2 (glm.nb): coefs, theta = 1/alpha, loglik and OIM SEs."""
+    r = nbreg("y ~ x1 + x2", data=DF, dispersion="const", cov_type="nonrobust")
+    npt.assert_allclose(
+        [r.coefficients["x1"], r.coefficients["x2"], r.theta(), 1.0 / r.alpha(),
+         r.llf, r.std_errors["x1"], r.std_errors["x2"]],
+        [R["b_x1_p"], R["b_x2_p"], R["theta_p"], R["theta_p"],
+         R["loglik_p"], R["se_x1_p"], R["se_x2_p"]],
+        rtol=0, atol=1e-6,
+    )
 
 
-class TestRNBRegFECoefficients:
-    """FE NB2 (fenegbin) point estimates match R to 1e-6."""
-
-    def test_b_x1(self):
-        r = nbreg("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"])
-        npt.assert_allclose(r.coefficients["x1"], R["b_x1"], rtol=0, atol=1e-6)
-
-    def test_b_x2(self):
-        r = nbreg("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"])
-        npt.assert_allclose(r.coefficients["x2"], R["b_x2"], rtol=0, atol=1e-6)
-
-
-class TestRNBRegFEOverdispersion:
-    """FE NB2 theta matches R fenegbin to 1e-6."""
-
-    def test_theta(self):
-        r = nbreg("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"])
-        npt.assert_allclose(r.theta(), R["theta"], rtol=0, atol=1e-6)
-        npt.assert_allclose(r.llf, R["loglik"], rtol=0, atol=1e-6)
-
-
-class TestRNBRegStdErrors:
-    """Pooled NB2 robust (iid) SEs match R glm.nb OIM SEs to 1e-6."""
-
-    def test_se_x1(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const", cov_type="nonrobust")
-        npt.assert_allclose(r.std_errors["x1"], R["se_x1_p"], rtol=0, atol=1e-6)
-
-    def test_se_x2(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const", cov_type="nonrobust")
-        npt.assert_allclose(r.std_errors["x2"], R["se_x2_p"], rtol=0, atol=1e-6)
+def test_fe_matches_fenegbin():
+    """FE NB2 (fenegbin): coefs, theta and loglik."""
+    r = nbreg("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"])
+    npt.assert_allclose(
+        [r.coefficients["x1"], r.coefficients["x2"], r.theta(), r.llf],
+        [R["b_x1"], R["b_x2"], R["theta"], R["loglik"]],
+        rtol=0, atol=1e-6,
+    )
