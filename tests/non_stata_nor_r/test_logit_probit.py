@@ -62,3 +62,9 @@ def test_logit_no_intercept_and_missing_column(df_binary):
     assert "Intercept" not in r.coefficients.index
     with pytest.raises(ValueError, match="Column.*not found"):
         oe.logit("y ~ nonexistent", data=df_binary)
+
+
+@pytest.mark.parametrize("model", ["logit", "probit"])
+def test_binary_too_few_rows_is_not_reported_as_collinearity(df_binary, model):
+    with pytest.raises(RuntimeError, match="Too few observations: 2 observations for 3"):
+        getattr(oe, model)("y ~ x1 + x2", data=df_binary.head(2))

@@ -239,5 +239,7 @@ def _build_mnlogit_cov(
 def _check_collinearity(XX: pd.DataFrame) -> None:
     from numpy.linalg import matrix_rank
     X_vals = XX.values
+    if X_vals.shape[0] < X_vals.shape[1]:
+        raise errors.too_few_observations_error(*X_vals.shape)
     if matrix_rank(X_vals) < X_vals.shape[1]:
         raise errors.singular_matrix_error()

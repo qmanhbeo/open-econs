@@ -53,6 +53,23 @@ def columns_with_missing(data: Any, columns: Iterable[Any]) -> list[str]:
     return sorted(c for c in names if c in data.columns and bool(data[c].isna().any()))
 
 
+def too_few_observations_error(nobs: int, n_params: int) -> RuntimeError:
+    """Raised before the rank check when there are fewer rows than parameters.
+
+    With ``nobs < n_params`` the design matrix is always rank deficient, so the
+    collinearity message would send users looking for duplicated variables
+    when the real cause is too little data (often after missing-value drops).
+    Kept a ``RuntimeError`` like :func:`singular_matrix_error` so existing
+    ``except`` clauses still catch it.
+    """
+    rows = "observation" if nobs == 1 else "observations"
+    return RuntimeError(
+        f"Too few observations: {nobs} {rows} for {n_params} parameters. "
+        "The model needs at least as many complete rows as coefficients; "
+        "check for missing values or drop regressors."
+    )
+
+
 def rows_dropped_warning(dropped: int, total: int, cols: list[str]) -> str:
     cols_str = ", ".join(sorted(cols))
     return (

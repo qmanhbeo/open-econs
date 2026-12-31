@@ -855,6 +855,8 @@ def _check_collinearity(XX: pd.DataFrame) -> float:
     from numpy.linalg import cond, matrix_rank
     X_vals = XX.values
     n_params = X_vals.shape[1]
+    if X_vals.shape[0] < n_params:
+        raise errors.too_few_observations_error(X_vals.shape[0], n_params)
     rank = matrix_rank(X_vals)
     if rank < n_params:
         raise errors.singular_matrix_error()
