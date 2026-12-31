@@ -68,3 +68,11 @@ def test_logit_no_intercept_and_missing_column(df_binary):
 def test_binary_too_few_rows_is_not_reported_as_collinearity(df_binary, model):
     with pytest.raises(RuntimeError, match="Too few observations: 2 observations for 3"):
         getattr(oe, model)("y ~ x1 + x2", data=df_binary.head(2))
+
+
+@pytest.mark.parametrize("model", ["logit", "probit"])
+def test_binary_outcome_outside_unit_interval_names_column(df_binary, model):
+    """Our message replaces statsmodels' "endog must be in the unit interval" (1.4.5)."""
+    df = df_binary.assign(y12=df_binary["y"] + 1)  # coded 1/2 instead of 0/1
+    with pytest.raises(ValueError, match=r"outcome 'y12' coded 0/1.*\[2\.0\]"):
+        getattr(oe, model)("y12 ~ x1 + x2", data=df)

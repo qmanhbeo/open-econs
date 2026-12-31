@@ -1,4 +1,5 @@
 
+import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
@@ -86,6 +87,12 @@ def logit(
 
     y_arr = yy.values.ravel()
     X_arr = XX.values
+
+    out_of_range = np.unique(y_arr[(y_arr < 0) | (y_arr > 1)])
+    if out_of_range.size:
+        raise errors.binary_outcome_error(
+            str(yy.columns[0]), "logit()", [v.item() for v in out_of_range],
+        )
 
     _check_collinearity(XX)
 

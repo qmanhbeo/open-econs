@@ -26,6 +26,23 @@ def non_binary_error(name: str, values: Sequence) -> ValueError:
     )
 
 
+def binary_outcome_error(name: str, estimator: str, bad_values: Sequence) -> ValueError:
+    """Raised by logit()/probit() when the outcome has values outside [0, 1].
+
+    Replaces statsmodels' "endog must be in the unit interval", which names
+    neither the column nor the values.  Values inside [0, 1] are still passed
+    through (statsmodels fits fractional outcomes as quasi-ML), so only inputs
+    that already failed are affected.
+    """
+    shown = ", ".join(repr(v) for v in list(bad_values)[:5])
+    more = ", ..." if len(bad_values) > 5 else ""
+    return ValueError(
+        f"{estimator} needs the outcome '{name}' coded 0/1. "
+        f"Found {len(bad_values)} distinct value(s) outside [0, 1]: [{shown}{more}]. "
+        "Recode it to 0/1 before fitting."
+    )
+
+
 def empty_data_error(original_n: int, dropped: int = 0, cols: list[str] | None = None) -> ValueError:
     msg = f"DataFrame has 0 rows after dropping missing values. Started with {original_n} rows"
     if dropped:
