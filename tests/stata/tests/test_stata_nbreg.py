@@ -21,6 +21,7 @@ All asserted numbers at ``atol=1e-6``.
 
 from __future__ import annotations
 
+import numpy as np
 import numpy.testing as npt
 import pandas as pd
 import pytest
@@ -35,36 +36,19 @@ STATA = read_stata("nbreg")
 DF = pd.read_csv("tests/r/fixtures/inputs/nbreg_input.csv")
 
 
-class TestStataNBRegCoefficients:
-    """oe nbreg(dispersion='const') == Stata nbreg, dispersion(mean) (NB2)."""
-
-    def test_b_x1(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const")
-        npt.assert_allclose(r.coefficients["x1"], STATA["b_x1"], rtol=0, atol=1e-6)
-
-    def test_b_x2(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const")
-        npt.assert_allclose(r.coefficients["x2"], STATA["b_x2"], rtol=0, atol=1e-6)
-
-
-class TestStataNBRegOverdispersion:
-    """alpha matches Stata e(alpha) for dispersion(mean) to 1e-6."""
-
-    def test_alpha(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const")
-        npt.assert_allclose(r.alpha(), STATA["alpha"], rtol=0, atol=1e-6)
-
-    def test_lnalpha(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const")
-        npt.assert_allclose(r.lnalpha(), float(__import__("numpy").log(STATA["alpha"])),
-                            rtol=0, atol=1e-6)
-
-    def test_loglik(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const")
-        npt.assert_allclose(r.llf, STATA["ll"], rtol=0, atol=1e-6)
+def test_nbreg_const_matches_dispersion_mean():
+    """oe nbreg(dispersion='const') == Stata nbreg, dispersion(mean) (NB2):
+    coefficients, alpha / ln(alpha) and log-likelihood to 1e-6."""
+    r = nbreg("y ~ x1 + x2", data=DF, dispersion="const")
+    npt.assert_allclose(
+        [r.coefficients["x1"], r.coefficients["x2"], r.alpha(), r.lnalpha(), r.llf],
+        [STATA["b_x1"], STATA["b_x2"], STATA["alpha"], float(np.log(STATA["alpha"])),
+         STATA["ll"]],
+        rtol=0, atol=1e-6,
+    )
 
 
-class TestStataNBRegStdErrors:
+def test_nbreg_stata_vcov_backend_se():
     """Pooled NB2 non-clustered SEs: Stata ``nbreg`` uses a robustified OIM
     information matrix (inverse of the full observed-information Hessian,
     beta + overdispersion jointly) that diverges from R glm.nb / oe OIM by up to
@@ -72,26 +56,18 @@ class TestStataNBRegStdErrors:
     bread so oe matches Stata ``nbreg, dispersion(mean)`` SEs to 1e-6 (rule 15
     toggle).  The default ``vcov_backend="fixest"`` keeps R glm.nb OIM parity
     (see the R parity suite)."""
-
-    def test_se_x1(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const", cov_type="nonrobust",
-                  vcov_backend="stata")
-        npt.assert_allclose(r.std_errors["x1"], STATA["se_x1"], rtol=0, atol=1e-6)
-
-    def test_se_x2(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const", cov_type="nonrobust",
-                  vcov_backend="stata")
-        npt.assert_allclose(r.std_errors["x2"], STATA["se_x2"], rtol=0, atol=1e-6)
+    r = nbreg("y ~ x1 + x2", data=DF, dispersion="const", cov_type="nonrobust",
+              vcov_backend="stata")
+    npt.assert_allclose([r.std_errors["x1"], r.std_errors["x2"]],
+                        [STATA["se_x1"], STATA["se_x2"]], rtol=0, atol=1e-6)
 
 
-class TestStataNBRegConstantDispersionGap:
+def test_nbreg_const_stata_matches_dispersion_constant():
     """Stata ``nbreg, dispersion(constant)`` is a Stata-specific NB2 MLE
     (Var = mu*(1+delta), source: Stata ``nbreg_al.ado``).  ``oe.nbreg`` reproduces
     it via ``dispersion="const_stata"`` to 1e-6: Stata gives x1 = 0.414535,
     delta = 1.263565, ll = -842.203.  The textbook NB2 (``dispersion="const"``)
     remains the default and matches R glm.nb / Stata dispersion(mean).  See
     methodology/limited/nbreg.md."""
-
-    def test_b_x1(self):
-        r = nbreg("y ~ x1 + x2", data=DF, dispersion="const_stata")
-        npt.assert_allclose(r.coefficients["x1"], STATA["bc_x1"], rtol=0, atol=1e-6)
+    r = nbreg("y ~ x1 + x2", data=DF, dispersion="const_stata")
+    npt.assert_allclose(r.coefficients["x1"], STATA["bc_x1"], rtol=0, atol=1e-6)

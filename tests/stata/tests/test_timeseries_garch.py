@@ -44,40 +44,12 @@ GARCH_INPUT = REPO_ROOT / "tests" / "r" / "fixtures" / "inputs" / "garch_input.c
 S_GARCH = read_stata("garch_basic")
 
 
-def _y() -> pd.Series:
-    return pd.read_csv(GARCH_INPUT)["y"].astype(float).reset_index(drop=True)
-
-
-def _params(y: pd.Series) -> dict[str, float]:
-    r = oe.garch(y, p=1, q=1)
-    return {
-        "mu": float(r.params["mu"]),
-        "omega": float(r.params["omega"]),
-        "alpha": float(r.params["alpha[1]"]),
-        "beta": float(r.params["beta[1]"]),
-        "ll": float(r.llf),
-    }
-
-
-class TestGARCHStata:
+def test_garch11_parity():
     """GARCH(1,1) parameters + log-likelihood vs Stata ``arch garch(1)``."""
-
-    def test_mu(self):
-        p = _params(_y())
-        npt.assert_allclose(p["mu"], S_GARCH["mu"], rtol=RTOL)
-
-    def test_omega(self):
-        p = _params(_y())
-        npt.assert_allclose(p["omega"], S_GARCH["omega"], rtol=RTOL)
-
-    def test_alpha(self):
-        p = _params(_y())
-        npt.assert_allclose(p["alpha"], S_GARCH["alpha"], rtol=RTOL)
-
-    def test_beta(self):
-        p = _params(_y())
-        npt.assert_allclose(p["beta"], S_GARCH["beta"], rtol=RTOL)
-
-    def test_loglik(self):
-        p = _params(_y())
-        npt.assert_allclose(p["ll"], S_GARCH["ll"], rtol=RTOL)
+    y = pd.read_csv(GARCH_INPUT)["y"].astype(float).reset_index(drop=True)
+    r = oe.garch(y, p=1, q=1)
+    npt.assert_allclose(
+        [r.params["mu"], r.params["omega"], r.params["alpha[1]"], r.params["beta[1]"], r.llf],
+        [S_GARCH["mu"], S_GARCH["omega"], S_GARCH["alpha"], S_GARCH["beta"], S_GARCH["ll"]],
+        rtol=RTOL,
+    )

@@ -25,14 +25,11 @@ pytestmark = pytest.mark.stata
 S_TWO_FOLD = read_stata("oaxaca_two_fold")
 S_THREE_FOLD = read_stata("oaxaca_three_fold")
 
-# Relative tolerances per component type.
-# Gap and explained/endowment are large (~10, ~2); 1e-6 rtol is feasible.
-# Unexplained/coefficients are larger (~8); 1e-6 rtol also feasible.
-# Interaction can be near-zero (<<1 in typical data); use an absolute floor.
-_RTOL_GAP = 1e-6
-_RTOL_EXPLAINED = 1e-6
-_RTOL_UNEXPLAINED = 1e-6
-_ATOL_INTERACTION = 1e-6  # interaction can be small → absolute tolerance
+# Gap, explained/endowment and unexplained/coefficients are large (~2-10), so
+# 1e-6 rtol is feasible. Interaction can be near-zero (<<1 in typical data), so
+# it additionally gets an absolute 1e-6 floor.
+_RTOL = 1e-6
+_ATOL_INTERACTION = 1e-6
 
 
 def _check_component(oe_val: float, stata_name: str, stata: dict,
@@ -49,142 +46,38 @@ def _check_component(oe_val: float, stata_name: str, stata: dict,
         )
 
 
-# ── Two-fold variants ──────────────────────────────────────────────────
-
-class TestOaxacaTwoFoldPooled:
-    """Two-fold decomposition with pooled reference (including group dummy)."""
-    @pytest.fixture(autouse=True)
-    def _run(self, df_oaxaca):
-        self.s = S_TWO_FOLD
-        self.oe_r = oe.oaxaca("y ~ edu + age + female", data=df_oaxaca,
-                               by="female", decomposition_type="two-fold",
-                               reference="pooled")
-
-    def test_gap(self):
-        _check_component(self.oe_r.total_gap, "pooled_gap", self.s, rtol=_RTOL_GAP)
-
-    def test_explained(self):
-        _check_component(self.oe_r.explained, "pooled_explained", self.s,
-                         rtol=_RTOL_EXPLAINED)
-
-    def test_unexplained(self):
-        _check_component(self.oe_r.unexplained, "pooled_unexplained", self.s,
-                         rtol=_RTOL_UNEXPLAINED)
+@pytest.mark.parametrize(
+    ("reference", "prefix"),
+    [
+        ("pooled", "pooled"),   # pooled reference (including group dummy)
+        ("omega", "omega"),     # Neumark omega, no group dummy
+        ("group1", "weight1"),  # group 1 coefficients (Stata ``weight(1)``)
+        ("group2", "weight0"),  # group 2 coefficients (Stata ``weight(0)``)
+    ],
+)
+def test_two_fold(df_oaxaca, reference, prefix):
+    r = oe.oaxaca("y ~ edu + age + female", data=df_oaxaca, by="female",
+                  decomposition_type="two-fold", reference=reference)
+    _check_component(r.total_gap, f"{prefix}_gap", S_TWO_FOLD, rtol=_RTOL)
+    _check_component(r.explained, f"{prefix}_explained", S_TWO_FOLD, rtol=_RTOL)
+    _check_component(r.unexplained, f"{prefix}_unexplained", S_TWO_FOLD, rtol=_RTOL)
 
 
-class TestOaxacaTwoFoldOmega:
-    """Two-fold decomposition with omega reference (Neumark, no group dummy)."""
-    @pytest.fixture(autouse=True)
-    def _run(self, df_oaxaca):
-        self.s = S_TWO_FOLD
-        self.oe_r = oe.oaxaca("y ~ edu + age + female", data=df_oaxaca,
-                               by="female", decomposition_type="two-fold",
-                               reference="omega")
-
-    def test_gap(self):
-        _check_component(self.oe_r.total_gap, "omega_gap", self.s, rtol=_RTOL_GAP)
-
-    def test_explained(self):
-        _check_component(self.oe_r.explained, "omega_explained", self.s,
-                         rtol=_RTOL_EXPLAINED)
-
-    def test_unexplained(self):
-        _check_component(self.oe_r.unexplained, "omega_unexplained", self.s,
-                         rtol=_RTOL_UNEXPLAINED)
-
-
-class TestOaxacaTwoFoldRefGroup1:
-    """Two-fold decomposition using group 1 coefficients as the non‑discriminatory reference (Stata ``weight(1)``)."""
-    @pytest.fixture(autouse=True)
-    def _run(self, df_oaxaca):
-        self.s = S_TWO_FOLD
-        self.oe_r = oe.oaxaca("y ~ edu + age + female", data=df_oaxaca,
-                               by="female", decomposition_type="two-fold",
-                               reference="group1")
-
-    def test_gap(self):
-        _check_component(self.oe_r.total_gap, "weight1_gap", self.s, rtol=_RTOL_GAP)
-
-    def test_explained(self):
-        _check_component(self.oe_r.explained, "weight1_explained", self.s,
-                         rtol=_RTOL_EXPLAINED)
-
-    def test_unexplained(self):
-        _check_component(self.oe_r.unexplained, "weight1_unexplained", self.s,
-                         rtol=_RTOL_UNEXPLAINED)
-
-
-class TestOaxacaTwoFoldRefGroup2:
-    """Two-fold decomposition using group 2 coefficients as the non‑discriminatory reference (Stata ``weight(0)``)."""
-    @pytest.fixture(autouse=True)
-    def _run(self, df_oaxaca):
-        self.s = S_TWO_FOLD
-        self.oe_r = oe.oaxaca("y ~ edu + age + female", data=df_oaxaca,
-                               by="female", decomposition_type="two-fold",
-                               reference="group2")
-
-    def test_gap(self):
-        _check_component(self.oe_r.total_gap, "weight0_gap", self.s, rtol=_RTOL_GAP)
-
-    def test_explained(self):
-        _check_component(self.oe_r.explained, "weight0_explained", self.s,
-                         rtol=_RTOL_EXPLAINED)
-
-    def test_unexplained(self):
-        _check_component(self.oe_r.unexplained, "weight0_unexplained", self.s,
-                         rtol=_RTOL_UNEXPLAINED)
-
-
-# ── Three-fold variants ────────────────────────────────────────────────
-
-class TestOaxacaThreeFoldDefault:
-    """Three-fold decomposition (default; group 2 coefficients as reference)."""
-    @pytest.fixture(autouse=True)
-    def _run(self, df_oaxaca):
-        self.s = S_THREE_FOLD
-        self.oe_r = oe.oaxaca("y ~ edu + age + female", data=df_oaxaca,
-                               by="female", decomposition_type="three-fold")
-
-    def test_gap(self):
-        _check_component(self.oe_r.total_gap, "threefold_gap", self.s,
-                         rtol=_RTOL_GAP)
-
-    def test_endowment(self):
-        """Three-fold 'endowment' ↔ OE's ``.explained``."""
-        _check_component(self.oe_r.explained, "threefold_endowment", self.s,
-                         rtol=_RTOL_EXPLAINED)
-
-    def test_coefficients(self):
-        """Three-fold 'coefficients' ↔ OE's ``.unexplained``."""
-        _check_component(self.oe_r.unexplained, "threefold_coefficients", self.s,
-                         rtol=_RTOL_UNEXPLAINED)
-
-    def test_interaction(self):
-        _check_component(self.oe_r.interaction, "threefold_interaction", self.s,
-                         rtol=_RTOL_EXPLAINED, atol=_ATOL_INTERACTION)
-
-
-class TestOaxacaThreeFoldReverse:
-    """Three-fold decomposition with group 1 coefficients as reference (Stata ``threefold(reverse)``)."""
-    @pytest.fixture(autouse=True)
-    def _run(self, df_oaxaca):
-        self.s = S_THREE_FOLD
-        self.oe_r = oe.oaxaca("y ~ edu + age + female", data=df_oaxaca,
-                               by="female", decomposition_type="three-fold",
-                               reverse=True)
-
-    def test_gap(self):
-        _check_component(self.oe_r.total_gap, "threefold_rev_gap", self.s,
-                         rtol=_RTOL_GAP)
-
-    def test_endowment(self):
-        _check_component(self.oe_r.explained, "threefold_rev_endowment", self.s,
-                         rtol=_RTOL_EXPLAINED)
-
-    def test_coefficients(self):
-        _check_component(self.oe_r.unexplained, "threefold_rev_coefficients", self.s,
-                         rtol=_RTOL_UNEXPLAINED)
-
-    def test_interaction(self):
-        _check_component(self.oe_r.interaction, "threefold_rev_interaction", self.s,
-                         rtol=_RTOL_EXPLAINED, atol=_ATOL_INTERACTION)
+@pytest.mark.parametrize(
+    ("reverse", "prefix"),
+    [
+        (False, "threefold"),      # default: group 2 coefficients as reference
+        (True, "threefold_rev"),   # Stata ``threefold(reverse)``: group 1 reference
+    ],
+    ids=["default", "reverse"],
+)
+def test_three_fold(df_oaxaca, reverse, prefix):
+    """Three-fold 'endowment' ↔ ``.explained``, 'coefficients' ↔ ``.unexplained``."""
+    kwargs = {"reverse": True} if reverse else {}
+    r = oe.oaxaca("y ~ edu + age + female", data=df_oaxaca, by="female",
+                  decomposition_type="three-fold", **kwargs)
+    _check_component(r.total_gap, f"{prefix}_gap", S_THREE_FOLD, rtol=_RTOL)
+    _check_component(r.explained, f"{prefix}_endowment", S_THREE_FOLD, rtol=_RTOL)
+    _check_component(r.unexplained, f"{prefix}_coefficients", S_THREE_FOLD, rtol=_RTOL)
+    _check_component(r.interaction, f"{prefix}_interaction", S_THREE_FOLD,
+                     rtol=_RTOL, atol=_ATOL_INTERACTION)

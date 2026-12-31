@@ -21,33 +21,17 @@ S_RDD_SHARP = read_stata("rdd_sharp")
 S_RDD_FUZZY = read_stata("rdd_fuzzy")
 
 
-class TestRDDSharp:
-    @pytest.fixture(autouse=True)
-    def _run(self, df_rdd):
-        self.s = S_RDD_SHARP
-        self.oe_r = oe.rdd(df_rdd, y="y_sharp", running="x", cutoff=0.0,
-                           bandwidth=self.s["bw"])
-
-    def test_coef(self):
-        assert abs(self.oe_r.effect - self.s["coef"]) < 5e-8
-
-    def test_se(self):
-        assert abs(self.oe_r.se - self.s["se"]) < 1e-7
-
-    def test_bandwidth(self):
-        assert abs(self.oe_r.bandwidth - self.s["bw"]) < 5e-8
+def test_rdd_sharp(df_rdd):
+    s = S_RDD_SHARP
+    r = oe.rdd(df_rdd, y="y_sharp", running="x", cutoff=0.0, bandwidth=s["bw"])
+    assert abs(r.effect - s["coef"]) < 5e-8
+    assert abs(r.se - s["se"]) < 1e-7
+    assert abs(r.bandwidth - s["bw"]) < 5e-8
 
 
-class TestRDDFuzzy:
-    @pytest.fixture(autouse=True)
-    def _run(self, df_rdd):
-        self.s = S_RDD_FUZZY
-        self.oe_r = oe.rdd(df_rdd, y="y_fuzzy", running="x", cutoff=0.0,
-                           treatment="treat", fuzzy=True,
-                           bandwidth=self.s["bw"])
-
-    def test_coef(self):
-        assert abs(self.oe_r.effect - self.s["coef"]) < 5e-8
-
-    def test_se(self):
-        assert abs(self.oe_r.se - self.s["se"]) < 1e-7
+def test_rdd_fuzzy(df_rdd):
+    s = S_RDD_FUZZY
+    r = oe.rdd(df_rdd, y="y_fuzzy", running="x", cutoff=0.0,
+               treatment="treat", fuzzy=True, bandwidth=s["bw"])
+    assert abs(r.effect - s["coef"]) < 5e-8
+    assert abs(r.se - s["se"]) < 1e-7

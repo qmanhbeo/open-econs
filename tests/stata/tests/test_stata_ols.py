@@ -20,54 +20,53 @@ S_CLUSTER = read_stata("ols_cluster")
 S_HAC = read_stata("ols_hac")
 S_CONFINT = read_stata("ols_confint")
 
-
-class TestOLSBasic:
-    def test_coefficients(self, df_ols):
-        oe_r = oe.ols("y ~ x1 + x2", data=df_ols, cov_type="nonrobust")
-        npt.assert_allclose(oe_r.coefficients.values,
-                            [S_BASIC["b_int"], S_BASIC["b_x1"], S_BASIC["b_x2"]], rtol=1e-6)
-
-    def test_standard_errors(self, df_ols):
-        oe_r = oe.ols("y ~ x1 + x2", data=df_ols, cov_type="nonrobust")
-        npt.assert_allclose(oe_r.std_errors.values,
-                            [S_BASIC["se_int"], S_BASIC["se_x1"], S_BASIC["se_x2"]], rtol=1e-6)
-
-    def test_nobs(self, df_ols):
-        oe_r = oe.ols("y ~ x1 + x2", data=df_ols, cov_type="nonrobust")
-        assert oe_r.nobs == int(S_BASIC["N"])
-
-    def test_df_resid(self, df_ols):
-        oe_r = oe.ols("y ~ x1 + x2", data=df_ols, cov_type="nonrobust")
-        assert oe_r.df_resid == int(S_BASIC["df_r"])
-
-    def test_r_squared(self, df_ols):
-        oe_r = oe.ols("y ~ x1 + x2", data=df_ols, cov_type="nonrobust")
-        npt.assert_allclose(oe_r.r_squared, S_BASIC["r2"], rtol=1e-6)
-
-    def test_adj_r_squared(self, df_ols):
-        oe_r = oe.ols("y ~ x1 + x2", data=df_ols, cov_type="nonrobust")
-        npt.assert_allclose(oe_r.adj_r_squared, S_BASIC["r2_a"], rtol=1e-6)
-
-    def test_f_statistic(self, df_ols):
-        oe_r = oe.ols("y ~ x1 + x2", data=df_ols, cov_type="nonrobust")
-        npt.assert_allclose(oe_r.f_statistic, S_BASIC["F"], rtol=1e-4)
+KEYS = ["int", "x1", "x2"]
 
 
-class TestOLSRobust:
-    def test_se(self, df_ols):
-        oe_r = oe.ols("y ~ x1 + x2", data=df_ols, cov_type="HC1")
-        npt.assert_allclose(oe_r.std_errors.values,
-                            [S_ROBUST["se_int"], S_ROBUST["se_x1"], S_ROBUST["se_x2"]], rtol=1e-6)
+def _vec(s: dict, fmt: str) -> list[float]:
+    return [s[fmt.format(k)] for k in KEYS]
 
 
-class TestOLSCluster:
-    def test_se(self, df_ols):
-        oe_r = oe.ols("y ~ x1 + x2", data=df_ols, cluster="province")
-        npt.assert_allclose(oe_r.std_errors.values,
-                            [S_CLUSTER["se_int"], S_CLUSTER["se_x1"], S_CLUSTER["se_x2"]], rtol=5e-7)
+def test_ols_nonrobust(df_ols):
+    """Coefficients, SEs, N, df_r, R2, adj-R2, F, 95% CI and fitted values (one fit)."""
+    r = oe.ols("y ~ x1 + x2", data=df_ols, cov_type="nonrobust")
+    npt.assert_allclose(r.coefficients.values, _vec(S_BASIC, "b_{}"), rtol=1e-6)
+    npt.assert_allclose(r.std_errors.values, _vec(S_BASIC, "se_{}"), rtol=1e-6)
+    assert r.nobs == int(S_BASIC["N"])
+    assert r.df_resid == int(S_BASIC["df_r"])
+    npt.assert_allclose([r.r_squared, r.adj_r_squared], [S_BASIC["r2"], S_BASIC["r2_a"]],
+                        rtol=1e-6)
+    npt.assert_allclose(r.f_statistic, S_BASIC["F"], rtol=1e-4)
+
+    npt.assert_allclose(r.conf_int["lower"].values, _vec(S_CONFINT, "b_{}_ll"), rtol=1e-6)
+    npt.assert_allclose(r.conf_int["upper"].values, _vec(S_CONFINT, "b_{}_ul"), rtol=1e-6)
+
+    run_do("ols_predict")
+    _check_drift("ols_predict")
+    stata_pred = pd.read_stata(EXPECTED_DIR / "ols_predict.dta")
+    npt.assert_allclose(r.predict().values[:10], stata_pred["yhat"].values, rtol=1e-6)
 
 
-class TestOLSHAC:
+@pytest.mark.parametrize(
+    ("kwargs", "stata", "rtol"),
+    [
+        ({"cov_type": "HC1"}, S_ROBUST, 1e-6),
+        ({"cluster": "province"}, S_CLUSTER, 5e-7),
+    ],
+    ids=["HC1", "cluster"],
+)
+def test_ols_robust_and_cluster_se(df_ols, kwargs, stata, rtol):
+    r = oe.ols("y ~ x1 + x2", data=df_ols, **kwargs)
+    npt.assert_allclose(r.std_errors.values, _vec(stata, "se_{}"), rtol=rtol)
+
+
+def _fit_hac(df_ols, **kwargs):
+    df = df_ols.copy()
+    df["time"] = range(len(df))
+    return oe.ols("y ~ x1 + x2", data=df, cov_type="HAC", lags=2, time="time", **kwargs)
+
+
+def test_ols_hac_default_no_df_correction(df_ols):
     """Default HAC (``hac_adjust=False``) implements the original Newey-West
     (1987) long-run variance WITHOUT Stata's small-sample ``N/(N-K)`` df
     correction.
@@ -79,55 +78,24 @@ class TestOLSHAC:
     fixture), identical to what Stata uses, so the scaled comparison is an exact
     identity up to floating-point noise.
     """
+    r = _fit_hac(df_ols)
+    se = r.std_errors.values
+    stata_se = _vec(S_HAC, "se_{}")
 
-    def test_se(self, df_ols):
-        df = df_ols.copy()
-        df["time"] = range(len(df))
-        oe_r = oe.ols("y ~ x1 + x2", data=df, cov_type="HAC", lags=2, time="time")
-        se = oe_r.std_errors.values
-        stata_se = [S_HAC["se_int"], S_HAC["se_x1"], S_HAC["se_x2"]]
+    # Stata's df correction on the SE scale is exactly sqrt(N/(N-K)).
+    n_k = np.sqrt(r.nobs / (r.nobs - len(r.coefficients)))
+    npt.assert_allclose(se * n_k, stata_se, rtol=1e-6)
 
-        # Stata's df correction on the SE scale is exactly sqrt(N/(N-K)).
-        # Multiplying the uncorrected SE by it must reproduce Stata's SE to
-        # float precision (this is the principled replacement for rtol=1e-2).
-        n_k = np.sqrt(oe_r.nobs / (oe_r.nobs - len(oe_r.coefficients)))
-        npt.assert_allclose(se * n_k, stata_se, rtol=1e-6)
-
-        # Direct uncorrected-vs-Stata comparison. By construction
-        # stata_se = uncorrected_se * n_k, so the relative discrepancy is exactly
-        # `1 - 1/n_k`. A tolerance of that value plus the empirically measured
-        # float-noise floor of the identity above (~2e-8) is fully justified: it
-        # guards against accidentally dropping or over-applying the correction.
-        rel_gap = 1.0 - 1.0 / n_k
-        npt.assert_allclose(se, stata_se, rtol=rel_gap + 1e-7)
+    # Direct uncorrected-vs-Stata comparison. By construction
+    # stata_se = uncorrected_se * n_k, so the relative discrepancy is exactly
+    # `1 - 1/n_k`. A tolerance of that value plus the empirically measured
+    # float-noise floor of the identity above (~2e-8) is fully justified: it
+    # guards against accidentally dropping or over-applying the correction.
+    rel_gap = 1.0 - 1.0 / n_k
+    npt.assert_allclose(se, stata_se, rtol=rel_gap + 1e-7)
 
 
-class TestOLSHACAdjust:
-    """hac_adjust=True should match Stata's N/(N-K)-corrected SEs at machine precision."""
-
-    def test_se(self, df_ols):
-        df = df_ols.copy()
-        df["time"] = range(len(df))
-        oe_r = oe.ols("y ~ x1 + x2", data=df, cov_type="HAC", lags=2, time="time",
-                       hac_adjust=True)
-        npt.assert_allclose(oe_r.std_errors.values,
-                            [S_HAC["se_int"], S_HAC["se_x1"], S_HAC["se_x2"]], rtol=1e-7)
-
-
-class TestOLSPredict:
-    def test_predict_first_10(self, df_ols):
-        oe_r = oe.ols("y ~ x1 + x2", data=df_ols, cov_type="nonrobust")
-        oe_pred = oe_r.predict().values[:10]
-        run_do("ols_predict")
-        _check_drift("ols_predict")
-        stata_pred = pd.read_stata(EXPECTED_DIR / "ols_predict.dta")
-        npt.assert_allclose(oe_pred, stata_pred["yhat"].values, rtol=1e-6)
-
-
-class TestOLSConfInt:
-    def test_conf_int(self, df_ols):
-        oe_r = oe.ols("y ~ x1 + x2", data=df_ols, cov_type="nonrobust")
-        npt.assert_allclose(oe_r.conf_int["lower"].values,
-                            [S_CONFINT["b_int_ll"], S_CONFINT["b_x1_ll"], S_CONFINT["b_x2_ll"]], rtol=1e-6)
-        npt.assert_allclose(oe_r.conf_int["upper"].values,
-                            [S_CONFINT["b_int_ul"], S_CONFINT["b_x1_ul"], S_CONFINT["b_x2_ul"]], rtol=1e-6)
+def test_ols_hac_adjust_matches_stata(df_ols):
+    """hac_adjust=True matches Stata's N/(N-K)-corrected SEs at machine precision."""
+    r = _fit_hac(df_ols, hac_adjust=True)
+    npt.assert_allclose(r.std_errors.values, _vec(S_HAC, "se_{}"), rtol=1e-7)

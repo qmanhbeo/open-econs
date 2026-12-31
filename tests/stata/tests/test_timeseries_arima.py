@@ -57,35 +57,14 @@ ARMA_INPUT = REPO_ROOT / "tests" / "r" / "fixtures" / "inputs" / "arma_input.csv
 S_ARIMA = read_stata("arima_arma11")
 
 
-def _y() -> pd.Series:
-    return pd.read_csv(ARMA_INPUT)["y"].astype(float).reset_index(drop=True)
-
-
-def _fit() -> dict[str, float]:
-    r = oe.arima(_y(), order=(1, 0, 1), trend="c")
-    return {
-        "cons": float(r.params["const"]),
-        "ar1": float(r.params["ar.L1"]),
-        "ma1": float(r.params["ma.L1"]),
-        "ll": float(r.llf),
-    }
-
-
-class TestARIMAStata:
-    """ARMA(1,1) coefficients + log-likelihood vs Stata ``arima``."""
-
-    def test_const(self):
-        f = _fit()
-        npt.assert_allclose(f["cons"], S_ARIMA["cons"], rtol=0, atol=ATOL_CONST)
-
-    def test_ar1(self):
-        f = _fit()
-        npt.assert_allclose(f["ar1"], S_ARIMA["ar1"], rtol=RTOL_COEF)
-
-    def test_ma1(self):
-        f = _fit()
-        npt.assert_allclose(f["ma1"], S_ARIMA["ma1"], rtol=RTOL_COEF)
-
-    def test_loglik(self):
-        f = _fit()
-        npt.assert_allclose(f["ll"], S_ARIMA["ll"], rtol=RTOL_LL)
+def test_arima_arma11_parity():
+    """ARMA(1,1) coefficients + log-likelihood vs Stata ``arima`` (one fit)."""
+    y = pd.read_csv(ARMA_INPUT)["y"].astype(float).reset_index(drop=True)
+    r = oe.arima(y, order=(1, 0, 1), trend="c")
+    npt.assert_allclose(float(r.params["const"]), S_ARIMA["cons"], rtol=0, atol=ATOL_CONST)
+    npt.assert_allclose(
+        [r.params["ar.L1"], r.params["ma.L1"]],
+        [S_ARIMA["ar1"], S_ARIMA["ma1"]],
+        rtol=RTOL_COEF,
+    )
+    npt.assert_allclose(float(r.llf), S_ARIMA["ll"], rtol=RTOL_LL)

@@ -27,53 +27,17 @@ def _welch_df(a: np.ndarray, b: np.ndarray) -> float:
     return num / denom
 
 
-class TestBalanceBasic:
-    """Signed comparisons vs Stata Welch t-test fixture — no abs() masking."""
+def test_welch_balance_convention(df_ols):
+    """Signed (treated − control) diff, Welch t, Satterthwaite df and p vs the
+    Stata Welch t-test fixture — no abs() masking."""
+    df = df_ols.copy()
+    df["treat"] = (df["province"] == "north").astype(float)
 
-    @pytest.fixture(autouse=True)
-    def _run(self, df_ols):
-        self.s = S_BALANCE
-        df = df_ols.copy()
-        df["treat"] = (df["province"] == "north").astype(float)
-
-        self.ref = {}
-        for var in ["x1", "x2"]:
-            treated = df.loc[df["treat"] == 1, var].values
-            control = df.loc[df["treat"] == 0, var].values
-
-            diff = treated.mean() - control.mean()
-            t_stat, p_val = _stats.ttest_ind(treated, control, equal_var=False)
-            self.ref[var] = {
-                "diff": diff,
-                "t": t_stat,
-                "p": p_val,
-                "df": _welch_df(treated, control),
-            }
-
-    # --- x1 ---
-
-    def test_diff_x1(self):
-        npt.assert_allclose(self.ref["x1"]["diff"], self.s["diff_x1"], rtol=1e-6)
-
-    def test_t_x1(self):
-        npt.assert_allclose(self.ref["x1"]["t"], self.s["t_x1"], rtol=1e-6)
-
-    def test_df_x1(self):
-        npt.assert_allclose(self.ref["x1"]["df"], self.s["df_x1"], rtol=1e-6)
-
-    def test_p_x1(self):
-        npt.assert_allclose(self.ref["x1"]["p"], self.s["p_x1"], rtol=1e-6)
-
-    # --- x2 ---
-
-    def test_diff_x2(self):
-        npt.assert_allclose(self.ref["x2"]["diff"], self.s["diff_x2"], rtol=1e-6)
-
-    def test_t_x2(self):
-        npt.assert_allclose(self.ref["x2"]["t"], self.s["t_x2"], rtol=1e-6)
-
-    def test_df_x2(self):
-        npt.assert_allclose(self.ref["x2"]["df"], self.s["df_x2"], rtol=1e-6)
-
-    def test_p_x2(self):
-        npt.assert_allclose(self.ref["x2"]["p"], self.s["p_x2"], rtol=1e-6)
+    actual, expected = [], []
+    for var in ["x1", "x2"]:
+        treated = df.loc[df["treat"] == 1, var].values
+        control = df.loc[df["treat"] == 0, var].values
+        t_stat, p_val = _stats.ttest_ind(treated, control, equal_var=False)
+        actual += [treated.mean() - control.mean(), t_stat, _welch_df(treated, control), p_val]
+        expected += [S_BALANCE[f"{k}_{var}"] for k in ("diff", "t", "df", "p")]
+    npt.assert_allclose(actual, expected, rtol=1e-6)

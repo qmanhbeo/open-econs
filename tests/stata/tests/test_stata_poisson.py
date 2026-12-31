@@ -37,35 +37,21 @@ STATA = read_stata("poisson")
 DF = pd.read_csv("tests/r/fixtures/inputs/poisson_input.csv")
 
 
-class TestStataPoissonCoefficients:
-    """Point estimates match ppmlhdfe (identical across tools)."""
-
-    def test_b_x1(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm",
-                    vcov_backend="stata")
-        npt.assert_allclose(r.coefficients["x1"], STATA["b_x1"], rtol=0, atol=1e-6)
-
-    def test_b_x2(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm",
-                    vcov_backend="stata")
-        npt.assert_allclose(r.coefficients["x2"], STATA["b_x2"], rtol=0, atol=1e-6)
-
-
-class TestStataPoissonClusterSE:
-    """oe vcov_backend='stata' cluster(firm) SEs match ppmlhdfe default."""
-
-    def test_se_x1(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm",
-                    vcov_backend="stata")
-        npt.assert_allclose(r.std_errors["x1"], STATA["se_x1_clu"], rtol=0, atol=1e-6)
-
-    def test_se_x2(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm",
-                    vcov_backend="stata")
-        npt.assert_allclose(r.std_errors["x2"], STATA["se_x2_clu"], rtol=0, atol=1e-6)
+def test_poisson_cluster_matches_ppmlhdfe():
+    """Point estimates, cluster(firm) SEs (ppmlhdfe default), deviance and log
+    pseudolikelihood with ``vcov_backend='stata'`` (one fit)."""
+    r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm",
+                vcov_backend="stata")
+    npt.assert_allclose(
+        [r.coefficients["x1"], r.coefficients["x2"],
+         r.std_errors["x1"], r.std_errors["x2"], r.deviance, r.llf],
+        [STATA["b_x1"], STATA["b_x2"], STATA["se_x1_clu"], STATA["se_x2_clu"],
+         STATA["dev_clu"], STATA["ll_clu"]],
+        rtol=0, atol=1e-6,
+    )
 
 
-class TestStataPoissonIidSE:
+def test_poisson_nonclustered_se_matches_ppmlhdfe():
     """oe vcov_backend='stata' non-clustered SEs vs ppmlhdfe *non-clustered* SEs.
 
     ppmlhdfe without ``cluster()`` reports a *robust (sandwich)* SE, not an OIM
@@ -73,31 +59,10 @@ class TestStataPoissonIidSE:
     ppmlhdfe's exact nonlinear-Poisson (Correia-Guimaraes-Zylkin 2019) robust
     meat — ``meat = Σ_i (y_i − μ_i)^2 / μ_i · x_i x_i'`` with the OIM bread and
     the ``k_adj = (N−1)/(N−K)`` small-sample factor — so it matches ppmlhdfe's
-    non-clustered SE to 1e-6 (rule 15 option a). The cluster-robust SE — the
-    headline PPML use case — is matched to 1e-6 in TestStataPoissonClusterSE.
-    See methodology/limited/poisson.md §2.4.
+    non-clustered SE to 1e-6 (rule 15 option a). See
+    methodology/limited/poisson.md §2.4.
     """
-
-    def test_se_x1(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"],
-                    cov_type="nonrobust", vcov_backend="stata")
-        npt.assert_allclose(r.std_errors["x1"], STATA["se_x1_iid"], rtol=0, atol=1e-6)
-
-    def test_se_x2(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"],
-                    cov_type="nonrobust", vcov_backend="stata")
-        npt.assert_allclose(r.std_errors["x2"], STATA["se_x2_iid"], rtol=0, atol=1e-6)
-
-
-class TestStataPoissonFitStats:
-    """Deviance / log pseudolikelihood identical to ppmlhdfe."""
-
-    def test_deviance(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm",
-                    vcov_backend="stata")
-        npt.assert_allclose(r.deviance, STATA["dev_clu"], rtol=0, atol=1e-6)
-
-    def test_loglik(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm",
-                    vcov_backend="stata")
-        npt.assert_allclose(r.llf, STATA["ll_clu"], rtol=0, atol=1e-6)
+    r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"],
+                cov_type="nonrobust", vcov_backend="stata")
+    npt.assert_allclose([r.std_errors["x1"], r.std_errors["x2"]],
+                        [STATA["se_x1_iid"], STATA["se_x2_iid"]], rtol=0, atol=1e-6)

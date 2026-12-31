@@ -41,70 +41,26 @@ def _load_stata_density_fixture() -> None:
     yield
 
 
-def _load() -> pd.DataFrame:
-    return pd.read_csv(INPUTS_DIR / "df_rdd_density.csv")
-
-
-@pytest.mark.skipif(not _RDENSITY, reason="rddensity package not installed")
-class TestDensityStataBackend:
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.df = _load()
-        self.oe = oe.density_test(self.df, "x", 0.0, backend="rddensity", h=H)
-
-    def test_theta(self):
-        assert abs(self.oe.theta - S["theta"]) < 1e-6
-
-    def test_se(self):
-        assert abs(self.oe.se - S["se"]) < 1e-6
-
-    def test_z(self):
-        assert abs(self.oe.z_stat - S["z"]) < 1e-6
-
-    def test_p(self):
-        assert abs(self.oe.p_value - S["p"]) < 1e-6
-
-    def test_bandwidth(self):
-        assert abs(self.oe.h_left - S["h_l"]) < 1e-8
-        assert abs(self.oe.h_right - S["h_r"]) < 1e-8
-
-    def test_one_sided_densities(self):
-        assert abs(self.oe.fhat_left - S["fhat_l"]) < 1e-6
-        assert abs(self.oe.fhat_right - S["fhat_r"]) < 1e-6
-
-    def test_n(self):
-        assert self.oe.n_left == int(S["n_l"])
-        assert self.oe.n_right == int(S["n_r"])
-
-
-class TestDensityStataBuiltin:
-    """From-source estimator, validated directly against Stata rddensity."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.df = _load()
-        self.oe = oe.density_test(self.df, "x", 0.0, backend="builtin", h=H)
-
-    def test_theta(self):
-        assert abs(self.oe.theta - S["theta"]) < 1e-6
-
-    def test_se(self):
-        assert abs(self.oe.se - S["se"]) < 1e-6
-
-    def test_z(self):
-        assert abs(self.oe.z_stat - S["z"]) < 1e-6
-
-    def test_p(self):
-        assert abs(self.oe.p_value - S["p"]) < 1e-6
-
-    def test_bandwidth(self):
-        assert abs(self.oe.h_left - S["h_l"]) < 1e-8
-        assert abs(self.oe.h_right - S["h_r"]) < 1e-8
-
-    def test_one_sided_densities(self):
-        assert abs(self.oe.fhat_left - S["fhat_l"]) < 1e-6
-        assert abs(self.oe.fhat_right - S["fhat_r"]) < 1e-6
-
-    def test_n(self):
-        assert self.oe.n_left == int(S["n_l"])
-        assert self.oe.n_right == int(S["n_r"])
+@pytest.mark.parametrize(
+    "backend",
+    [
+        pytest.param(
+            "rddensity",
+            marks=pytest.mark.skipif(not _RDENSITY, reason="rddensity package not installed"),
+        ),
+        # From-source estimator, validated directly against Stata rddensity.
+        "builtin",
+    ],
+)
+def test_density_test_matches_stata(backend):
+    df = pd.read_csv(INPUTS_DIR / "df_rdd_density.csv")
+    r = oe.density_test(df, "x", 0.0, backend=backend, h=H)
+    for name, key in [
+        ("theta", "theta"), ("se", "se"), ("z_stat", "z"), ("p_value", "p"),
+        ("fhat_left", "fhat_l"), ("fhat_right", "fhat_r"),
+    ]:
+        assert abs(getattr(r, name) - S[key]) < 1e-6, name
+    assert abs(r.h_left - S["h_l"]) < 1e-8
+    assert abs(r.h_right - S["h_r"]) < 1e-8
+    assert r.n_left == int(S["n_l"])
+    assert r.n_right == int(S["n_r"])
