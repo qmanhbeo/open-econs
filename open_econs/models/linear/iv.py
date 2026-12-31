@@ -1150,17 +1150,14 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
         matrices = None
 
     original_n = len(data)
-    dropped = original_n - len(yy)
-    if dropped > 0:
-        import warnings as _w
-        _w.warn(
-            errors.rows_dropped_warning(dropped, original_n, []),
-            RuntimeWarning,
-            stacklevel=3,
-        )
-
+    used_vars = [
+        *Formula(y_formula).required_variables,
+        *Formula(instr_expr).required_variables,
+    ]
     if len(yy) == 0:
-        raise errors.empty_data_error(original_n, dropped, [])
+        raise errors.empty_data_error(
+            original_n, original_n, errors.columns_with_missing(data, used_vars),
+        )
 
     x_index = XX.index
     instr_matrices = Formula(instr_expr).get_model_matrix(
@@ -1176,6 +1173,23 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
     yy = yy.loc[keep]
     XX = XX.loc[keep]
     Z_instr = Z_instr.loc[keep]
+
+    # Warn once, after the instrument alignment, so the count and the column
+    # list also cover rows dropped for missing instruments.
+    dropped = original_n - len(keep)
+    if dropped > 0:
+        import warnings as _w
+        _w.warn(
+            errors.rows_dropped_warning(
+                dropped, original_n, errors.columns_with_missing(data, used_vars),
+            ),
+            RuntimeWarning,
+            stacklevel=3,
+        )
+    if len(keep) == 0:
+        raise errors.empty_data_error(
+            original_n, dropped, errors.columns_with_missing(data, used_vars),
+        )
 
     y_arr = yy.values.ravel().astype(float)
     X_full = XX.values.astype(float)

@@ -1,4 +1,5 @@
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 
 def missing_column_error(name: str, available: Sequence[str]) -> ValueError:
@@ -38,6 +39,18 @@ def singular_matrix_error() -> RuntimeError:
     return RuntimeError(
         "Singular design matrix — check for collinear or duplicated variables in your formula."
     )
+
+
+def columns_with_missing(data: Any, columns: Iterable[Any]) -> list[str]:
+    """Return the sorted names in *columns* that hold missing values in *data*.
+
+    Feeds :func:`rows_dropped_warning` and :func:`empty_data_error` so the
+    message names the columns that caused rows to drop.  *columns* can be a
+    formulaic ``required_variables`` set or a plain list of column names;
+    names that are not columns of *data* (e.g. ``np``) are ignored.
+    """
+    names = {str(c) for c in columns}
+    return sorted(c for c in names if c in data.columns and bool(data[c].isna().any()))
 
 
 def rows_dropped_warning(dropped: int, total: int, cols: list[str]) -> str:

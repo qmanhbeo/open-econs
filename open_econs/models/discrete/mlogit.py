@@ -115,13 +115,19 @@ def mlogit(
     if dropped > 0:
         import warnings as _w
         _w.warn(
-            errors.rows_dropped_warning(dropped, original_n, []),
+            errors.rows_dropped_warning(
+                dropped, original_n,
+                errors.columns_with_missing(data, formula_obj.required_variables),
+            ),
             RuntimeWarning,
             stacklevel=3,
         )
 
     if len(y_series) == 0:
-        raise errors.empty_data_error(original_n, dropped, [])
+        raise errors.empty_data_error(
+            original_n, dropped,
+            errors.columns_with_missing(data, formula_obj.required_variables),
+        )
 
     cats = sorted(y_series.dropna().unique())
     if len(cats) < 2:

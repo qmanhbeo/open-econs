@@ -15,8 +15,46 @@ def test_nan_rows_dropped_with_warning():
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
         r = oe.ols("y ~ x", data=df)
-    assert any("Dropped" in str(m.message) for m in w)
+    assert any("Dropped 2 of 4 rows" in str(m.message) and "[x, y]" in str(m.message)
+               for m in w)
     assert r.nobs == 2
+
+
+@pytest.fixture
+def df_with_gaps() -> pd.DataFrame:
+    rng = np.random.default_rng(3)
+    n = 200
+    z = rng.normal(size=n)
+    x = z + rng.normal(size=n)
+    y = 1 + x + rng.normal(size=n)
+    df = pd.DataFrame({
+        "y": y, "x": x, "z": z, "g": np.arange(n) % 10,
+        "yb": (y > 1).astype(int), "yc": rng.poisson(2, size=n),
+    })
+    df.loc[:9, "x"] = np.nan  # regressor gaps
+    df.loc[10:14, "z"] = np.nan  # instrument gaps (IV only)
+    return df
+
+
+@pytest.mark.parametrize(
+    "call, expected",
+    [
+        (lambda d: oe.ols("y ~ x", data=d), "Dropped 10 of 200 rows due to missing values in: [x]"),
+        (lambda d: oe.iv("y ~ 1 | x ~ z", data=d), "Dropped 15 of 200 rows due to missing values in: [x, z]"),
+        (lambda d: oe.logit("yb ~ x", data=d), "missing values in: [x]"),
+        (lambda d: oe.tobit("y ~ x", data=d), "missing values in: [x]"),
+        (lambda d: oe.fe("y ~ x", data=d, entity="g"), "missing values in: [x]"),
+        (lambda d: oe.poisson("yc ~ x", data=d, entity="g"), "missing values in: [x]"),
+    ],
+    ids=["ols", "iv_counts_instruments", "logit", "tobit", "fe", "poisson"],
+)
+def test_dropped_rows_warning_names_columns(df_with_gaps, call, expected):
+    """The warning names the columns with gaps instead of printing [] (1.4.5)."""
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        call(df_with_gaps)
+    messages = [str(m.message) for m in w if "Dropped" in str(m.message)]
+    assert len(messages) == 1 and expected in messages[0]
 
 
 @pytest.mark.parametrize(

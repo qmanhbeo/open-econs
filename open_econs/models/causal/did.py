@@ -223,12 +223,18 @@ def did(
     if dropped > 0:
         import warnings as _w
         _w.warn(
-            errors.rows_dropped_warning(dropped, original_n, []),
+            errors.rows_dropped_warning(
+                dropped, original_n,
+                errors.columns_with_missing(data, formula_obj.required_variables),
+            ),
             RuntimeWarning, stacklevel=3,
         )
 
     if len(yy) == 0:
-        raise errors.empty_data_error(original_n, dropped, [])
+        raise errors.empty_data_error(
+            original_n, dropped,
+            errors.columns_with_missing(data, formula_obj.required_variables),
+        )
 
     y_arr = yy.values.ravel().astype(float)
     X_arr = XX.values.astype(float)
@@ -583,12 +589,18 @@ def event_study(
     if dropped > 0:
         import warnings as _w
         _w.warn(
-            errors.rows_dropped_warning(dropped, original_n, []),
+            errors.rows_dropped_warning(
+                dropped, original_n,
+                errors.columns_with_missing(data, formula_obj.required_variables),
+            ),
             RuntimeWarning, stacklevel=3,
         )
 
     if len(yy) == 0:
-        raise errors.empty_data_error(original_n, dropped, [])
+        raise errors.empty_data_error(
+            original_n, dropped,
+            errors.columns_with_missing(data, formula_obj.required_variables),
+        )
 
     y_arr = yy.values.ravel().astype(float)
     X_arr = XX.values.astype(float)

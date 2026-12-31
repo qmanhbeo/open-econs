@@ -171,12 +171,16 @@ def nbreg(
     if dropped > 0:
         import warnings as _w
         _w.warn(
-            errors.rows_dropped_warning(dropped, original_n, []),
+            errors.rows_dropped_warning(
+                dropped, original_n, errors.columns_with_missing(data, used_cols),
+            ),
             RuntimeWarning,
             stacklevel=3,
         )
     if len(work) == 0:
-        raise errors.empty_data_error(original_n, dropped, [])
+        raise errors.empty_data_error(
+            original_n, dropped, errors.columns_with_missing(data, used_cols),
+        )
 
     y = work[lhs].astype(float).values
     X = work[x_terms].astype(float).values
