@@ -43,14 +43,18 @@ commands above (scoped to `open_econs/`), then `pytest -m "not synth_placebo"`.
 
 Collected totals (verified with `pytest --collect-only`):
 
-- **Full suite:** 705 tests.
-- **Parity subset (`-m "stata or r"`):** 217 tests = **208 Stata** + **9 R**,
+- **Full suite:** 485 tests (trimmed from 1,436 in Dec 2026: per-coefficient
+  tests that refit the same model were merged into vectorised assertions or
+  parametrized cases, and non-parity tests that re-checked what a parity test
+  already pins were removed; every committed fixture quantity is still asserted
+  at its original tolerance).
+- **Parity subset (`-m "stata or r"`):** 206 tests = **121 Stata** + **85 R**,
   with **zero** tests marked for both engines (the `stata and r` intersection is
-  empty). The 208/9 split counts test *functions*, not methods.
+  empty). Counts are collected test items, including parametrized cases.
 
 The `stata` and `r` suites are **not** a clean partition of methods:
 
-- The 9 R tests mostly cover estimators that have **no** Stata fixture:
+- The R tests include estimators that have **no** Stata fixture:
   synthetic control (`test_synth.py`), NLS (`test_nls.py`), FE-HAC
   (`test_fe_hac.py`), and synthetic-control placebo (`test_synth_placebo.py`).
 - A few methods carry parity against **both** engines via separate tests — the
@@ -163,11 +167,11 @@ Key maintainer notes (full detail in `tests/r/README.md`):
 ## CI
 
 CI (`.github/workflows/ci.yml`) has no Stata/R binaries. The single
-`pytest tests/ ...` step runs the **full suite** (705 tests): because the
+`pytest tests/ ...` step runs the **full suite** (485 tests): because the
 default run includes the `stata`/`r` parity tests and they read committed
 fixtures only, no binary is launched. The separate `-m "stata or r"` parity
-step was removed as redundant — it only re-ran the 217-test parity subset
-(208 vs Stata, 9 vs R) already covered by the full default run. The drift check
+step was removed as redundant — it only re-ran the parity subset already
+covered by the full default run. The drift check
 in `stata_runner.py`
 still fails a parity test loudly if a `.do` file is newer than its committed
 `.dta`, catching stale fixtures.

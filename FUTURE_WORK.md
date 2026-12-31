@@ -667,3 +667,32 @@ Source-check the Stata target and measure the error before replacing this
 assertion with a rule-2-compliant guard. The tutorial uses the existing strict
 R `stats::dfbetas` comparison for standardized DFBETAS.
 
+
+## Test-suite trim findings (Dec 2026)
+
+Trimming the suite from 1,436 to 485 tests surfaced these open items. None was
+fixed as part of the trim; each needs its own change.
+
+- **Tobit sigma parity checks nothing.** `tests/r/fixtures/expected/tobit.json`
+  stores `sigma` and `sigma2` as empty lists, so the R tobit sigma comparison
+  is vacuous (marked FIXME in `tests/r/tests/test_r_tobit.py`). Regenerate the
+  fixture.
+- **GMM "_nr" fixture keys duplicate "_r".** In the Stata GMM fixtures the
+  non-robust keys hold the same values as the robust keys and every fit uses
+  `cov_type="robust"`, so the non-robust GMM flavors are not really pinned.
+- **PSM Stata values are hardcoded.** `tests/non_stata_nor_r/test_psm.py`
+  carries Stata ATE/SE values for nn=2/5/10 as literals, with no `stata`
+  marker or committed fixture, so they bypass the drift check.
+- **`balance_basic` never calls open-econs.** It checks scipy's Welch t-test
+  against Stata; `balance()` rounds to 4dp, so its unweighted output is not
+  pinned at 1e-6.
+- **Missing markers.** `test_stata_qreg.py` has no `stata` marker and
+  `test_r_qreg.py` has no `r` marker although both read parity fixtures.
+- **Robust F-statistic is untested.** The old
+  `test_robust_f_statistic_differs_from_homoskedastic` used an `or` that was
+  almost always true and was removed.
+- **`oe.nls` error choice depends on `PYTHONHASHSEED`.** With both a
+  parameter/data name clash and an unknown symbol, which `ValueError` fires
+  depends on set ordering. The test now uses deterministic inputs.
+- **Synth placebo R parity is the one slow test left** (~110s of ~175s for the
+  full suite). It is kept because it is the only placebo parity crosscheck.
