@@ -39,77 +39,26 @@ R = read_r("tobit")
 DF = pd.read_csv("tests/r/fixtures/inputs/tobit_input.csv")
 
 
-class TestRTobitLeftCensored:
-    """Left-censored (left=0, right=Inf) Tobit: coefs / sigma / OIM SE / ll."""
+_X = ["x1", "x2", "x3"]
 
-    def test_b_x1(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.coefficients["x1"], R["b_x1"], rtol=0, atol=1e-6)
 
-    def test_b_x2(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.coefficients["x2"], R["b_x2"], rtol=0, atol=1e-6)
-
-    def test_b_x3(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.coefficients["x3"], R["b_x3"], rtol=0, atol=1e-6)
-
-    def test_sigma(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.sigma, R["sigma"], rtol=0, atol=1e-6)
-
-    def test_se_x1(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.std_errors["x1"], R["se_x1"], rtol=0, atol=1e-6)
-
-    def test_se_x2(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.std_errors["x2"], R["se_x2"], rtol=0, atol=1e-6)
-
-    def test_se_x3(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.std_errors["x3"], R["se_x3"], rtol=0, atol=1e-6)
-
-    def test_loglik(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
-        npt.assert_allclose(r.llf, R["loglik"], rtol=0, atol=1e-6)
-
-    def test_n_left(self):
-        r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
+@pytest.mark.parametrize("y, left, b, se, sigma, ll", [
+    # Left-censored (left=0, right=Inf).
+    ("y_left", 0, "b", "se", "sigma", "loglik"),
+    # No-censoring variant: AER::tobit(left=-Inf, right=Inf) ~ OLS MLE.
+    ("y_nocens", None, "b2", "se2", "sigma2", "loglik2"),
+], ids=["left-censored", "no-censoring"])
+def test_tobit_matches_aer(y, left, b, se, sigma, ll):
+    """Coefs / sigma / OIM SE / loglik."""
+    r = tobit(f"{y} ~ x1 + x2 + x3", data=DF, left=left)
+    npt.assert_allclose(
+        [r.coefficients[x] for x in _X] + [r.std_errors[x] for x in _X] + [r.llf],
+        [R[f"{b}_{x}"] for x in _X] + [R[f"{se}_{x}"] for x in _X] + [R[ll]],
+        rtol=0, atol=1e-6,
+    )
+    # FIXME: the committed fixture stores sigma / sigma2 as [] (empty), so this
+    # comparison broadcasts to nothing and asserts nothing until tobit.json is
+    # regenerated with the scalar.
+    npt.assert_allclose(r.sigma, R[sigma], rtol=0, atol=1e-6)
+    if left is not None:
         assert r.n_left == int(R["n_left"])
-
-
-class TestRTobitNoCensoring:
-    """No-censoring variant: AER::tobit(left=-Inf, right=Inf) ~ OLS MLE."""
-
-    def test_b_x1(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.coefficients["x1"], R["b2_x1"], rtol=0, atol=1e-6)
-
-    def test_b_x2(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.coefficients["x2"], R["b2_x2"], rtol=0, atol=1e-6)
-
-    def test_b_x3(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.coefficients["x3"], R["b2_x3"], rtol=0, atol=1e-6)
-
-    def test_sigma(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.sigma, R["sigma2"], rtol=0, atol=1e-6)
-
-    def test_se_x1(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.std_errors["x1"], R["se2_x1"], rtol=0, atol=1e-6)
-
-    def test_se_x2(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.std_errors["x2"], R["se2_x2"], rtol=0, atol=1e-6)
-
-    def test_se_x3(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.std_errors["x3"], R["se2_x3"], rtol=0, atol=1e-6)
-
-    def test_loglik(self):
-        r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
-        npt.assert_allclose(r.llf, R["loglik2"], rtol=0, atol=1e-6)

@@ -52,192 +52,74 @@ def _oe_result() -> oe.SaDiDResult:
     )
 
 
-class TestSaDiDBasic:
-    """R parity: Sun-Abraham ATT and SE."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.oe = _oe_result()
-        self.r = R_SUNABRAHAM
-
-    def test_nobs(self):
-        # OE nobs = total data rows (150); R N = estimation sample (75).
-        # The estimation sample is the treated-only subset after dropping
-        # never-treated (NA cohort) observations.
-        assert self.oe.nobs == 150
-        assert self.r["N"] == 75
-
-    def test_att(self):
-        npt.assert_allclose(self.oe.att, self.r["att"], rtol=RTOL)
-
-    def test_se(self):
-        npt.assert_allclose(self.oe.att_se, self.r["se"], rtol=RTOL)
-
-    def test_t_stat(self):
-        npt.assert_allclose(self.oe.att_t_stat, self.r["t_stat"], rtol=RTOL)
-
-    def test_p_value(self):
-        npt.assert_allclose(self.oe.att_p_value, self.r["p_value"], rtol=RTOL)
-
-    def test_r_squared(self):
-        npt.assert_allclose(self.oe.r_squared, self.r["r_squared"], rtol=RTOL)
-
-    def test_sigma2(self):
-        npt.assert_allclose(self.oe.sigma2, self.r["sigma2"], rtol=RTOL)
+@pytest.fixture(scope="module")
+def res():
+    return _oe_result()
 
 
-class TestSaDiDCoefficients:
-    """R parity: Sun-Abraham raw coefficient vector (9 elements)."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.oe = _oe_result()
-        self.r = R_SUNABRAHAM
-
-    def test_raw_coef_names(self):
-        assert list(self.oe.coefficients.index) == self.r["raw_coef_names"]
-
-    def test_raw_coefficients(self):
-        npt.assert_allclose(
-            self.oe.coefficients.values,
-            np.array(self.r["raw_coefficients"]),
-            rtol=RTOL,
-        )
+R = R_SUNABRAHAM
 
 
-class TestSaDiDVCE:
-    """R parity: Sun-Abraham clustered VCE (9x9 matrix)."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.oe = _oe_result()
-        self.r = R_SUNABRAHAM
-        self.V_oe = self.oe.vcov().values
-        self.V_r = np.array(self.r["vce_clustered"]).reshape(
-            self.r["vce_nrow"], self.r["vce_ncol"]
-        )
-
-    def test_vce_shape(self):
-        assert self.V_oe.shape == (9, 9)
-
-    def test_vce_diagonal(self):
-        npt.assert_allclose(np.diag(self.V_oe), np.diag(self.V_r), rtol=RTOL)
-
-    def test_vce_offdiagonal(self):
-        npt.assert_allclose(self.V_oe, self.V_r, rtol=RTOL)
+def test_att_and_fit_stats(res):
+    # OE nobs = total data rows (150); R N = estimation sample (75).
+    # The estimation sample is the treated-only subset after dropping
+    # never-treated (NA cohort) observations.
+    assert res.nobs == 150
+    assert R["N"] == 75
+    npt.assert_allclose(
+        [res.att, res.att_se, res.att_t_stat, res.att_p_value, res.r_squared,
+         res.sigma2],
+        [R["att"], R["se"], R["t_stat"], R["p_value"], R["r_squared"], R["sigma2"]],
+        rtol=RTOL,
+    )
 
 
-class TestSaDiDCollinearVars:
-    """R parity: collinear variable detection."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.oe = _oe_result()
-        self.r = R_SUNABRAHAM
-
-    def test_collinear_variable_names(self):
-        """OE's collinear detection matches R's collin.var."""
-        r_collin = sorted(self.r["collin_vars"])
-        # OE's kept names are the 9 non-collinear coefficients (the result's
-        # coefficient index).  The full model has 12 dummy_names + x = 13.
-        # Collinear names = full set minus kept.
-        # We reconstruct full set from the dummy_names fixture (12 dummies).
-        oe_kept = set(self.oe.coefficients.index)
-        # Rebuild full set: x + all 12 dummy names (from fixture's raw_coef_names
-        # + collin_vars = full dummy set).
-        all_dummy_names = self.r["collin_vars"] + [
-            n for n in self.r["raw_coef_names"] if n != "x"
-        ]
-        full_set = set(["x"]) | set(all_dummy_names)
-        oe_collin = sorted(full_set - oe_kept)
-        assert oe_collin == r_collin
+def test_raw_coefficients_and_vce(res):
+    """Raw coefficient vector (9 elements) and clustered 9x9 VCE."""
+    assert list(res.coefficients.index) == R["raw_coef_names"]
+    npt.assert_allclose(res.coefficients.values, np.array(R["raw_coefficients"]),
+                        rtol=RTOL)
+    V_oe = res.vcov().values
+    V_r = np.array(R["vce_clustered"]).reshape(R["vce_nrow"], R["vce_ncol"])
+    assert V_oe.shape == (9, 9)
+    npt.assert_allclose(V_oe, V_r, rtol=RTOL)
 
 
-class TestSaDiDDof:
-    """Regression guard: nparams, absorbed DOF, residual df."""
+def test_collinear_variable_names(res):
+    """OE's collinear detection matches R's collin.var.
 
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.oe = _oe_result()
-        self.r = R_SUNABRAHAM
-
-    def test_nparams(self):
-        """nparams = 9 estimated + 19 absorbed = 28, matching R."""
-        k = self.oe.coefficients.shape[0]
-        df = pd.read_csv(INPUT_CSV)
-        keep_mask = df["cohort"].notna().values
-        n_absorbed = _count_absorbed_dof(
-            df.loc[df.index[keep_mask]], ["entity", "time"]
-        )
-        assert k + n_absorbed == self.r["nparams"] == 28
-
-    def test_residual_df(self):
-        """Residual df = N_est - nparams = 75 - 28 = 47."""
-        k = self.oe.coefficients.shape[0]
-        df = pd.read_csv(INPUT_CSV)
-        keep_mask = df["cohort"].notna().values
-        n_absorbed = _count_absorbed_dof(
-            df.loc[df.index[keep_mask]], ["entity", "time"]
-        )
-        n_est = int(keep_mask.sum())
-        assert n_est - (k + n_absorbed) == 47
+    OE's kept names are the 9 non-collinear coefficients; the full model has
+    12 dummies + x = 13, rebuilt from the fixture (raw_coef_names +
+    collin_vars).  Collinear names = full set minus kept.
+    """
+    all_dummy_names = R["collin_vars"] + [
+        n for n in R["raw_coef_names"] if n != "x"
+    ]
+    full_set = {"x"} | set(all_dummy_names)
+    assert sorted(full_set - set(res.coefficients.index)) == sorted(R["collin_vars"])
 
 
-class TestSaDiDAggregates:
-    """R parity: period-level and cohort-level aggregated views."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.oe = _oe_result()
-        self.r = R_SUNABRAHAM
-
-    def test_period_coef_names(self):
-        assert self.oe.period_names == self.r["period_names"]
-
-    def test_period_coefs(self):
-        npt.assert_allclose(
-            self.oe.period_coefs,
-            np.array(self.r["period_coefs"]),
-            rtol=RTOL,
-        )
-
-    def test_period_ses(self):
-        npt.assert_allclose(
-            self.oe.period_ses,
-            np.array(self.r["period_ses"]),
-            rtol=RTOL,
-        )
-
-    def test_cohort_coef_names(self):
-        assert self.oe.cohort_names == self.r["cohort_names"]
-
-    def test_cohort_coefs(self):
-        npt.assert_allclose(
-            self.oe.cohort_coefs,
-            np.array(self.r["cohort_coefs"]),
-            rtol=RTOL,
-        )
-
-    def test_cohort_ses(self):
-        npt.assert_allclose(
-            self.oe.cohort_ses,
-            np.array(self.r["cohort_ses"]),
-            rtol=RTOL,
-        )
+def test_dof(res):
+    """Regression guard: nparams = 9 estimated + 19 absorbed = 28, matching R;
+    residual df = N_est - nparams = 75 - 28 = 47."""
+    k = res.coefficients.shape[0]
+    df = pd.read_csv(INPUT_CSV)
+    keep_mask = df["cohort"].notna().values
+    n_absorbed = _count_absorbed_dof(df.loc[df.index[keep_mask]], ["entity", "time"])
+    assert k + n_absorbed == R["nparams"] == 28
+    assert int(keep_mask.sum()) - (k + n_absorbed) == 47
 
 
-class TestSaDiDSummary:
-    """Smoke test: summary() and tidy() return without error."""
+def test_period_and_cohort_aggregates(res):
+    assert res.period_names == R["period_names"]
+    assert res.cohort_names == R["cohort_names"]
+    npt.assert_allclose(res.period_coefs, np.array(R["period_coefs"]), rtol=RTOL)
+    npt.assert_allclose(res.period_ses, np.array(R["period_ses"]), rtol=RTOL)
+    npt.assert_allclose(res.cohort_coefs, np.array(R["cohort_coefs"]), rtol=RTOL)
+    npt.assert_allclose(res.cohort_ses, np.array(R["cohort_ses"]), rtol=RTOL)
 
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.oe = _oe_result()
 
-    def test_tidy_shape(self):
-        tidy = self.oe.tidy()
-        assert tidy.shape == (9, 7)
-
-    def test_summary_string(self):
-        s = self.oe.summary()
-        assert "Sun" in s
-        assert "ATT" in s
+def test_tidy_and_summary(res):
+    assert res.tidy().shape == (9, 7)
+    s = res.summary()
+    assert "Sun" in s and "ATT" in s

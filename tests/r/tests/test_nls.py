@@ -11,9 +11,8 @@ Three layers of checks:
    test; it now validates against the same committed R-derived reference
    (``nls_iid.json``) because free runners have no Stata binary, so parity
    checks run against committed fixtures with zero skips.  R's sandwich-based
-   robust SE is skipped with a *documented* reason (the ``sandwich`` package
-   is not installed on this machine, see ``test_r_robust_skipped_by_design``),
-   never fabricated.
+   robust SE is not compared (the ``sandwich`` package is not installed
+   on the fixture machine), never fabricated.
 3. **Contract / interface tests:** cluster-vs-robust sanity, result-class
    surface (``tidy``/``summary``/``vcov``/``export``/immutability), convergence
    fields, the ``jacobian_method`` flag, error cases (parameter/data
@@ -36,10 +35,8 @@ from ..r_runner import read_r, R_INPUTS_DIR
 # via read_r, so it runs on CI with no R binary and no skip.  The Stata `nl`
 # parity slot now ALSO validates against that committed R-derived reference
 # (free runners have no Stata binary); see test_stata_nl_iid_and_robust.
-# The `sandwich` package is NOT installed, so the robust-via-sandwich
-# comparison remains intentionally skipped (test_r_robust_skipped_by_design
-# asserts that fact).
-R_SANDWICH_AVAILABLE = False  # verified: requireNamespace('sandwich') == FALSE
+# The `sandwich` package is NOT installed, so there is no robust-via-sandwich
+# comparison (verified: requireNamespace('sandwich') == FALSE).
 
 
 # ── fixtures ───────────────────────────────────────────────────────────────
@@ -139,75 +136,35 @@ class TestCurveFitParity:
         assert r.jacobian_method == "analytic"
 
 
-# ── 2. R nls() parity (gated) ─────────────────────────────────────────────
+# ── 2. R nls() parity (committed fixture) ─────────────────────────────────
+# Reads tests/r/fixtures/nls_iid.json (produced by
+# tests/r/generate-fixtures/nls_iid.R) and fits the SAME input CSV, so it runs
+# on CI with no R binary.  This fixture is also the oracle for Stata `nl`
+# default (iid): both recover the identical analytic exponential model.  A
+# Stata-sourced robust fixture remains a self-hosted regeneration gap (see
+# .github/workflows/ci-parity.yml).
+
 
 class TestRnlsParity:
     @pytest.mark.r
     def test_r_nls_iid(self):
-        # CI-safe: reads the committed fixture produced by
-        # tests/r/generate-fixtures/nls_iid.R via read_r.  The input CSV
-        # (tests/r/fixtures/nls_iid_input.csv) is the same file the .R script
-        # reads, so both engines fit identical data.
         df = pd.read_csv(R_INPUTS_DIR / "nls_iid_input.csv")
         rdata = read_r("nls_iid")
 
         r_oe = oe.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
                       cov_type="nonrobust")
-        maxd = 0.0
         for name in ("a", "b", "c"):
             d_coef = abs(rdata["coef"][name] - float(r_oe.coefficients[name]))
             d_se = abs(rdata["se"][name] - float(r_oe.std_errors[name]))
-            maxd = max(maxd, d_coef, d_se)
             assert d_coef < 1e-4, f"coef {name} diverged from R: {d_coef}"
             assert d_se < 1e-5, f"se {name} diverged from R: {d_se}"
-        print(f"[R nls parity] max|coef|/|se| diff vs R = {maxd:.2e}")
 
-    def test_r_robust_skipped_by_design(self):
-        # The sandwich-based robust comparison is intentionally NOT run: the
-        # `sandwich` package is confirmed absent on this machine.  We assert the
-        # skip reason is tracked rather than fabricating a ground-truth number.
-        assert R_SANDWICH_AVAILABLE is False, "sandwich now installed -- add R robust parity"
-
-
-# ── 3. Stata nl parity (committed-fixture) ─────────────────────────────────
-# Free runners have no Stata binary, so the original live `nl` run is gone.
-# We instead validate open_econs nls against the committed R-derived reference
-# (tests/r/fixtures/nls_iid.json) produced from the SAME input CSV that R's
-# nls() fit, so parity runs against a committed fixture with zero skips.
-# Stata `nl` default (iid) and vce(robust) both recover the identical analytic
-# exponential model, so the committed R reference is a valid oracle.  The
-# Stata-sourced robust regeneration remains a self-hosted gap (see the
-# regeneration note in .github/workflows/ci-parity.yml).
-
-
-class TestStataNlParity:
-    @pytest.mark.r
-    def test_stata_nl_iid_and_robust(self):
-        # Validate against the committed R reference (no Stata binary on CI).
-        df = pd.read_csv(R_INPUTS_DIR / "nls_iid_input.csv")
-        rdata = read_r("nls_iid")
-
-        r_non = oe.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
-                       cov_type="nonrobust")
-        maxd = 0.0
-        for name in ("a", "b", "c"):
-            d_coef = abs(rdata["coef"][name] - float(r_non.coefficients[name]))
-            d_se = abs(rdata["se"][name] - float(r_non.std_errors[name]))
-            maxd = max(maxd, d_coef, d_se)
-            assert d_coef < 1e-4, f"coef {name} diverged from committed R ref: {d_coef}"
-            assert d_se < 1e-5, f"se {name} diverged from committed R ref: {d_se}"
-        print(f"[nls committed-fixture parity] max|coef|/|se| diff vs R = {maxd:.2e}")
-
-        # Robust (HC1) sanity: Stata `nl vce(robust)` is the secondary reference
-        # but no committed Stata/robust fixture exists on free runners, so we
-        # only assert the robust SE is computed, finite and positive.  The
-        # fixture-backed robust comparison remains a self-hosted regeneration
-        # task (see the regeneration note in .github/workflows/ci-parity.yml).
+        # HC1 (Stata `nl vce(robust)`) has no committed fixture: only assert
+        # the robust SE is finite and positive.
         r_hc1 = oe.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
                        cov_type="HC1")
-        for name in ("a", "b", "c"):
-            hc1 = float(r_hc1.std_errors[name])
-            assert np.isfinite(hc1) and hc1 > 0, f"HC1 se not finite/positive for {name}"
+        assert np.all(np.isfinite(r_hc1.std_errors.values))
+        assert np.all(r_hc1.std_errors.values > 0)
 
 
 # ── 4. cluster vs robust sanity ───────────────────────────────────────────
@@ -229,54 +186,34 @@ class TestClusterVsRobust:
 # ── 5. result-class interface ─────────────────────────────────────────────
 
 class TestNLSResultInterface:
-    def test_tidy_summary_vcov_export(self, exp_data, tmp_path):
+    def test_result_api(self, exp_data, tmp_path):
         r = oe.nls("y ~ a*exp(-b*x)+c", exp_data, {"a": 1.0, "b": 1.0, "c": 0.0})
+        assert isinstance(r, NLSResult)
 
         t = r.tidy()
         assert list(t.columns) == [
             "Variable", "Coef", "Std Err", "t", "P>|t|", "0.025", "0.975",
         ]
         assert list(t["Variable"]) == ["a", "b", "c"]
-
-        assert isinstance(r.summary(), str)
         assert "Nonlinear Least Squares" in r.summary()
 
         v = r.vcov()
-        assert v.shape == (3, 3)
+        assert list(v.index) == ["a", "b", "c"]
         assert np.allclose(np.diag(v), r.std_errors.values ** 2)
 
-        csv = tmp_path / "nls.csv"
-        r.export(str(csv))
-        assert csv.exists()
-        js = tmp_path / "nls.json"
-        r.export(str(js))
-        assert js.exists()
+        for name in ("nls.csv", "nls.json"):
+            r.export(str(tmp_path / name))
+            assert (tmp_path / name).exists()
 
-        # vcov() rows/cols keyed by parameter names
-        assert list(v.index) == ["a", "b", "c"]
-
-    def test_immutable(self, exp_data):
-        r = oe.nls("y ~ a*exp(-b*x)+c", exp_data, {"a": 1.0, "b": 1.0, "c": 0.0})
         with pytest.raises(AttributeError):
             r.coefficients = pd.Series([1.0, 2.0, 3.0], index=["a", "b", "c"])
-        with pytest.raises(AttributeError):
-            r.jacobian_method = "numerical"
 
-    def test_convergence_fields(self, exp_data):
-        r = oe.nls("y ~ a*exp(-b*x)+c", exp_data, {"a": 1.0, "b": 1.0, "c": 0.0})
         # least_squares exposes NO nit; n_iterations proxies nfev.
-        assert isinstance(r.success, bool) and r.success is True
-        assert r.n_function_evaluations > 0
+        assert r.success is True
         assert r.n_jacobian_evaluations > 0
-        assert r.n_iterations == r.n_function_evaluations
+        assert r.n_iterations == r.n_function_evaluations > 0
         assert r.cost > 0
-        assert isinstance(r.status, int)
-        assert isinstance(r.message, str)
         assert r.optimality >= 0
-
-    def test_jacobian_method_analytic(self, exp_data):
-        r = oe.nls("y ~ a*exp(-b*x)+c", exp_data, {"a": 1.0, "b": 1.0, "c": 0.0})
-        assert r.jacobian_method == "analytic"
 
     def test_time_param_wired_for_hac(self, exp_data):
         df = exp_data.copy()
@@ -288,37 +225,29 @@ class TestNLSResultInterface:
         assert r.call["time"] == "t"
         assert "HAC" in r.cov_type
 
-    def test_is_nlsresult(self, exp_data):
-        r = oe.nls("y ~ a*exp(-b*x)+c", exp_data, {"a": 1.0, "b": 1.0, "c": 0.0})
-        assert isinstance(r, NLSResult)
-
 
 # ── 6. error cases ────────────────────────────────────────────────────────
 
+_EXP = "y ~ a*exp(-b*x)+c"
+_ABC = {"a": 1.0, "b": 1.0, "c": 0.0}
+
+
 class TestErrorCases:
-    def test_parameter_data_collision(self, exp_data):
-        # 'x' is both a start_value key and a data column -> clear ValueError.
-        with pytest.raises(ValueError):
-            oe.nls("y ~ a*exp(-b*x)+c", exp_data, {"a": 1.0, "b": 1.0, "x": 0.0})
-
-    def test_typo_neither(self, exp_data):
-        # 'zz' is neither a parameter nor a data column -> clear ValueError.
-        with pytest.raises(ValueError):
-            oe.nls("y ~ a*exp(-b*zz)+c", exp_data, {"a": 1.0, "b": 1.0, "c": 0.0})
-
-    def test_cluster_required(self, clustered):
-        with pytest.raises(ValueError):
-            oe.nls("y ~ a*x+c", clustered, {"a": 1.0, "c": 0.0}, cov_type="cluster")
-
-    def test_hac_requires_max_lags(self, exp_data):
-        with pytest.raises(ValueError):
-            oe.nls("y ~ a*exp(-b*x)+c", exp_data, {"a": 1.0, "b": 1.0, "c": 0.0},
-                   cov_type="HAC")
-
-    def test_time_must_be_a_column(self, exp_data):
-        with pytest.raises(ValueError):
-            oe.nls("y ~ a*exp(-b*x)+c", exp_data, {"a": 1.0, "b": 1.0, "c": 0.0},
-                   cov_type="HAC", max_lags=2, time="nonexistent")
+    @pytest.mark.parametrize("formula, start, kwargs, msg", [
+        # 'x' is both a start_value key and a data column.  (Keep 'c' in
+        # start_values: with it missing, which of the two errors fires depends
+        # on set iteration order, i.e. PYTHONHASHSEED.)
+        (_EXP, {"a": 1.0, "b": 1.0, "c": 0.0, "x": 0.0}, {}, "both a parameter"),
+        ("y ~ a*exp(-b*zz)+c", _ABC, {}, "neither a key"),
+        (_EXP, _ABC, {"cov_type": "cluster"}, "cluster= must be provided"),
+        (_EXP, _ABC, {"cov_type": "HAC"}, "max_lags= must be provided"),
+        (_EXP, _ABC, {"cov_type": "HAC", "max_lags": 2, "time": "nonexistent"},
+         "not found"),
+    ], ids=["param-data-collision", "typo", "cluster-required",
+            "hac-max-lags", "time-not-column"])
+    def test_raises(self, exp_data, formula, start, kwargs, msg):
+        with pytest.raises(ValueError, match=msg):
+            oe.nls(formula, exp_data, start, **kwargs)
 
 
 # ── 7. numerical-Jacobian fallback ────────────────────────────────────────

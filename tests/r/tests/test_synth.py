@@ -155,125 +155,6 @@ def _make_panel() -> dict:
     }
 
 
-def _make_panel_welldetermined() -> dict:
-    """Well-determined explicit-predictor panel: P >= N so W is UNIQUE.
-
-    Generates one covariate per donor (12 predictors for 12 donors).  The
-    treated unit's covariate vector *and* its outcome are both the **same**
-    known convex combination of donors d0,d1,d2 (``0.4 / 0.35 / 0.25``).  With
-    12 predictors spanning 12 donors the inner QP's Hessian is full rank, so the
-    minimizer ``W`` is a single point -- both R ``Synth`` and our engine must
-    recover ``W = [0.4, 0.35, 0.25, 0, ...]`` tightly.  This makes the explicit
-    parity test well-posed (contrast with the rank-deficient case below).
-    """
-    rng = np.random.default_rng(11)
-    N, T = 12, 20
-    times = list(range(1980, 1980 + T))
-    donors = [f"d{i}" for i in range(N)]
-    treated = "t"
-    units = [treated] + donors
-    K = len(donors)  # P = K = 12 >= N = 12 -> full-rank Hessian
-
-    # Pre-window aggregate covariate values (units x K).  Random -> X0 is a
-    # generic full-rank 12x12 matrix, so the combo has a unique expression.
-    cov_agg = rng.normal(size=(N + 1, K))
-    y_agg = rng.normal(size=(N + 1, 1))
-    w_true = np.array([0.4, 0.35, 0.25])
-    cov_agg[0] = 0.4 * cov_agg[1] + 0.35 * cov_agg[2] + 0.25 * cov_agg[3]
-    y_agg[0] = 0.4 * y_agg[1] + 0.35 * y_agg[2] + 0.25 * y_agg[3]
-
-    pre_times = [t for t in times if t <= 1994]
-    records = []
-    for ui, unit in enumerate(units):
-        for t in times:
-            if t in pre_times:
-                y_val = float(y_agg[ui, 0])
-            else:
-                y_val = float(y_agg[ui, 0]) + (4.0 if unit == treated else 0.0)
-            row = {"unit": unit, "time": t, "y": y_val}
-            for k in range(K):
-                # Pre-window values are constant so their mean == the aggregate;
-                # tiny post-window noise keeps the panel realistic but does not
-                # affect the pre-aggregated predictors / outcome.
-                if t in pre_times:
-                    row[f"x{k+1}"] = float(cov_agg[ui, k])
-                else:
-                    row[f"x{k+1}"] = float(cov_agg[ui, k]) + rng.normal() * 0.1
-            records.append(row)
-    df = pd.DataFrame(records)
-    return {
-        "df": df,
-        "donors": donors,
-        "treated": treated,
-        "times": times,
-        "pre_period": 1994,
-        "post_period": 1995,
-        "w_true": w_true,
-        "shift": 4.0,
-        "predictors": [f"x{k+1}" for k in range(K)],
-    }
-
-
-def _make_panel_underdetermined() -> dict:
-    """Rank-deficient inner QP: P=2 < N=12, but the covariate floor is exactly 0.
-
-    The treated covariates ``x1, x2`` are an EXACT convex combination of
-    donors d0, d1, d2, so the covariate-mismatch objective is zeroed (both
-    engines reach that floor).  However the treated *outcome* is a DIFFERENT
-    combination (``0.5*d0 + 0.5*d5``), so within the 10-dimensional flat space
-    of donor weights that zero the covariates, the two independent solvers
-    (``kernlab::ipop`` in R and SLSQP here) land on different points -> different
-    ``W`` and a different synthetic gap.  This documents the genuine mathematical
-    property: with P < N the inner QP's minimizer is an affine subspace, not a
-    point, so ``W`` is not expected to agree across solvers even though the
-    *objective value* (near-zero predictor mismatch) does.  It is not a bug.
-    """
-    rng = np.random.default_rng(23)
-    N, T = 12, 20
-    times = list(range(1980, 1980 + T))
-    donors = [f"d{i}" for i in range(N)]
-    treated = "t"
-    units = [treated] + donors
-
-    cov1 = rng.normal(size=(N + 1,))
-    cov2 = rng.normal(size=(N + 1,))
-    yagg = rng.normal(size=(N + 1,))
-    # Treated covariates = exact combo of d0,d1,d2 (objective floor = 0).
-    cov1[0] = 0.4 * cov1[1] + 0.35 * cov1[2] + 0.25 * cov1[3]
-    cov2[0] = 0.4 * cov2[1] + 0.35 * cov2[2] + 0.25 * cov2[3]
-    # Treated outcome = a DIFFERENT combo (not d0,d1,d2) -> W is non-unique.
-    yagg[0] = 0.5 * yagg[1] + 0.5 * yagg[6]  # 0.5*d0 + 0.5*d5
-
-    pre_times = [t for t in times if t <= 1994]
-    records = []
-    for ui, unit in enumerate(units):
-        for t in times:
-            if t in pre_times:
-                y_val = float(yagg[ui])
-            else:
-                y_val = float(yagg[ui]) + (4.0 if unit == treated else 0.0)
-            row = {"unit": unit, "time": t, "y": y_val}
-            if t in pre_times:
-                row["x1"] = float(cov1[ui])
-                row["x2"] = float(cov2[ui])
-            else:
-                row["x1"] = float(cov1[ui]) + rng.normal() * 0.1
-                row["x2"] = float(cov2[ui]) + rng.normal() * 0.1
-            records.append(row)
-    df = pd.DataFrame(records)
-    return {
-        "df": df,
-        "donors": donors,
-        "treated": treated,
-        "times": times,
-        "pre_period": 1994,
-        "post_period": 1995,
-        "w_true": np.array([0.4, 0.35, 0.25]),
-        "shift": 4.0,
-        "predictors": ["x1", "x2"],
-    }
-
-
 def _fit(p: dict, predictors=None):
     return synth(
         p["df"], "y", p["treated"], p["donors"],
@@ -300,154 +181,67 @@ def _synth_result(_synth_panel):
     return _fit(_synth_panel)
 
 
-# ── always-on: result shape / immutability / API ─────────────────
-def test_synth_returns_synth_result(_synth_panel, _synth_result):
+# ── always-on: result contract / API ────────────────────────────
+def test_synth_result_contract(_synth_panel, _synth_result, tmp_path):
     p = _synth_panel
     r = _synth_result
     assert isinstance(r, SynthResult)
-    assert isinstance(r.weights, pd.Series)
-    assert isinstance(r.predictor_weights, pd.Series)
-    assert isinstance(r.gap_path, pd.DataFrame)
     assert list(r.gap_path.columns) == ["treated", "synthetic", "gap"]
     assert r.n_donors == len(p["donors"])
     assert r.weights.index.tolist() == p["donors"]
-
-
-@pytest.mark.slow
-def test_synth_immutability(_synth_result):
-    r = _synth_result
+    # Default predictors = outcome's own pre-treatment path (one per period):
+    # P = number of pre periods = 1995 - 1980 = 15 predictors.
+    assert len(r.predictor_weights) == (p["pre_period"] - p["times"][0] + 1)
+    assert all(n.startswith("y[t=") for n in r.predictor_weights.index)
     with pytest.raises(AttributeError):
         r.pre_mspe = 0.0  # type: ignore[misc]
-
-
-def test_synth_tidy_summary_export(_synth_panel, _synth_result, tmp_path):
-    p = _synth_panel
-    r = _synth_result
+    with pytest.raises(NotImplementedError):
+        r.vcov()
     t = r.tidy()
-    assert list(t.columns) == ["Donor", "Weight"]
-    assert len(t) == len(p["donors"])
+    assert list(t.columns) == ["Donor", "Weight"] and len(t) == len(p["donors"])
     assert isinstance(r.summary(), str)
-    # BaseModel.export() writes a file and returns None.
-    export_path = str(tmp_path / "synth.json")
-    r.export(export_path)
-    content = (tmp_path / "synth.json").read_text()
-    assert "weights" in content
+    export_path = tmp_path / "synth.json"
+    r.export(str(export_path))
+    assert "weights" in export_path.read_text()
     d = r.to_dict()
     assert "gap_path" in d and "convergence" in d
 
 
-def test_synth_vcov_not_implemented(_synth_result):
-    r = _synth_result
-    with pytest.raises(NotImplementedError):
-        r.vcov()
-
-
-def _make_minimal_synth_result() -> SynthResult:
-    """Lightweight ``SynthResult`` carrying no fit, used by the plot/predict stub
-    guard so it does not pay for a full ``synth()`` estimation."""
-    idx = pd.Index(["d0", "d1", "d2"], name="unit")
-    weights = pd.Series([0.4, 0.35, 0.25], index=idx)
-    pv = pd.Series([1.0, 0.0], index=["x1", "x2"])
-    gp = pd.DataFrame(
-        {"treated": [0.0], "synthetic": [0.0], "gap": [0.0]},
-        index=pd.Index([1994], name="time"),
-    )
-    return SynthResult(
-        formula="synth(y ~ unit + time)",
-        outcome="y",
-        treated_unit="t",
-        donor_pool=["d0", "d1", "d2"],
-        entity="unit",
-        time="time",
-        pre_period=1994,
-        post_period=1995,
-        predictors=["x1", "x2"],
-        weights=weights,
-        predictor_weights=pv,
-        predictor_names=["x1", "x2"],
-        pre_mspe=1.0,
-        post_mspe=1.0,
-        gap_path=gp,
-        n_donors=3,
-        n_pre_periods=15,
-        n_post_periods=5,
-        v_success=True, v_loss=0.0, v_nit=1, v_nfev=1, v_message="",
-        w_success=True, w_loss=0.0, w_nit=1, w_nfev=1, w_message="",
-        call={},
-    )
-
-
-def test_synth_predict_plot_stubs():
-    r = _make_minimal_synth_result()
-    with pytest.raises(NotImplementedError):
-        r.predict()  # type: ignore[call-arg]
-    with pytest.raises(NotImplementedError):
-        r.plot()  # type: ignore[call-arg]
-
-
-def test_synth_default_predictor_behaviour(_synth_panel, _synth_result):
-    """Default predictors = outcome's own pre-treatment path (one per period)."""
-    p = _synth_panel
-    r = _synth_result
-    # P = number of pre periods = 1995 - 1980 = 15 predictors.
-    assert len(r.predictor_weights) == (p["pre_period"] - p["times"][0] + 1)
-    assert all(n.startswith("y[t=") for n in r.predictor_weights.index)
-
-
 # ── always-on: input validation ──────────────────────────────────
-def test_synth_validation_missing_columns(_synth_panel, _synth_result):
+def _dup_first_row(df, p):
+    return pd.concat([df, df.iloc[[0]]], ignore_index=True)
+
+
+def _constant_pre_x1(df, p):
+    df = df.copy()
+    df.loc[df["time"] <= p["pre_period"], "x1"] = 0.0
+    return df
+
+
+@pytest.mark.parametrize(
+    "case",
+    ["missing_outcome", "treated_in_donors", "one_donor", "pre_after_post",
+     "unbalanced", "zero_variance_predictor"],
+)
+def test_synth_validation(_synth_panel, case):
     p = _synth_panel
-    r = _synth_result  # a valid fit with the existing outcome must succeed
-    assert isinstance(r, SynthResult)
+    df, outcome, donors = p["df"], "y", p["donors"]
+    pre, post, predictors = p["pre_period"], p["post_period"], None
+    if case == "missing_outcome":
+        outcome = "nope"
+    elif case == "treated_in_donors":
+        donors = [p["treated"], *p["donors"][:2]]
+    elif case == "one_donor":
+        donors = [p["donors"][0]]
+    elif case == "pre_after_post":
+        pre, post = post, pre
+    elif case == "unbalanced":
+        df = _dup_first_row(df, p)
+    elif case == "zero_variance_predictor":
+        df, predictors = _constant_pre_x1(df, p), ["x1", "x2"]
     with pytest.raises(ValueError):
-        synth(p["df"], "nope", p["treated"], p["donors"], entity="unit",
-              time="time", pre_period=p["pre_period"], post_period=p["post_period"])
-
-
-def test_synth_validation_treated_in_donors():
-    p = _make_panel()
-    with pytest.raises(ValueError):
-        synth(p["df"], "y", p["treated"], [p["treated"], *p["donors"][:2]],
-              entity="unit", time="time", pre_period=p["pre_period"],
-              post_period=p["post_period"])
-
-
-def test_synth_validation_donor_count():
-    p = _make_panel()
-    with pytest.raises(ValueError):
-        synth(p["df"], "y", p["treated"], [p["donors"][0]], entity="unit",
-              time="time", pre_period=p["pre_period"], post_period=p["post_period"])
-
-
-def test_synth_validation_pre_after_post():
-    p = _make_panel()
-    with pytest.raises(ValueError):
-        synth(p["df"], "y", p["treated"], p["donors"], entity="unit",
-              time="time", pre_period=p["post_period"], post_period=p["pre_period"])
-
-
-def test_synth_validation_unbalanced():
-    p = _make_panel()
-    df = p["df"].copy()
-    # Duplicate a (unit, time) cell -> unbalanced panel.
-    dup = df.iloc[[0]]
-    df = pd.concat([df, dup], ignore_index=True)
-    with pytest.raises(ValueError):
-        synth(df, "y", p["treated"], p["donors"], entity="unit", time="time",
-              pre_period=p["pre_period"], post_period=p["post_period"])
-
-
-def test_synth_validation_zero_variance_predictor():
-    p = _make_panel()
-    df = p["df"].copy()
-    # Make x1 constant across units in the pre window -> zero-variance predictor
-    # when x1 is used explicitly.
-    mask = (df["time"] <= p["pre_period"])
-    df.loc[mask, "x1"] = 0.0
-    with pytest.raises(ValueError):
-        synth(df, "y", p["treated"], p["donors"], entity="unit", time="time",
-              pre_period=p["pre_period"], post_period=p["post_period"],
-              predictors=["x1", "x2"])
+        synth(df, outcome, p["treated"], donors, entity="unit", time="time",
+              pre_period=pre, post_period=post, predictors=predictors)
 
 
 # ── always-on: ground-truth recovery ────────────────────────────

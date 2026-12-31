@@ -37,65 +37,37 @@ R = read_r("poisson")
 DF = pd.read_csv("tests/r/fixtures/inputs/poisson_input.csv")
 
 
-class TestRPoissonCoefficients:
-    """Point estimates match R fixest::fepois (no convention difference)."""
-
-    def test_b_x1(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"])
-        npt.assert_allclose(r.coefficients["x1"], R["b_x1"], rtol=0, atol=1e-6)
-
-    def test_b_x2(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"])
-        npt.assert_allclose(r.coefficients["x2"], R["b_x2"], rtol=0, atol=1e-6)
+_FE = ["firm", "year"]
 
 
-class TestRPoissonFixestBackend:
-    """oe vcov_backend='fixest' (default) matches R fepois defaults + iid."""
+def test_fixest_backend_cluster():
+    """Default vcov_backend='fixest': coefs, cluster SEs, fit stats, IRR.
 
-    def test_cluster_se(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm")
-        npt.assert_allclose(r.std_errors["x1"], R["se_x1_fixest"], rtol=0, atol=1e-6)
-        npt.assert_allclose(r.std_errors["x2"], R["se_x2_fixest"], rtol=0, atol=1e-6)
-
-    def test_iid_se(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cov_type="nonrobust")
-        npt.assert_allclose(r.std_errors["x1"], R["se_x1_iid"], rtol=0, atol=1e-6)
-        npt.assert_allclose(r.std_errors["x2"], R["se_x2_iid"], rtol=0, atol=1e-6)
-
-
-class TestRPoissonStataBackend:
-    """oe vcov_backend='stata' matches R fepois ssc(fixef.K=none,adj=FALSE,cluster.adj=TRUE)."""
-
-    def test_cluster_se(self):
-        r = poisson(
-            "y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"],
-            cluster="firm", vcov_backend="stata",
-        )
-        npt.assert_allclose(r.std_errors["x1"], R["se_x1_stata"], rtol=0, atol=1e-6)
-        npt.assert_allclose(r.std_errors["x2"], R["se_x2_stata"], rtol=0, atol=1e-6)
+    Point estimates and deviance / loglik / pseudo-R2 are identical across
+    tools; ``.irr()`` = exp(beta) (matches Stata/R IRR).
+    """
+    r = poisson("y ~ x1 + x2", data=DF, fixed_effects=_FE, cluster="firm")
+    irr = r.irr()
+    npt.assert_allclose(
+        [r.coefficients["x1"], r.coefficients["x2"],
+         r.std_errors["x1"], r.std_errors["x2"],
+         r.deviance, r.llf, r.pseudo_r2,
+         irr.loc[irr["Variable"] == "x1", "IRR"].iloc[0]],
+        [R["b_x1"], R["b_x2"], R["se_x1_fixest"], R["se_x2_fixest"],
+         R["deviance"], R["loglik"], R["pseudo_r2"], float(np.exp(R["b_x1"]))],
+        rtol=0, atol=1e-6,
+    )
 
 
-class TestRPoissonFitStats:
-    """Deviance / loglik / pseudo-R2 are identical across tools."""
-
-    def test_deviance(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm")
-        npt.assert_allclose(r.deviance, R["deviance"], rtol=0, atol=1e-6)
-
-    def test_loglik(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm")
-        npt.assert_allclose(r.llf, R["loglik"], rtol=0, atol=1e-6)
-
-    def test_pseudo_r2(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm")
-        npt.assert_allclose(r.pseudo_r2, R["pseudo_r2"], rtol=0, atol=1e-6)
-
-
-class TestRPoissonIrr:
-    """``.irr()`` = exp(beta) with delta-method SEs (matches Stata/R IRR)."""
-
-    def test_irr_x1(self):
-        r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"])
-        irr = r.irr()
-        npt.assert_allclose(irr.loc[irr["Variable"] == "x1", "IRR"].iloc[0],
-                            float(np.exp(R["b_x1"])), rtol=0, atol=1e-6)
+@pytest.mark.parametrize("kwargs, suffix", [
+    ({"cov_type": "nonrobust"}, "iid"),
+    # fepois ssc(fixef.K=none, adj=FALSE, cluster.adj=TRUE) == Stata ppmlhdfe
+    ({"cluster": "firm", "vcov_backend": "stata"}, "stata"),
+], ids=["fixest-iid", "stata-backend-cluster"])
+def test_se_conventions(kwargs, suffix):
+    r = poisson("y ~ x1 + x2", data=DF, fixed_effects=_FE, **kwargs)
+    npt.assert_allclose(
+        [r.std_errors["x1"], r.std_errors["x2"]],
+        [R[f"se_x1_{suffix}"], R[f"se_x2_{suffix}"]],
+        rtol=0, atol=1e-6,
+    )

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import numpy.testing as npt
 import pandas as pd
 import pytest
@@ -30,53 +31,36 @@ R_ES = read_r("event_study")
 FIXTURES_DIR = Path(__file__).resolve().parents[2] / "stata" / "fixtures" / "inputs"
 
 
-class TestDiDRParityBasic:
-    """R parity: two-period DiD, plain OLS (no HC, no cluster).
-
-    Validates against R ``fixest::feols(y ~ treat + post + treat_post)``.
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        df = pd.read_csv(FIXTURES_DIR / "df_did.csv")
-        self.oe_r = oe.did(
-            "y ~ treat * post", data=df,
-            treatment="treat", post="post",
-        )
-
-    def test_nobs(self):
-        assert self.oe_r.nobs == R_DID["N"]
-
-    def test_att_coefficient(self):
-        oe_att = self.oe_r.coefficients.values[-1]
-        npt.assert_allclose(oe_att, R_DID["b_treatXpost"], rtol=RTOL)
-
-    def test_att_se(self):
-        # OE uses Stata's OLS SE (N-k denominator).  fixest default uses a
-        # slightly different formula.  Tolerance widened to 2% to accommodate
-        # this known SE convention difference (not an OE bug — the Stata
-        # parity test already validates the exact SE value).
-        oe_se = self.oe_r.std_errors.values[-1]
-        npt.assert_allclose(oe_se, R_DID["se_treatXpost"], rtol=2e-2)
+@pytest.fixture(scope="module")
+def df_did():
+    return pd.read_csv(FIXTURES_DIR / "df_did.csv")
 
 
-class TestDiDRParityCluster:
-    """R parity: two-period DiD with entity-level cluster SEs.
+def test_did_basic(df_did):
+    """Two-period DiD, plain OLS: fixest::feols(y ~ treat + post + treat_post)."""
+    r = oe.did("y ~ treat * post", data=df_did, treatment="treat", post="post")
+    assert r.nobs == R_DID["N"]
+    npt.assert_allclose(r.coefficients.values[-1], R_DID["b_treatXpost"], rtol=RTOL)
+    # OE uses Stata's OLS SE (N-k denominator).  fixest default uses a
+    # slightly different formula.  Tolerance widened to 2% to accommodate
+    # this known SE convention difference (not an OE bug — the Stata
+    # parity test already validates the exact SE value).
+    npt.assert_allclose(r.std_errors.values[-1], R_DID["se_treatXpost"], rtol=2e-2)
 
-    Validates against R ``fixest::feols(..., cluster = "unit")``.
-    """
 
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        df = pd.read_csv(FIXTURES_DIR / "df_did.csv")
-        self.oe_r = oe.did(
-            "y ~ treat * post", data=df,
-            treatment="treat", post="post", cluster="unit",
-        )
+def test_did_cluster_se(df_did):
+    """Entity-level cluster SEs: fixest::feols(..., cluster = "unit")."""
+    r = oe.did("y ~ treat * post", data=df_did, treatment="treat", post="post",
+               cluster="unit")
+    npt.assert_allclose(r.std_errors.values[-1], R_DID_CL["se_treatXpost"], rtol=RTOL)
 
-    def test_cluster_se(self):
-        oe_se = self.oe_r.std_errors.values[-1]
-        npt.assert_allclose(oe_se, R_DID_CL["se_treatXpost"], rtol=RTOL)
+
+@pytest.fixture(scope="module")
+def df():
+    df = pd.read_csv(FIXTURES_DIR / "df_event_study.csv")
+    # event_study() requires an event-time column relative to treatment.
+    df["treated_event_time"] = np.where(df["treated"] == 1, df["post"] - 1, np.nan)
+    return df
 
 
 class TestEventStudyDRParity:
@@ -86,71 +70,27 @@ class TestEventStudyDRParity:
     M1 (no covariates) and M2 (with covariate x).
     """
 
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        df = pd.read_csv(FIXTURES_DIR / "df_event_study.csv")
-        df["treated_event_time"] = pd.np.where(
-            df["treated"] == 1, df["post"] - 1, pd.np.nan
-        ) if hasattr(pd, "np") else __import__("numpy").where(
-            df["treated"] == 1, df["post"] - 1, __import__("numpy").nan
-        )
-        self.df = df
-        self.r = R_ES
-
-    def _run_m1(self):
-        return oe.event_study(
-            "y ~ treated * post", data=self.df,
-            treatment="treated", post="post",
-        )
-
-    def _run_m2(self):
-        return oe.event_study(
-            "y ~ treated * post + x", data=self.df,
-            treatment="treated", post="post",
-        )
-
-    def test_m1_nobs(self):
-        r = self._run_m1()
-        assert r.nobs == self.r["m1_N"]
-
-    def test_m1_df_r(self):
-        r = self._run_m1()
-        npt.assert_equal(r.nobs - len(r.coefficients), self.r["m1_df_r"])
-
-    def test_m1_r2(self):
-        r = self._run_m1()
-        npt.assert_allclose(r.r_squared, self.r["m1_r2"], rtol=RTOL)
-
-    def test_m1_intercept(self):
-        r = self._run_m1()
-        npt.assert_allclose(r.coefficients["Intercept"], self.r["m1_coef_(Intercept)"], rtol=RTOL)
-
-    def test_m1_intercept_se(self):
-        r = self._run_m1()
-        npt.assert_allclose(r.std_errors["Intercept"], self.r["m1_se_(Intercept)"], rtol=RTOL)
-
-    def test_m1_post(self):
-        r = self._run_m1()
+    def test_m1(self, df):
+        r = oe.event_study("y ~ treated * post", data=df,
+                           treatment="treated", post="post")
+        assert r.nobs == R_ES["m1_N"]
+        npt.assert_equal(r.nobs - len(r.coefficients), R_ES["m1_df_r"])
         ev = r.event_coefficients.set_index("period")
-        npt.assert_allclose(ev.loc[0.0, "coef"], self.r["m1_coef_post"], rtol=RTOL)
-
-    def test_m1_post_se(self):
-        r = self._run_m1()
         ev_col = [c for c in r.coefficients.index if "event_cat" in c][0]
-        npt.assert_allclose(r.std_errors[ev_col], self.r["m1_se_post"], rtol=RTOL)
+        npt.assert_allclose(
+            [r.r_squared, r.coefficients["Intercept"], r.std_errors["Intercept"],
+             ev.loc[0.0, "coef"], r.std_errors[ev_col]],
+            [R_ES["m1_r2"], R_ES["m1_coef_(Intercept)"], R_ES["m1_se_(Intercept)"],
+             R_ES["m1_coef_post"], R_ES["m1_se_post"]],
+            rtol=RTOL,
+        )
 
-    def test_m2_nobs(self):
-        r = self._run_m2()
-        assert r.nobs == self.r["m2_N"]
-
-    def test_m2_r2(self):
-        r = self._run_m2()
-        npt.assert_allclose(r.r_squared, self.r["m2_r2"], rtol=RTOL)
-
-    def test_m2_x_coefficient(self):
-        r = self._run_m2()
-        npt.assert_allclose(r.coefficients["x"], self.r["m2_coef_x"], rtol=RTOL)
-
-    def test_m2_x_se(self):
-        r = self._run_m2()
-        npt.assert_allclose(r.std_errors["x"], self.r["m2_se_x"], rtol=RTOL)
+    def test_m2(self, df):
+        r = oe.event_study("y ~ treated * post + x", data=df,
+                           treatment="treated", post="post")
+        assert r.nobs == R_ES["m2_N"]
+        npt.assert_allclose(
+            [r.r_squared, r.coefficients["x"], r.std_errors["x"]],
+            [R_ES["m2_r2"], R_ES["m2_coef_x"], R_ES["m2_se_x"]],
+            rtol=RTOL,
+        )

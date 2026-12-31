@@ -66,22 +66,6 @@ class TestFeHacStatsmodels:
         raw_V = r._cov.values * (r.df_resid / (r.nobs - len(r.coefficients)))
         npt.assert_allclose(raw_V, ref_V, rtol=1e-7, atol=1e-8)
 
-    def test_fe_hac_se_matches_cov_nw_groupsum(self):
-        df = _make_panel()
-        r = oe.fe("y ~ x + z", data=df, entity="entity", time="time",
-                  cov_type="HAC", lags=2)
-        yd = _two_way_demean(df["y"].values, df["entity"].values, df["time"].values)
-        Xd = np.column_stack([
-            _two_way_demean(df[c].values, df["entity"].values, df["time"].values)
-            for c in ("x", "z")
-        ])
-        fit = sm.OLS(yd, Xd).fit()
-        time_labels = _as_int_labels(df["time"].values)
-        ref_V = sw.cov_nw_groupsum(fit, nlags=2, time=time_labels, use_correction=0)
-        raw_V = r._cov.values * (r.df_resid / (r.nobs - len(r.coefficients)))
-        npt.assert_allclose(np.sqrt(np.diag(raw_V)), np.sqrt(np.diag(ref_V)),
-                            rtol=1e-7, atol=1e-8)
-
     def test_fe_hac_time_only_fe_works(self):
         # time required for HAC; entity may be omitted (one-way time FE + HAC).
         df = _make_panel()
@@ -105,24 +89,13 @@ class TestFeHacAdjust:
 
 
 class TestFeHacValidation:
-    def test_requires_lags(self):
-        df = _make_panel()
-        try:
-            oe.fe("y ~ x + z", data=df, entity="entity", time="time",
-                  cov_type="HAC")
-        except ValueError as e:
-            assert "lags" in str(e)
-        else:
-            raise AssertionError("expected ValueError for missing lags")
-
-    def test_requires_time(self):
-        df = _make_panel()
-        try:
-            oe.fe("y ~ x + z", data=df, entity="entity", cov_type="HAC", lags=2)
-        except ValueError as e:
-            assert "time" in str(e)
-        else:
-            raise AssertionError("expected ValueError for missing time")
+    @pytest.mark.parametrize("kwargs, msg", [
+        ({"entity": "entity", "time": "time"}, "lags"),
+        ({"entity": "entity", "lags": 2}, "time"),
+    ])
+    def test_missing_required_arg(self, kwargs, msg):
+        with pytest.raises(ValueError, match=msg):
+            oe.fe("y ~ x + z", data=_make_panel(), cov_type="HAC", **kwargs)
 
 
 class TestFeHacRParity:

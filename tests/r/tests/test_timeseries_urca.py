@@ -16,13 +16,13 @@ available cross-tool anchor on the R side (judgment call 3).  The formal
 p-value anchor remains the Stata side.  Do not read the absence of a p-value
 assertion here as an inconsistency -- it is a documented source limitation.
 
-KPSS has two separate tests (judgment call 1):
-  1. ``TestKPSSMatchedBandwidth`` -- a genuine cross-tool *computational-
+KPSS has two separate checks (judgment call 1):
+  1. matched bandwidth (in ``test_statistics_match_urca``) -- a genuine cross-tool *computational-
      equivalence* check: OE ``kpss(lags=4)`` vs R ``ur.kpss(lag="short")``.
      ``ur.kpss`` cannot take an arbitrary integer lag (only ``"short"`` /
      ``"long"``), so matching its bandwidth and comparing the statistic is the
      correct shape of the test -- NOT a tolerance relaxation.
-  2. ``TestKPSSDefaultConfig`` -- a self-consistency regression guard pinning
+  2. ``test_kpss_default_config`` -- a self-consistency regression guard pinning
      OE's *own* default-config output (Hobijn et al. autolag, lags=9 for this
      series).  OE's default deliberately diverges from R's default (lags=4) by
      design (documented convention), so this is NOT a cross-tool test; it exists
@@ -62,14 +62,10 @@ INPUT_CSV = (
     / "r" / "fixtures" / "inputs" / "ur_input.csv"
 )
 
-R_ADF_C = read_r("ur_adf_c")
-R_ADF_CT = read_r("ur_adf_ct")
-R_PP_C = read_r("ur_pp_c")
-R_PP_CT = read_r("ur_pp_ct")
-R_KPSS_C = read_r("ur_kpss_c")
-R_KPSS_CT = read_r("ur_kpss_ct")
-R_ZA_C = read_r("ur_za_c")
-R_ZA_CT = read_r("ur_za_ct")
+R_REF = {
+    trend: {t: read_r(f"ur_{t}_{trend}") for t in ("adf", "pp", "kpss", "za")}
+    for trend in ("c", "ct")
+}
 
 # OE's own default-config KPSS output, pinned for the self-consistency guard
 # (Hobijn et al. autolag -> lags=9 on this 200-obs series).  See docstring.
@@ -87,141 +83,75 @@ def _r_short_bandwidth(y: pd.Series) -> int:
     return int(4 * (n / 100.0) ** 0.25)
 
 
-class TestADFUr:
-    """ADF vs R ``ur.df`` -- statistic equality (cross-tool)."""
-
-    def test_c_statistic(self):
-        oe_r = oe.adf(_y(), lags=0, trend="c")
-        npt.assert_allclose(oe_r.stat, R_ADF_C["stat"], rtol=RTOL_TIGHT)
-
-    def test_ct_statistic(self):
-        oe_r = oe.adf(_y(), lags=0, trend="ct")
-        npt.assert_allclose(oe_r.stat, R_ADF_CT["stat"], rtol=RTOL_TIGHT)
+_TRENDS = pytest.mark.parametrize("trend", ["c", "ct"])
 
 
-class TestPPUr:
-    """PP vs R ``ur.pp`` -- statistic equality (cross-tool, DOCUMENTED EXCEPTION).
+@_TRENDS
+def test_statistics_match_urca(trend):
+    """Statistic equality vs R ``urca`` (cross-tool).
 
-    R ``ur.pp`` is called with ``lag="short"`` (bandwidth floor(4*(n/100)^0.25));
-    OE mirrors that exact bandwidth via ``bandwidth="fixed"`` so the comparison
-    is a like-for-like computational-equivalence check on the *bandwidth*.
-
-    However, R's ``ur.pp`` Z-tau statistic uses the **dependent-variable** (y_t)
-    variance in the long-run correction term, whereas arch (and Stata) use the
-    **regressor** (y_{t-1}) variance -- the textbook Hamilton form. The two
-    quantities are mathematically distinct and differ by ~1.4e-5 (c) / ~5.9e-6
-    (ct); OE matches Stata to 8e-9, R matches its own formula to 1e-15. This is a
-    source-confirmed convention difference (NOT tolerable noise) documented in
-    docs/timeseries-backend-recon.md; the PP-vs-R assertions therefore use
-    ``PP_R_RTOL`` (2e-5), an intentional, evidenced exception to rule 2's 1e-6
-    ceiling.
+    * ADF vs ``ur.df``; Zivot-Andrews vs ``ur.za`` (R-only anchor: no Stata base
+      command exists for ZA).
+    * KPSS matched bandwidth: OE ``kpss(lags=4)`` vs ``ur.kpss(lag="short")``.
+      This is NOT the default-config test -- it pins R's ``lag="short"``
+      bandwidth and confirms OE reproduces the same statistic with it.
+    * PP vs ``ur.pp(lag="short")``; OE mirrors that exact bandwidth via
+      ``bandwidth="fixed"``.  DOCUMENTED EXCEPTION: R's ``ur.pp`` Z-tau uses the
+      **dependent-variable** (y_t) variance in the long-run correction term,
+      whereas arch (and Stata) use the **regressor** (y_{t-1}) variance -- the
+      textbook Hamilton form.  The two differ by ~1.4e-5 (c) / ~5.9e-6 (ct); OE
+      matches Stata to 8e-9, R matches its own formula to 1e-15.  This
+      source-confirmed convention difference (docs/timeseries-backend-recon.md)
+      is why PP uses ``PP_R_RTOL`` (2e-5), an evidenced exception to rule 2.
     """
-
-    def test_c_statistic(self):
-        y = _y()
-        bw = _r_short_bandwidth(y)
-        oe_r = oe.pp(y, trend="c", bandwidth="fixed", lags=bw)
-        npt.assert_allclose(oe_r.stat, R_PP_C["stat"], rtol=PP_R_RTOL)
-
-    def test_ct_statistic(self):
-        y = _y()
-        bw = _r_short_bandwidth(y)
-        oe_r = oe.pp(y, trend="ct", bandwidth="fixed", lags=bw)
-        npt.assert_allclose(oe_r.stat, R_PP_CT["stat"], rtol=PP_R_RTOL)
-
-
-class TestKPSSMatchedBandwidth:
-    """Matched-bandwidth cross-check: OE ``kpss(lags=4)`` vs R ``ur.kpss(short)``.
-
-    This is NOT the default-config parity test -- it pins R's ``lag="short"``
-    bandwidth and confirms OE reproduces the same statistic with the same
-    bandwidth.  See module docstring (judgment call 1).
-    """
-
-    def test_c_statistic(self):
-        y = _y()
-        bw = _r_short_bandwidth(y)
-        oe_r = oe.kpss(y, lags=bw)
-        npt.assert_allclose(oe_r.stat, R_KPSS_C["stat"], rtol=RTOL_TIGHT)
-
-    def test_ct_statistic(self):
-        y = _y()
-        bw = _r_short_bandwidth(y)
-        oe_r = oe.kpss(y, trend="ct", lags=bw)
-        npt.assert_allclose(oe_r.stat, R_KPSS_CT["stat"], rtol=RTOL_TIGHT)
+    y = _y()
+    ref = R_REF[trend]
+    bw = _r_short_bandwidth(y)
+    npt.assert_allclose(oe.adf(y, lags=0, trend=trend).stat, ref["adf"]["stat"],
+                        rtol=RTOL_TIGHT)
+    npt.assert_allclose(oe.kpss(y, trend=trend, lags=bw).stat, ref["kpss"]["stat"],
+                        rtol=RTOL_TIGHT)
+    npt.assert_allclose(oe.zivot_andrews(y, trend=trend, lags=0).stat,
+                        ref["za"]["stat"], rtol=RTOL_TIGHT)
+    npt.assert_allclose(oe.pp(y, trend=trend, bandwidth="fixed", lags=bw).stat,
+                        ref["pp"]["stat"], rtol=PP_R_RTOL)
 
 
-class TestKPSSDefaultConfig:
+@pytest.mark.parametrize("trend, expected", [
+    ("c", OE_KPSS_C_DEFAULT), ("ct", OE_KPSS_CT_DEFAULT),
+])
+def test_kpss_default_config(trend, expected):
     """Self-consistency guard for OE's *own* default KPSS configuration.
 
     OE's default uses the Hobijn et al. (1998) data-dependent bandwidth
     (lags=9 here), which deliberately differs from R's ``lag="short"`` default
-    (lags=4).  This test pins OE's default output so a refactor cannot change
-    the default behavior silently.  It is a regression guard, not a cross-tool
+    (lags=4).  This pins OE's default output so a refactor cannot change the
+    default behavior silently.  It is a regression guard, not a cross-tool
     equality test.
     """
-
-    def test_c_default(self):
-        oe_r = oe.kpss(_y())
-        assert oe_r.lags == 9
-        npt.assert_allclose(oe_r.stat, OE_KPSS_C_DEFAULT, rtol=1e-9)
-
-    def test_ct_default(self):
-        oe_r = oe.kpss(_y(), trend="ct")
-        assert oe_r.lags == 9
-        npt.assert_allclose(oe_r.stat, OE_KPSS_CT_DEFAULT, rtol=1e-9)
+    oe_r = oe.kpss(_y(), trend=trend)
+    assert oe_r.lags == 9
+    npt.assert_allclose(oe_r.stat, expected, rtol=1e-9)
 
 
-class TestZivotAndrewsUr:
-    """Zivot-Andrews vs R ``ur.za`` -- statistic equality (R-only anchor).
-
-    No Stata base command exists for ZA; R ``urca`` is the sole external anchor.
-    """
-
-    def test_c_statistic(self):
-        oe_r = oe.zivot_andrews(_y(), trend="c", lags=0)
-        npt.assert_allclose(oe_r.stat, R_ZA_C["stat"], rtol=RTOL_TIGHT)
-
-    def test_ct_statistic(self):
-        oe_r = oe.zivot_andrews(_y(), trend="ct", lags=0)
-        npt.assert_allclose(oe_r.stat, R_ZA_CT["stat"], rtol=RTOL_TIGHT)
-
-
-class TestADFCriticalValueVintageGap:
-    """FUTURE_WORK TS-1 (line ~252): OE's printed ADF critical values do NOT
-    match R ``urca``'s in small samples.
+@pytest.mark.xfail(
+    strict=True,
+    reason="TS-1 (FUTURE_WORK line ~252): OE ADF CV = arch MacKinnon (2010);"
+    " R urca CV = banded Fuller (1976). 5% quantile differs by ~3.8e-3 (c) /"
+    " ~2.8e-3 (ct) >> 1e-6 until the Fuller-vintage table is ported.",
+)
+@_TRENDS
+def test_adf_cv5_matches_urca(trend):
+    """FUTURE_WORK TS-1: OE's printed ADF critical values do NOT match R
+    ``urca``'s in small samples.
 
     OE surfaces arch's MacKinnon (2010) table (``cv_vintage`` label
     "MacKinnon (2010)"); R ``ur.df`` prints its banded Fuller (1976) quantiles.
-    Both are *labelled* as the source of truth -- the statistic (asserted equal
-    above) is the genuine cross-tool anchor -- but the tabulated small-N
-    quantiles diverge well above the 1e-6 parity ceiling.  These xfail tests
-    pin the REAL divergence at the 5% quantile so a future port of the
-    Fuller/ERS vintage tables (the TS-1 "implementation path") is caught as an
-    xpass.  Standing rule 2: never loosen tolerance -- the gap is captured, not
-    hidden.
+    The statistic (asserted equal above) is the genuine cross-tool anchor, but
+    the tabulated small-N quantiles diverge well above the 1e-6 parity ceiling.
+    This strict xfail pins the REAL divergence at the 5% quantile so a future
+    port of the Fuller/ERS vintage tables is caught as an xpass.
     """
-
-    @pytest.mark.xfail(
-        strict=True,
-        reason="TS-1 (FUTURE_WORK line ~252): OE ADF CV = arch MacKinnon (2010);"
-        " R urca CV = banded Fuller (1976). 5% quantile differs by ~3.8e-3 "
-        ">> 1e-6 until the Fuller-vintage table is ported.",
-    )
-    def test_c_cv5_matches_urca(self):
-        oe_r = oe.adf(_y(), lags=0, trend="c")
-        npt.assert_allclose(
-            oe_r.critical_values["5%"], R_ADF_C["cv5"], atol=1e-6
-        )
-
-    @pytest.mark.xfail(
-        strict=True,
-        reason="TS-1 (FUTURE_WORK line ~252): OE ADF CV = arch MacKinnon (2010);"
-        " R urca CV = banded Fuller (1976). ct 5% quantile differs by ~2.8e-3 "
-        ">> 1e-6 until the Fuller-vintage table is ported.",
-    )
-    def test_ct_cv5_matches_urca(self):
-        oe_r = oe.adf(_y(), lags=0, trend="ct")
-        npt.assert_allclose(
-            oe_r.critical_values["5%"], R_ADF_CT["cv5"], atol=1e-6
-        )
+    oe_r = oe.adf(_y(), lags=0, trend=trend)
+    npt.assert_allclose(oe_r.critical_values["5%"], R_REF[trend]["adf"]["cv5"],
+                        atol=1e-6)

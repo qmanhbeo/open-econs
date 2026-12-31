@@ -60,97 +60,33 @@ def _oe_result() -> oe.GardnerResult:
     )
 
 
-class TestGardnerBasic:
-    """R parity: Gardner DID2S basic ATT and SE."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.oe = _oe_result()
-        self.r = R_GARDNER
-
-    def test_nobs(self):
-        assert self.oe.nobs == self.r["N"]
-
-    def test_att(self):
-        npt.assert_allclose(self.oe.att, self.r["att"], rtol=RTOL)
-
-    def test_se(self):
-        npt.assert_allclose(self.oe.att_se, self.r["se"], rtol=RTOL)
-
-    def test_t_stat(self):
-        npt.assert_allclose(self.oe.att_t_stat, self.r["t_stat"], rtol=RTOL)
-
-    def test_p_value(self):
-        npt.assert_allclose(self.oe.att_p_value, self.r["p_value"], rtol=RTOL)
-
-    def test_r_squared(self):
-        npt.assert_allclose(self.oe.r_squared, self.r["r_squared"], rtol=RTOL)
-
-    def test_adj_r_squared(self):
-        npt.assert_allclose(
-            self.oe.adj_r_squared, self.r["adj_r_squared"], rtol=RTOL,
-        )
-
-    def test_sigma2(self):
-        npt.assert_allclose(self.oe.sigma2, self.r["sigma2"], rtol=RTOL)
+@pytest.fixture(scope="module")
+def res():
+    return _oe_result()
 
 
-class TestGardnerCoefficients:
-    """R parity: Gardner DID2S coefficient table."""
+def test_gardner_matches_r(res):
+    """ATT, SE, inference, fit stats and the cluster-robust VCE vs did2s.
 
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.oe = _oe_result()
-        self.r = R_GARDNER
-
-    def test_coef_names(self):
-        assert list(self.oe.coefficients.index) == [self.r["coef_names"]]
-
-    def test_coef_value(self):
-        npt.assert_allclose(
-            self.oe.coefficients.values, self.r["att"], rtol=RTOL,
-        )
-
-    def test_se_value(self):
-        npt.assert_allclose(
-            self.oe.std_errors.values, self.r["se"], rtol=RTOL,
-        )
-
-
-class TestGardnerVCE:
-    """R parity: Gardner DID2S variance-covariance matrices."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.oe = _oe_result()
-        self.r = R_GARDNER
-
-    def test_vce_clustered(self):
-        """Cluster-robust VCE matches R's cov.scaled.
-
-        This is the critical test: the two-stage IF must include IF_fs
-        (first-stage estimation uncertainty).  A naive single-stage
-        VCE would give ~0.1757 instead of the correct 0.2526.
-        """
-        npt.assert_allclose(
-            self.oe.vcov().values[0, 0],
-            self.r["vce_clustered"][0],
-            rtol=RTOL,
-        )
+    The VCE is the critical check: the two-stage IF must include IF_fs
+    (first-stage estimation uncertainty).  A naive single-stage VCE would give
+    ~0.1757 instead of the correct 0.2526.
+    """
+    r = R_GARDNER
+    assert res.nobs == r["N"]
+    assert list(res.coefficients.index) == [r["coef_names"]]
+    npt.assert_allclose(
+        [res.att, res.att_se, res.att_t_stat, res.att_p_value, res.r_squared,
+         res.adj_r_squared, res.sigma2, res.coefficients.values[0],
+         res.std_errors.values[0], res.vcov().values[0, 0]],
+        [r["att"], r["se"], r["t_stat"], r["p_value"], r["r_squared"],
+         r["adj_r_squared"], r["sigma2"], r["att"], r["se"],
+         r["vce_clustered"][0]],
+        rtol=RTOL,
+    )
 
 
-class TestGardnerSummary:
-    """Smoke test: summary() and tidy() return without error."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        self.oe = _oe_result()
-
-    def test_tidy_shape(self):
-        tidy = self.oe.tidy()
-        assert tidy.shape == (1, 7)
-
-    def test_summary_string(self):
-        s = self.oe.summary()
-        assert "Gardner" in s
-        assert "ATT" in s
+def test_tidy_and_summary(res):
+    assert res.tidy().shape == (1, 7)
+    s = res.summary()
+    assert "Gardner" in s and "ATT" in s

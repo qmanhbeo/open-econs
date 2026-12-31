@@ -35,108 +35,41 @@ R_BAL = read_r("did_cs_balanced")
 R_UNBAL = read_r("did_cs_unbalanced")
 
 
-def _oe_att_gt(oe_r: oe.CsDiDResult) -> dict[tuple[int, int], float]:
-    gt = oe_r.att_group_time
-    return {(int(r.cohort), int(r.time)): r.att for r in gt.itertuples()}
+_INPUTS = Path(__file__).resolve().parents[2] / "stata" / "fixtures" / "inputs"
+
+# panel -> (input csv, entity cutoff, first treated entity, R fixture)
+#   balanced:   20 entities, g=3 treated at t=3, g=5 entities 20-29 excluded.
+#   unbalanced: 23 entities, 15 never-treated + 8 g=3
+#               (R ``att_gt(allow_unbalanced_panel=TRUE)``).
+_PANELS = {
+    "balanced": ("df_panel.csv", 20, 10, R_BAL),
+    "unbalanced": ("df_panel_unbalanced.csv", 23, 15, R_UNBAL),
+}
 
 
-def _oe_se_gt(oe_r: oe.CsDiDResult) -> dict[tuple[int, int], float]:
-    gt = oe_r.att_group_time
-    return {(int(r.cohort), int(r.time)): r.se for r in gt.itertuples()}
+@pytest.fixture(scope="module", params=list(_PANELS))
+def case(request):
+    fname, n_ent, first_treated, ref = _PANELS[request.param]
+    df = pd.read_csv(_INPUTS / fname)
+    df = df[df["entity"] < n_ent].copy()
+    df["treat"] = 0.0
+    df.loc[(df["entity"] >= first_treated) & (df["time"] >= 3), "treat"] = 1.0
+    res = oe.did_cs(
+        df, y="y", entity="entity", time="time", treatment="treat",
+        covariates=["x", "z"], method="dripw",
+        control_cohorts="never_treated",
+    )
+    return res, ref
 
 
-class TestCsDiDRParityBalanced:
-    """R parity: doubly-robust (dripw) with covariates x, z — balanced panel.
-
-    Validates against R ``did::att_gt()`` + ``aggte(type="simple")`` on the
-    same balanced fixture data used by the Stata ``csdid`` tests (20 entities,
-    g=3 treated at t=3, g=5 excluded).
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        df = pd.read_csv(
-            Path(__file__).resolve().parents[2] / "stata" / "fixtures" / "inputs" / "df_panel.csv"
-        )
-        # Balanced: keep entities 0-19 (gvar=5 entities 20-29 excluded)
-        df = df[df["entity"] < 20].copy()
-        df["treat"] = 0.0
-        df.loc[(df["entity"] >= 10) & (df["time"] >= 3), "treat"] = 1.0
-        self.oe_r = oe.did_cs(
-            df, y="y", entity="entity", time="time", treatment="treat",
-            covariates=["x", "z"], method="dripw",
-            control_cohorts="never_treated",
-        )
-
-    def test_cell_att_g3_t3(self):
-        gt = _oe_att_gt(self.oe_r)
-        npt.assert_allclose(gt[(3, 3)], R_BAL["b_g3_t2_3"], rtol=RTOL)
-
-    def test_cell_att_g3_t4(self):
-        gt = _oe_att_gt(self.oe_r)
-        npt.assert_allclose(gt[(3, 4)], R_BAL["b_g3_t3_4"], rtol=RTOL)
-
-    def test_cell_se_g3_t3(self):
-        gt = _oe_se_gt(self.oe_r)
-        npt.assert_allclose(gt[(3, 3)], R_BAL["se_g3_t2_3"], rtol=RTOL)
-
-    def test_cell_se_g3_t4(self):
-        gt = _oe_se_gt(self.oe_r)
-        npt.assert_allclose(gt[(3, 4)], R_BAL["se_g3_t3_4"], rtol=RTOL)
-
-    def test_aggregated_att_simple(self):
-        npt.assert_allclose(self.oe_r.att, R_BAL["agg_att_simple"], rtol=RTOL)
-
-    def test_aggregated_se(self):
-        """D9 highest-value assertion: OE IF-based SE vs R did::aggte overall.se."""
-        npt.assert_allclose(self.oe_r.att_se, R_BAL["agg_se_simple"], rtol=RTOL)
-
-    def test_cell_count(self):
-        assert len(self.oe_r.att_group_time) == 2
-
-
-class TestCsDiDRParityUnbalanced:
-    """R parity: doubly-robust (dripw) with covariates — unbalanced panel.
-
-    Validates against R ``did::att_gt(allow_unbalanced_panel=TRUE)`` on the
-    unbalanced fixture (23 entities, 15 never-treated + 8 g=3).
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self):
-        df = pd.read_csv(
-            Path(__file__).resolve().parents[2] / "stata" / "fixtures" / "inputs" / "df_panel_unbalanced.csv"
-        )
-        df = df[df["entity"] < 23].copy()
-        df["treat"] = 0.0
-        df.loc[(df["entity"] >= 15) & (df["time"] >= 3), "treat"] = 1.0
-        self.oe_r = oe.did_cs(
-            df, y="y", entity="entity", time="time", treatment="treat",
-            covariates=["x", "z"], method="dripw",
-            control_cohorts="never_treated",
-        )
-
-    def test_unbalanced_cell_att_g3_t3(self):
-        gt = _oe_att_gt(self.oe_r)
-        npt.assert_allclose(gt[(3, 3)], R_UNBAL["b_g3_t2_3"], rtol=RTOL)
-
-    def test_unbalanced_cell_att_g3_t4(self):
-        gt = _oe_att_gt(self.oe_r)
-        npt.assert_allclose(gt[(3, 4)], R_UNBAL["b_g3_t3_4"], rtol=RTOL)
-
-    def test_unbalanced_cell_se_g3_t3(self):
-        gt = _oe_se_gt(self.oe_r)
-        npt.assert_allclose(gt[(3, 3)], R_UNBAL["se_g3_t2_3"], rtol=RTOL)
-
-    def test_unbalanced_cell_se_g3_t4(self):
-        gt = _oe_se_gt(self.oe_r)
-        npt.assert_allclose(gt[(3, 4)], R_UNBAL["se_g3_t3_4"], rtol=RTOL)
-
-    def test_unbalanced_aggregated_att(self):
-        npt.assert_allclose(self.oe_r.att, R_UNBAL["agg_att_simple"], rtol=RTOL)
-
-    def test_unbalanced_aggregated_se(self):
-        npt.assert_allclose(self.oe_r.att_se, R_UNBAL["agg_se_simple"], rtol=RTOL)
-
-    def test_unbalanced_cell_count(self):
-        assert len(self.oe_r.att_group_time) == 2
+def test_att_gt_and_simple_aggregate_match_r(case):
+    """DR-DiD (dripw, covariates x, z) cell ATT/SE and aggte(type="simple")."""
+    res, ref = case
+    gt = res.att_group_time
+    assert len(gt) == 2
+    cells = {(int(r.cohort), int(r.time)): (r.att, r.se) for r in gt.itertuples()}
+    got = [cells[(3, 3)][0], cells[(3, 4)][0], cells[(3, 3)][1], cells[(3, 4)][1],
+           res.att, res.att_se]
+    want = [ref["b_g3_t2_3"], ref["b_g3_t3_4"], ref["se_g3_t2_3"], ref["se_g3_t3_4"],
+            ref["agg_att_simple"], ref["agg_se_simple"]]
+    npt.assert_allclose(got, want, rtol=RTOL)

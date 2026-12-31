@@ -12,6 +12,7 @@ from __future__ import annotations
 import numpy as np
 import numpy.testing as npt
 import pandas as pd
+import pytest
 
 import open_econs as oe
 from ..r_runner import read_r
@@ -21,33 +22,11 @@ INPUT = pd.read_csv("tests/r/fixtures/inputs/qreg_input.csv")
 R_TOL = 1e-6
 
 
-class TestRCoefficients:
-    def test_qreg_beta_q50_matches_r(self):
-        r = read_r("qreg")
-        res = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=0.5, se_method="ker")
-        npt.assert_allclose(res.coefficients.values, r["q50"]["coef"], atol=R_TOL)
-
-    def test_qreg_beta_q25_matches_r(self):
-        r = read_r("qreg")
-        res = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=0.25, se_method="ker")
-        npt.assert_allclose(res.coefficients.values, r["q25"]["coef"], atol=R_TOL)
-
-
-class TestRKernelSE:
-    """R ``summary.rq(se="ker", hs=TRUE)`` == ``se_method='ker'``."""
-
-    def test_qreg_se_q50_matches_r(self):
-        r = read_r("qreg")
-        res = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=0.5, se_method="ker")
-        npt.assert_allclose(res.std_errors.values, r["q50"]["se"], atol=R_TOL)
-
-    def test_qreg_se_q25_matches_r(self):
-        r = read_r("qreg")
-        res = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=0.25, se_method="ker")
-        npt.assert_allclose(res.std_errors.values, r["q25"]["se"], atol=R_TOL)
-
-    def test_vcov_diagonal_matches_r(self):
-        r = read_r("qreg")
-        res = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=0.5, se_method="ker")
-        diag = np.sqrt(np.diag(res.vcov().values))
-        npt.assert_allclose(diag, r["q50"]["se"], atol=R_TOL)
+@pytest.mark.parametrize("tau, key", [(0.5, "q50"), (0.25, "q25")])
+def test_qreg_ker_matches_r(tau, key):
+    """Coefficients and R ``summary.rq(se="ker", hs=TRUE)`` == ``se_method='ker'``."""
+    ref = read_r("qreg")[key]
+    res = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=tau, se_method="ker")
+    npt.assert_allclose(res.coefficients.values, ref["coef"], atol=R_TOL)
+    npt.assert_allclose(res.std_errors.values, ref["se"], atol=R_TOL)
+    npt.assert_allclose(np.sqrt(np.diag(res.vcov().values)), ref["se"], atol=R_TOL)

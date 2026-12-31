@@ -60,91 +60,13 @@ DF_VAR_INPUT = pd.read_csv("tests/r/fixtures/inputs/var_input.csv")
 RTOL = 1e-4
 
 
-class TestJohansenCase2R:
-    """Case 2: R ecdet="const" → Stata trend(rconstant)."""
-
-    @pytest.fixture(scope="class")
-    def result(self):
-        return oe.johansen_cointegration(
-            DF_VAR_INPUT, case=2, k_ar_diff=1, signif=0.05,
-        )
-
-    def test_trace_r0(self, result):
-        npt.assert_allclose(
-            result.trace_stat.iloc[0], R_VAR["trace_case2"][0], rtol=RTOL,
-        )
-
-    def test_trace_r1(self, result):
-        npt.assert_allclose(
-            result.trace_stat.iloc[1], R_VAR["trace_case2"][1], rtol=RTOL,
-        )
-
-    def test_maxeig_r0(self, result):
-        npt.assert_allclose(
-            result.max_eig_stat.iloc[0], R_VAR["maxeig_case2"][0], rtol=RTOL,
-        )
-
-    def test_maxeig_r1(self, result):
-        npt.assert_allclose(
-            result.max_eig_stat.iloc[1], R_VAR["maxeig_case2"][1], rtol=RTOL,
-        )
-
-
-class TestJohansenCase3R:
-    """Case 3: R ecdet="none" → Stata trend(constant)."""
-
-    @pytest.fixture(scope="class")
-    def result(self):
-        return oe.johansen_cointegration(
-            DF_VAR_INPUT, case=3, k_ar_diff=1, signif=0.05,
-        )
-
-    def test_trace_r0(self, result):
-        npt.assert_allclose(
-            result.trace_stat.iloc[0], R_VAR["trace_case3"][0], rtol=RTOL,
-        )
-
-    def test_trace_r1(self, result):
-        npt.assert_allclose(
-            result.trace_stat.iloc[1], R_VAR["trace_case3"][1], rtol=RTOL,
-        )
-
-    def test_maxeig_r0(self, result):
-        npt.assert_allclose(
-            result.max_eig_stat.iloc[0], R_VAR["maxeig_case3"][0], rtol=RTOL,
-        )
-
-    def test_maxeig_r1(self, result):
-        npt.assert_allclose(
-            result.max_eig_stat.iloc[1], R_VAR["maxeig_case3"][1], rtol=RTOL,
-        )
-
-
-class TestJohansenCase4R:
-    """Case 4: R ecdet="trend" → Stata trend(rtrend)."""
-
-    @pytest.fixture(scope="class")
-    def result(self):
-        return oe.johansen_cointegration(
-            DF_VAR_INPUT, case=4, k_ar_diff=1, signif=0.05,
-        )
-
-    def test_trace_r0(self, result):
-        npt.assert_allclose(
-            result.trace_stat.iloc[0], R_VAR["trace_case4"][0], rtol=RTOL,
-        )
-
-    def test_trace_r1(self, result):
-        npt.assert_allclose(
-            result.trace_stat.iloc[1], R_VAR["trace_case4"][1], rtol=RTOL,
-        )
-
-    def test_maxeig_r0(self, result):
-        npt.assert_allclose(
-            result.max_eig_stat.iloc[0], R_VAR["maxeig_case4"][0], rtol=RTOL,
-        )
-
-    def test_maxeig_r1(self, result):
-        npt.assert_allclose(
-            result.max_eig_stat.iloc[1], R_VAR["maxeig_case4"][1], rtol=RTOL,
-        )
+@pytest.mark.parametrize("case", [2, 3, 4], ids=[
+    'case2-ecdet-const', 'case3-ecdet-none', 'case4-ecdet-trend'])
+def test_trace_and_maxeig_match_r(case):
+    """Case 2: ecdet="const" -> trend(rconstant); Case 3: ecdet="none" ->
+    trend(constant); Case 4: ecdet="trend" -> trend(rtrend).  Ranks r=0, 1."""
+    res = oe.johansen_cointegration(DF_VAR_INPUT, case=case, k_ar_diff=1, signif=0.05)
+    npt.assert_allclose(res.trace_stat.iloc[:2].values,
+                        R_VAR[f"trace_case{case}"][:2], rtol=RTOL)
+    npt.assert_allclose(res.max_eig_stat.iloc[:2].values,
+                        R_VAR[f"maxeig_case{case}"][:2], rtol=RTOL)

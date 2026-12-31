@@ -35,125 +35,24 @@ R = read_r("iv")
 _FORMULA = "y ~ w | x ~ z1 + z2"
 
 
-class TestIvRNonRobustDebiased:
-    """OE ``cov_type='nonrobust', debiased=True`` matches R ``AER::ivreg``."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self, iv_input):
-        self.r = R["nonrobust"]
-        self.oe_r = oe.iv(_FORMULA, iv_input, cov_type="nonrobust", debiased=True)
-
-    def test_coefficients(self):
-        npt.assert_allclose(
-            self.oe_r.coefficients.values, self.r["coef"], atol=1e-6
-        )
-
-    def test_standard_errors(self):
-        npt.assert_allclose(
-            self.oe_r.std_errors.values, self.r["se"], atol=1e-6
-        )
+# (R fixture key, OE kwargs).  R's nonrobust/cluster (s2 = SSR/(N-K), G/(G-1)
+# SSC) and vcovHC(type="HC1") (s2 = SSR/(N-K); Stata vce(robust) uses SSR/N)
+# need the ``debiased=True`` rule-15 toggle.  HC0 is hand-rolled
+# (``_iv_hc_sandwich``, instrument-projected regressors) because linearmodels
+# collapses HC0 to HC1.
+_CASES = [
+    ("nonrobust", {"cov_type": "nonrobust"}),
+    ("hc0", {"cov_type": "HC0"}),
+    ("hc1", {"cov_type": "HC1"}),
+    ("hc2", {"cov_type": "HC2"}),
+    ("hc3", {"cov_type": "HC3"}),
+    ("cluster", {"cluster": "id"}),
+]
 
 
-class TestIvRHc1:
-    """OE ``cov_type='HC1', debiased=True`` matches R ``sandwich::vcovHC(type='HC1')``.
-
-    R's ``vcovHC(type="HC1")`` uses ``s2 = SSR/(N-K)``; Stata's ``vce(robust)``
-    uses ``SSR/N``.  Both are labeled "HC1" but differ in the variance scale,
-    so the R-parity test passes ``debiased=True`` (rule 15 toggle).
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, iv_input):
-        self.r = R["hc1"]
-        self.oe_r = oe.iv(_FORMULA, iv_input, cov_type="HC1", debiased=True)
-
-    def test_coefficients(self):
-        npt.assert_allclose(
-            self.oe_r.coefficients.values, self.r["coef"], atol=1e-6
-        )
-
-    def test_standard_errors(self):
-        npt.assert_allclose(
-            self.oe_r.std_errors.values, self.r["se"], atol=1e-6
-        )
-
-
-class TestIvRHc0:
-    """OE ``cov_type='HC0'`` matches R ``sandwich::vcovHC(type='HC0')``.
-
-    linearmodels collapses HC0 to HC1, so OE hand-rolls the MacKinnon-White
-    sandwich (``_iv_hc_sandwich``) using the instrument-projected regressors,
-    reproducing R's ``sandwich::vcovHC(type="HC0")`` to <=1e-6.
-    """
-
-    @pytest.fixture(autouse=True)
-    def _run(self, iv_input):
-        self.r = R["hc0"]
-        self.oe_r = oe.iv(_FORMULA, iv_input, cov_type="HC0", debiased=True)
-
-    def test_coefficients(self):
-        npt.assert_allclose(
-            self.oe_r.coefficients.values, self.r["coef"], atol=1e-6
-        )
-
-    def test_standard_errors(self):
-        npt.assert_allclose(
-            self.oe_r.std_errors.values, self.r["se"], atol=1e-6
-        )
-
-
-class TestIvRHc2:
-    """OE ``cov_type='HC2'`` matches R ``sandwich::vcovHC(type='HC2')``."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self, iv_input):
-        self.r = R["hc2"]
-        self.oe_r = oe.iv(_FORMULA, iv_input, cov_type="HC2", debiased=True)
-
-    def test_coefficients(self):
-        npt.assert_allclose(
-            self.oe_r.coefficients.values, self.r["coef"], atol=1e-6
-        )
-
-    def test_standard_errors(self):
-        npt.assert_allclose(
-            self.oe_r.std_errors.values, self.r["se"], atol=1e-6
-        )
-
-
-class TestIvRHc3:
-    """OE ``cov_type='HC3'`` matches R ``sandwich::vcovHC(type='HC3')``."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self, iv_input):
-        self.r = R["hc3"]
-        self.oe_r = oe.iv(_FORMULA, iv_input, cov_type="HC3", debiased=True)
-
-    def test_coefficients(self):
-        npt.assert_allclose(
-            self.oe_r.coefficients.values, self.r["coef"], atol=1e-6
-        )
-
-    def test_standard_errors(self):
-        npt.assert_allclose(
-            self.oe_r.std_errors.values, self.r["se"], atol=1e-6
-        )
-
-
-class TestIvRClusterDebiased:
-    """OE ``cluster='id', debiased=True`` matches R ``sandwich::vcovCL``."""
-
-    @pytest.fixture(autouse=True)
-    def _run(self, iv_input):
-        self.r = R["cluster"]
-        self.oe_r = oe.iv(_FORMULA, iv_input, cluster="id", debiased=True)
-
-    def test_coefficients(self):
-        npt.assert_allclose(
-            self.oe_r.coefficients.values, self.r["coef"], atol=1e-6
-        )
-
-    def test_standard_errors(self):
-        npt.assert_allclose(
-            self.oe_r.std_errors.values, self.r["se"], atol=1e-6
-        )
+@pytest.mark.parametrize("key, kwargs", _CASES, ids=[c[0] for c in _CASES])
+def test_iv_matches_r(iv_input, key, kwargs):
+    ref = R[key]
+    res = oe.iv(_FORMULA, iv_input, debiased=True, **kwargs)
+    npt.assert_allclose(res.coefficients.values, ref["coef"], atol=1e-6)
+    npt.assert_allclose(res.std_errors.values, ref["se"], atol=1e-6)

@@ -27,21 +27,8 @@ R_VAR = read_r("var_basic")
 DF_VAR_INPUT = pd.read_csv("tests/r/fixtures/inputs/var_input.csv")
 
 
-class TestVARLagOrderRIC:
+def test_selected_lags_match_varselect():
     """OE standard IC selected lags vs R ``VARselect``."""
-
-    @pytest.fixture(scope="class")
-    def result(self):
-        return oe.var_select_order(DF_VAR_INPUT, maxlags=5, trend="c")
-
-    def test_aic_selected_lag(self, result):
-        assert result.selected["aic"] == R_VAR["selected_lag"]["aic"]
-
-    def test_bic_selected_lag(self, result):
-        assert result.selected["bic"] == R_VAR["selected_lag"]["bic"]
-
-    def test_hqic_selected_lag(self, result):
-        assert result.selected["hqic"] == R_VAR["selected_lag"]["hqic"]
-
-    def test_fpe_selected_lag(self, result):
-        assert result.selected["fpe"] == R_VAR["selected_lag"]["fpe"]
+    res = oe.var_select_order(DF_VAR_INPUT, maxlags=5, trend="c")
+    for ic in ("aic", "bic", "hqic", "fpe"):
+        assert res.selected[ic] == R_VAR["selected_lag"][ic], ic
