@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.4.5] - 2026-12-31
+## [1.4.5] - 2027-01-01
 
 Patch: fixes for problems a new user hits on day one. No API changes.
 
