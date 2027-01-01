@@ -135,8 +135,8 @@ def oaxaca(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> result = oe.oaxaca("income ~ education + age + female", data=df, by="female")
+    >>> import verimetrics as vm
+    >>> result = vm.oaxaca("income ~ education + age + female", data=df, by="female")
     >>> result.tidy()
     """
     bootstrap_n = reps

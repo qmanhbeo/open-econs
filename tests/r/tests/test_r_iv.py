@@ -25,7 +25,7 @@ from __future__ import annotations
 import numpy.testing as npt
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 from ..r_runner import read_r
 
 pytestmark = pytest.mark.r
@@ -53,6 +53,6 @@ _CASES = [
 @pytest.mark.parametrize("key, kwargs", _CASES, ids=[c[0] for c in _CASES])
 def test_iv_matches_r(iv_input, key, kwargs):
     ref = R[key]
-    res = oe.iv(_FORMULA, iv_input, convention="r", **kwargs)
+    res = vm.iv(_FORMULA, iv_input, convention="r", **kwargs)
     npt.assert_allclose(res.coefficients.values, ref["coef"], atol=1e-6)
     npt.assert_allclose(res.std_errors.values, ref["se"], atol=1e-6)

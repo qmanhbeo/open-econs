@@ -111,9 +111,9 @@ formula `b(-i) = b - (X'X)^{-1} X_i' e_i / (1 - h_ii)`.
 ## Usage
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 
-r = oe.ols("y ~ x1 + x2", data=df)   # cov_type defaults to "nonrobust"
+r = vm.ols("y ~ x1 + x2", data=df)   # cov_type defaults to "nonrobust"
 
 # Autocorrelation
 bg = r.bg_test(lags=1)               # {"lm_stat","lm_pvalue","f_stat","f_pvalue","df"}

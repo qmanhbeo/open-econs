@@ -65,7 +65,7 @@ def warn_few_clusters(result: Any, data: Any) -> None:
                 f"Only {g} clusters in '{c}'. Cluster-robust standard errors "
                 f"are unreliable with fewer than about {FEW_CLUSTERS} clusters "
                 "and tend to be too small (Cameron and Miller 2015). "
-                "oe.boottest(result, '<coefficient>', data=...) gives a wild "
+                "vm.boottest(result, '<coefficient>', data=...) gives a wild "
                 "cluster bootstrap p-value that stays reliable.",
                 FewClustersWarning,
                 stacklevel=3,

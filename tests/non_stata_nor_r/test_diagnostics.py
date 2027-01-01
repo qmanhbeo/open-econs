@@ -14,7 +14,7 @@ import pytest
 import statsmodels.api as sm
 from statsmodels.stats.outliers_influence import OLSInfluence
 
-import verimetrics as oe
+import verimetrics as vm
 
 
 @pytest.fixture(scope="module")
@@ -25,7 +25,7 @@ def fitted():
     x2 = rng.standard_normal(n)
     X = np.column_stack([np.ones(n), x1, x2])
     y = X @ np.array([1.0, 2.0, -1.5]) + rng.standard_normal(n)
-    r = oe.ols("y ~ x1 + x2", data=pd.DataFrame({"y": y, "x1": x1, "x2": x2}))
+    r = vm.ols("y ~ x1 + x2", data=pd.DataFrame({"y": y, "x1": x1, "x2": x2}))
     return r, sm.OLS(y, X).fit(), X.shape
 
 

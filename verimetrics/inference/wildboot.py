@@ -1,8 +1,8 @@
-"""Wild cluster bootstrap tests (``oe.boottest``).
+"""Wild cluster bootstrap tests (``vm.boottest``).
 
 Implements the wild cluster *restricted* bootstrap (WCR, Cameron, Gelbach and
-Miller 2008) for one linear restriction ``beta_j = r`` after ``oe.ols`` or
-``oe.fe`` with one-way clustering, following the closed-form algorithm of
+Miller 2008) for one linear restriction ``beta_j = r`` after ``vm.ols`` or
+``vm.fe`` with one-way clustering, following the closed-form algorithm of
 Roodman, MacKinnon, Nielsen and Webb (2019), "Fast and wild: Bootstrap
 inference in Stata using boottest", *Stata Journal* 19(1).  It reproduces
 Stata's ``boottest`` and R's ``fwildclusterboot::boottest``.
@@ -142,7 +142,7 @@ def boottest(
 
     Parameters
     ----------
-    result : result of :func:`oe.ols` or :func:`oe.fe`
+    result : result of :func:`vm.ols` or :func:`vm.fe`
         The fitted model (unweighted).
     param : str
         The coefficient to test, as named in ``result.coefficients``.
@@ -173,8 +173,8 @@ def boottest(
 
     Examples
     --------
-    >>> m = oe.ols("y ~ x1 + x2", data=df, cluster="state")
-    >>> oe.boottest(m, "x1", data=df).p_value
+    >>> m = vm.ols("y ~ x1 + x2", data=df, cluster="state")
+    >>> vm.boottest(m, "x1", data=df).p_value
     """
     call = {"param": param, "cluster": cluster, "r": r, "reps": reps,
             "weights": weights, "seed": seed, "level": level}
@@ -183,7 +183,7 @@ def boottest(
     X_df = getattr(result, "_X", None)
     if X_df is None or not hasattr(result, "residuals"):
         raise SpecificationError(
-            "boottest() works after oe.ols() and oe.fe() for now."
+            "boottest() works after vm.ols() and vm.fe() for now."
         )
     rcall = vars(result).get("call") or {}
     if rcall.get("weights") is not None:

@@ -1,4 +1,4 @@
-"""R (stats::arima) parity tests for ARIMA/ARMA(1,1) (``oe.arima`` vs R).
+"""R (stats::arima) parity tests for ARIMA/ARMA(1,1) (``vm.arima`` vs R).
 
 Fixture inputs
 --------------
@@ -25,7 +25,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -60,7 +60,7 @@ R_ARIMA = read_r("arima_arma11")
 def test_arma11_matches_r():
     """ARMA(1,1) coefficients + log-likelihood vs R ``stats::arima``."""
     y = pd.read_csv(INPUT_CSV)["y"].astype(float).reset_index(drop=True)
-    r = oe.arima(y, order=(1, 0, 1), trend="c")
+    r = vm.arima(y, order=(1, 0, 1), trend="c")
     npt.assert_allclose(float(r.params["const"]), R_ARIMA["cons"], rtol=0, atol=ATOL_CONST)
     npt.assert_allclose([float(r.params["ar.L1"]), float(r.params["ma.L1"])],
                         [R_ARIMA["ar1"], R_ARIMA["ma1"]], rtol=RTOL_COEF)

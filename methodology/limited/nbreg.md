@@ -1,8 +1,8 @@
 # Negative Binomial Regression in Python — Stata `nbreg` / R `fixest::fenegbin` / `glm.nb` Parity
 
-`open-econs` implements **negative binomial regression** via `oe.nbreg()`,
+`open-econs` implements **negative binomial regression** via `vm.nbreg()`,
 hand-rolled inside the HDFE demeaning core (the same alternating-projections
-IRLS engine that powers `oe.poisson`). There is **no `pyfixest.fenegbin`** in
+IRLS engine that powers `vm.poisson`). There is **no `pyfixest.fenegbin`** in
 pyfixest 0.60.0 and **Stata's base `nbreg` has no fixed-effect absorption** (Stata
 NB-FE lives only in `xtnbreg, fe`), so we could not wrap an external package and
 had to implement NB1/NB2 directly. This note records the mathematics, the
@@ -58,7 +58,7 @@ report `lnalpha = log(α)` (Stata `e(lnalpha)`) and `theta = 1/α` (R
 
 ## 2. Standard errors — the convention crosswalk (ROOT CAUSE, rule 16)
 
-Point estimates from `oe.nbreg(const)` (NB2 gamma mixture) agree with **both**
+Point estimates from `vm.nbreg(const)` (NB2 gamma mixture) agree with **both**
 R `glm.nb` / `fixest::fenegbin` **and** Stata `nbreg, dispersion(mean)` to
 `< 1e-9` on this dataset (mean `μ ≈ 1.1`, so NB1 ≈ NB2). The **standard errors**
 and the **`dispersion(constant)` MLE** do NOT agree across tools. Two genuine
@@ -74,12 +74,12 @@ MLEs**, not just different SE conventions:
 | `dispersion(mean)`   | 0.492896 | alpha = 1.0563 | -836.538 |
 | `dispersion(constant)` | 0.414535 | delta = 1.2636 | -842.203 |
 
-`oe.nbreg(dispersion="const")` is the **textbook NB2 gamma mixture** (Var =
+`vm.nbreg(dispersion="const")` is the **textbook NB2 gamma mixture** (Var =
 `μ + α·μ²`), which reproduces Stata `dispersion(mean)` point estimates exactly
 (x1 = 0.492896, α = 1.0563, ll = -836.538) and equals R `glm.nb` /
 `fixest::fenegbin`. It does **NOT** reproduce Stata's `dispersion(constant)`.
 
-`oe.nbreg(dispersion="const_stata")` reproduces Stata's `dispersion(constant)`
+`vm.nbreg(dispersion="const_stata")` reproduces Stata's `dispersion(constant)`
 (Var = `μ·(1 + δ)`, `δ = exp(lndelta)`, source `nbreg_al.ado`): x1 = 0.414535,
 δ = 1.2636, ll = -842.203 — matched to machine precision. This is a
 **source-confirmed, model-level divergence**, now exposed as a toggle
@@ -108,7 +108,7 @@ the same toggle and is the validated deliverable. Default `"fixest"` keeps R
 
 ### 2.3 `vcov_backend` toggle (rule 15)
 
-`oe.nbreg` exposes **`vcov_backend`**, mirroring `oe.poisson`:
+`vm.nbreg` exposes **`vcov_backend`**, mirroring `vm.poisson`:
 
 * **`"fixest"` (DEFAULT)** — `k_adj=True, G_adj=True`. Matches R `fixest`
   (and `glm.nb` OIM) to `1e-6`.
@@ -122,7 +122,7 @@ the same toggle and is the validated deliverable. Default `"fixest"` keeps R
 
 ## 3. Verified numbers (probe: N=600, 30 firms × 4 years, NB2 overdispersed)
 
-| Quantity                          | `oe.nbreg`        | Stata `nbreg`        | R `glm.nb` / `fenegbin` |
+| Quantity                          | `vm.nbreg`        | Stata `nbreg`        | R `glm.nb` / `fenegbin` |
 |-----------------------------------|--------------------|----------------------|-------------------------|
 | Pooled NB2 x1                     | 0.492896           | `disp(mean)` 0.492896 | `glm.nb` 0.492896       |
 | Pooled NB2 x2                     | −0.207754          | `disp(mean)` −0.207754| `glm.nb` −0.207754      |
@@ -144,10 +144,10 @@ loosened.
 ## 4. Usage (Stata-manual style)
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 
 # Pooled NB2 (default) — matches R glm.nb / Stata nbreg, dispersion(mean)
-r = oe.nbreg("y ~ x1 + x2", data=df)
+r = vm.nbreg("y ~ x1 + x2", data=df)
 r.tidy(); r.summary()
 r.alpha()          # overdispersion alpha (Stata e(alpha))
 r.lnalpha()        # log(alpha)
@@ -157,19 +157,19 @@ r.margins()        # AME on count scale
 r.predict()        # fitted conditional means
 
 # Pooled NB1
-r1 = oe.nbreg("y ~ x1 + x2", data=df, dispersion="mean")
+r1 = vm.nbreg("y ~ x1 + x2", data=df, dispersion="mean")
 
 # Stata nbreg, dispersion(constant) MLE (== Stata to machine precision)
-rc = oe.nbreg("y ~ x1 + x2", data=df, dispersion="const_stata")
+rc = vm.nbreg("y ~ x1 + x2", data=df, dispersion="const_stata")
 
 # Stata nbreg non-clustered OIM SEs (full observed-information Hessian)
-rc_se = oe.nbreg("y ~ x1 + x2", data=df, dispersion="const_stata",
+rc_se = vm.nbreg("y ~ x1 + x2", data=df, dispersion="const_stata",
                  vcov_backend="stata")
 
 # NB2 with fixed effects (matches R fixest::fenegbin) + cluster-robust SEs
-rfe = oe.nbreg("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
+rfe = vm.nbreg("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
                cluster="firm")
-rfe_stata = oe.nbreg("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
+rfe_stata = vm.nbreg("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
                      cluster="firm", vcov_backend="stata")
 ```
 

@@ -1,6 +1,6 @@
 # Tutorial: Instrumental variables (2SLS)
 
-This tutorial fits a two-stage least-squares IV model with `oe.iv()`. Every
+This tutorial fits a two-stage least-squares IV model with `vm.iv()`. Every
 code block runs as written, in order.
 
 ## 1. Setup with endogeneity
@@ -8,7 +8,7 @@ code block runs as written, in order.
 ```python
 import numpy as np
 import pandas as pd
-import verimetrics as oe
+import verimetrics as vm
 
 rng = np.random.default_rng(1)
 n = 600
@@ -29,10 +29,10 @@ the exogenous regressors (with the intercept), then the endogenous regressors,
 then, after the second `~`, the excluded instruments.
 
 ```python
-res = oe.iv("y ~ 1 | x ~ z1", data=df)          # intercept + endogenous x, instrumented by z1
+res = vm.iv("y ~ 1 | x ~ z1", data=df)          # intercept + endogenous x, instrumented by z1
 print(res.summary())
 
-res2 = oe.iv("y ~ w | x ~ z1 + z2", data=df)    # control w, two instruments (overidentified)
+res2 = vm.iv("y ~ w | x ~ z1 + z2", data=df)    # control w, two instruments (overidentified)
 ```
 
 > The old two-part syntax `y ~ x | z`, which treated every regressor as
@@ -55,8 +55,8 @@ Newey-West. `convention="r"` uses R's small-sample scaling (`AER::ivreg` with
 `sandwich`) instead of Stata's.
 
 ```python
-res_iid = oe.iv("y ~ w | x ~ z1 + z2", data=df, vcov="iid")
-res_r = oe.iv("y ~ w | x ~ z1 + z2", data=df, convention="r")
+res_iid = vm.iv("y ~ w | x ~ z1 + z2", data=df, vcov="iid")
+res_r = vm.iv("y ~ w | x ~ z1 + z2", data=df, convention="r")
 ```
 
 ## 4. Overidentification

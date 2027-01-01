@@ -1,4 +1,4 @@
-"""Stata parity tests for ARIMA/ARMA(1,1) (``oe.arima`` vs Stata ``arima``).
+"""Stata parity tests for ARIMA/ARMA(1,1) (``vm.arima`` vs Stata ``arima``).
 
 Fixture inputs
 --------------
@@ -27,7 +27,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -60,7 +60,7 @@ S_ARIMA = read_stata("arima_arma11")
 def test_arima_arma11_parity():
     """ARMA(1,1) coefficients + log-likelihood vs Stata ``arima`` (one fit)."""
     y = pd.read_csv(ARMA_INPUT)["y"].astype(float).reset_index(drop=True)
-    r = oe.arima(y, order=(1, 0, 1), trend="c")
+    r = vm.arima(y, order=(1, 0, 1), trend="c")
     npt.assert_allclose(float(r.params["const"]), S_ARIMA["cons"], rtol=0, atol=ATOL_CONST)
     npt.assert_allclose(
         [r.params["ar.L1"], r.params["ma.L1"]],

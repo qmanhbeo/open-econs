@@ -113,8 +113,8 @@ def ols(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> result = oe.ols("income ~ education + age", data=df)
+    >>> import verimetrics as vm
+    >>> result = vm.ols("income ~ education + age", data=df)
     >>> result.tidy()
     >>> result.coefficients["education"]
     """

@@ -169,7 +169,7 @@ def white_cov(J: np.ndarray, resid: np.ndarray, kind: str = "HC2") -> np.ndarray
         Residuals ``y - f(x, theta_hat)`` at the solution, shape ``(n,)``.
     kind : {"HC0", "HC1", "HC2", "HC3"}, default "HC2"
         Which MacKinnon-White estimator to use.  ``"HC2"`` matches the library's
-        default robust SE (the same default as ``oe.ols``).
+        default robust SE (the same default as ``vm.ols``).
 
     Returns
     -------

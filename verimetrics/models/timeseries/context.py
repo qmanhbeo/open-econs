@@ -52,8 +52,8 @@ class TimeSeriesContext:
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> ctx = oe.TimeSeriesContext(df, time="date")
+    >>> import verimetrics as vm
+    >>> ctx = vm.TimeSeriesContext(df, time="date")
     >>> g = ctx.garch("y", p=1, q=1)
     >>> a = ctx.adf("y")
     >>> m = ctx.arima("y", order=(1, 0, 1))

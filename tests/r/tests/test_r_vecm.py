@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 pytestmark = pytest.mark.r
 
@@ -24,7 +24,7 @@ DF_VAR_INPUT = pd.read_csv("tests/r/fixtures/inputs/var_input.csv")
 
 
 def test_vecm_and_vec2var_structure():
-    vecm = oe.vecm_fit(DF_VAR_INPUT, k_ar_diff=1, coint_rank=1, deterministic="co")
+    vecm = vm.vecm_fit(DF_VAR_INPUT, k_ar_diff=1, coint_rank=1, deterministic="co")
     assert (vecm.neqs, vecm.k_ar, vecm.coint_rank) == (2, 2, 1)
     assert vecm.alpha.shape == (2, 1)
     assert vecm.beta.shape == (2, 1)
@@ -32,7 +32,7 @@ def test_vecm_and_vec2var_structure():
     assert np.isfinite(vecm.llf) and vecm.llf < 0
     assert vecm.nobs > 0
 
-    var = oe.vec2var(vecm)
+    var = vm.vec2var(vecm)
     assert (var.k_ar, var.neqs) == (2, 2)
     assert var.coefs.shape == (2, 2, 2)
     # 'co' -> intercept: params has neqs*k_ar + neqs rows (2*2 + 2 = 6)

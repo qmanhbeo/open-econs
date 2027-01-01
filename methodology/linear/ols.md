@@ -6,8 +6,8 @@ aliases:
   - WLS
 category: linear
 api:
-  - oe.ols()
-  - oe.reg()
+  - vm.ols()
+  - vm.reg()
   - ctx.ols()
 panel_api: []
 panel_context_api: []
@@ -270,29 +270,29 @@ When `weights` is specified:
 
 | open-econs | Stata | Notes |
 |------------|-------|-------|
-| `oe.ols("y ~ x1 + x2", data=df)` | `reg y x1 x2` | HC2 default vs Stata classical default |
-| `oe.ols("y ~ x1 + x2", data=df, cov_type="HC1")` | `reg y x1 x2, robust` | Matches Stata's `vce(robust)` |
-| `oe.ols("y ~ x1 + x2", data=df, cluster="cl")` | `reg y x1 x2, vce(cluster cl)` | Cluster SE |
-| `oe.ols("y ~ x1 + x2", data=df, cluster=["a","b"])` | `reghdfe y x1 x2, cluster(a b)` | Multi-way cluster |
-| `oe.ols("y ~ x1 + x2", data=df, cov_type="HAC", lags=2, time="t", hac_adjust=True)` | `newey y x1 x2, lag(2)` | HAC matching Stata |
+| `vm.ols("y ~ x1 + x2", data=df)` | `reg y x1 x2` | HC2 default vs Stata classical default |
+| `vm.ols("y ~ x1 + x2", data=df, cov_type="HC1")` | `reg y x1 x2, robust` | Matches Stata's `vce(robust)` |
+| `vm.ols("y ~ x1 + x2", data=df, cluster="cl")` | `reg y x1 x2, vce(cluster cl)` | Cluster SE |
+| `vm.ols("y ~ x1 + x2", data=df, cluster=["a","b"])` | `reghdfe y x1 x2, cluster(a b)` | Multi-way cluster |
+| `vm.ols("y ~ x1 + x2", data=df, cov_type="HAC", lags=2, time="t", hac_adjust=True)` | `newey y x1 x2, lag(2)` | HAC matching Stata |
 
 ### R
 
 | open-econs | R | Notes |
 |------------|---|-------|
-| `oe.ols("y ~ x1 + x2")` | `lm(y ~ x1 + x2, data=df)` | — |
-| `oe.ols("y ~ x1 + x2", cov_type="HC2")` | `lmtest::coeftest(lm(...), vcov=vcovHC(type="HC2"))` | Both default to HC2 |
-| `oe.ols("y ~ x1 + x2", cluster="cl")` | `lmtest::coeftest(lm(...), vcov=vcovCL(cluster=~cl))` | — |
-| `oe.ols("y ~ x1 + x2", cov_type="HAC", lags=2)` | `lmtest::coeftest(lm(...), vcov=NeweyWest(lag=2, adjust=F))` | Both default to no adjustment |
+| `vm.ols("y ~ x1 + x2")` | `lm(y ~ x1 + x2, data=df)` | — |
+| `vm.ols("y ~ x1 + x2", cov_type="HC2")` | `lmtest::coeftest(lm(...), vcov=vcovHC(type="HC2"))` | Both default to HC2 |
+| `vm.ols("y ~ x1 + x2", cluster="cl")` | `lmtest::coeftest(lm(...), vcov=vcovCL(cluster=~cl))` | — |
+| `vm.ols("y ~ x1 + x2", cov_type="HAC", lags=2)` | `lmtest::coeftest(lm(...), vcov=NeweyWest(lag=2, adjust=F))` | Both default to no adjustment |
 
 ## API Examples
 
 ### Basic OLS
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 
-result = oe.ols("income ~ education + age", data=df)
+result = vm.ols("income ~ education + age", data=df)
 print(result.tidy())
 #       Variable      Coef    Std Err        t    P>|t|      0.025      0.975
 # 0   Intercept  4.526102  0.050123  90.3014  0.00000  4.427861  4.624343
@@ -303,23 +303,23 @@ print(result.tidy())
 ### Robust Standard Errors (HC1, matching Stata `reg, robust`)
 
 ```python
-result = oe.ols("income ~ education + age", data=df, cov_type="HC1")
+result = vm.ols("income ~ education + age", data=df, cov_type="HC1")
 ```
 
 ### Clustered Standard Errors
 
 ```python
 # One-way
-result = oe.ols("income ~ education + age", data=df, cluster="province")
+result = vm.ols("income ~ education + age", data=df, cluster="province")
 
 # Two-way (CGM 2011)
-result = oe.ols("income ~ education + age", data=df, cluster=["firm", "year"])
+result = vm.ols("income ~ education + age", data=df, cluster=["firm", "year"])
 ```
 
 ### Newey-West HAC
 
 ```python
-result = oe.ols(
+result = vm.ols(
     "income ~ education + age",
     data=df,
     cov_type="HAC",
@@ -331,7 +331,7 @@ result = oe.ols(
 ### Newey-West HAC Matching Stata
 
 ```python
-result = oe.ols(
+result = vm.ols(
     "income ~ education + age",
     data=df,
     cov_type="HAC",
@@ -344,13 +344,13 @@ result = oe.ols(
 ### Weighted Least Squares
 
 ```python
-result = oe.ols("income ~ education + age", data=df, weights="population")
+result = vm.ols("income ~ education + age", data=df, weights="population")
 ```
 
 ### Context API
 
 ```python
-ctx = oe.Context(df)
+ctx = vm.Context(df)
 r1 = ctx.ols("income ~ education + age")
 r2 = ctx.ols("income ~ education + age", cluster="province")
 ```

@@ -1,7 +1,7 @@
 # Ordered Logit & Ordered Probit in Python — Stata `ologit` / `oprobit` and R `MASS::polr` Parity
 
-`open-econs` implements **ordered logit** (`oe.ologit()`) and **ordered probit**
-(`oe.oprobit()`) via `statsmodels.miscmodels.ordinal_model.OrderedModel`,
+`open-econs` implements **ordered logit** (`vm.ologit()`) and **ordered probit**
+(`vm.oprobit()`) via `statsmodels.miscmodels.ordinal_model.OrderedModel`,
 reconciled to Stata base `ologit` / `oprobit` and R `MASS::polr` (Venables &
 Ripley 2002) to a numeric tolerance of `1e-6` on point estimates, cutpoints,
 log-likelihood, and OIM standard errors. This note records the mathematics, the
@@ -122,7 +122,7 @@ deliverable; the raw-statsmodels 3e-5 gap is never exposed to the user.
    `inv(-H)` with the **exact analytical observation scores** (full `(β,
    cut1…)` vector in Stata's cumulative-cutpoint parameterization, via the
    Jacobian `d(nat)/d(sm)`), and Stata's `n/(n-1)` small-sample factor for HC1.
-   `oe.ologit("y ~ x1+x2+x3", cov_type="HC1")` now matches Stata `ologit,
+   `vm.ologit("y ~ x1+x2+x3", cov_type="HC1")` now matches Stata `ologit,
    vce(robust)` to ≤1e-6 (x1 5.8e-9, x2 2.8e-9, x3 1.3e-8). The `xfail(strict=True)`
    is removed and `tests/stata/tests/test_stata_ordered.py::TestStataOrderedRobustSE`
    is a real passing test. The OIM (nonrobust) SE — the original validated
@@ -135,10 +135,10 @@ deliverable; the raw-statsmodels 3e-5 gap is never exposed to the user.
 ## 5. Usage (Stata-manual style)
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 
 # Ordered logit, OIM SEs (matches Stata ologit / R polr logistic to 1e-6)
-r = oe.ologit("y ~ x1 + x2 + x3", data=df)
+r = vm.ologit("y ~ x1 + x2 + x3", data=df)
 r.tidy()              # coef / SE / z / p / CI table
 r.cutpoints           # cut1, cut2, cut3 (Stata convention)
 r.summary()
@@ -147,10 +147,10 @@ r.predict(type="class")   # predicted category
 r.margins()           # AME on P(Y=j)
 
 # Ordered probit
-rp = oe.oprobit("y ~ x1 + x2 + x3", data=df)
+rp = vm.oprobit("y ~ x1 + x2 + x3", data=df)
 
 # Robust SEs (HC1 = Stata vce(robust) convention; see open-gap note)
-rr = oe.ologit("y ~ x1 + x2 + x3", data=df, cov_type="HC1")
+rr = vm.ologit("y ~ x1 + x2 + x3", data=df, cov_type="HC1")
 ```
 
 Reference equivalents:

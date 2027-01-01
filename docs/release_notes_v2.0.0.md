@@ -11,9 +11,9 @@ Upgrading from 1.x: see [what changed in 2.0](https://github.com/qmanhbeo/open-e
   estimators. `vcov="iid"` gives Stata's plain defaults.
 - **One `vcov=` argument** on every estimator, with one vocabulary:
   `"iid"`, `"HC0"`–`"HC3"`, `"cluster"`, `"HAC"`.
-- **`oe.etable()`**: regression tables for papers, with stars, fixed-effect
+- **`vm.etable()`**: regression tables for papers, with stars, fixed-effect
   rows and export to LaTeX (booktabs), Markdown and HTML.
-- **`oe.boottest()`**: the wild cluster restricted bootstrap for few
+- **`vm.boottest()`**: the wild cluster restricted bootstrap for few
   clusters, matching R `fwildclusterboot` (equal p-values, interval bounds
   to 1e-9). Fits with fewer than 30 clusters now point to it.
 - **Collinear regressors are omitted, as Stata and R do**, with a warning and
@@ -22,8 +22,8 @@ Upgrading from 1.x: see [what changed in 2.0](https://github.com/qmanhbeo/open-e
   crashed.
 - **One set of `tidy()` columns** (`term`, `estimate`, `std_error`,
   `statistic`, `p_value`, `conf_low`, `conf_high`) across every table.
-- **Typed errors**: `oe.SpecificationError`, `oe.DataError`,
-  `oe.CollinearityError`, `oe.ConvergenceError`, still catchable as
+- **Typed errors**: `vm.SpecificationError`, `vm.DataError`,
+  `vm.CollinearityError`, `vm.ConvergenceError`, still catchable as
   `ValueError` / `RuntimeError`.
 - **One `convention="stata"` / `"r"` switch** where Stata and R use
   different small-sample factors.

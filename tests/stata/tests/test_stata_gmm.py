@@ -41,7 +41,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -89,7 +89,7 @@ FLAVORS = [
 @pytest.mark.parametrize(("sfx", "formula", "step", "tol", "check_se", "j_check"),
                          FLAVORS, ids=[f[0] for f in FLAVORS])
 def test_gmm_default_path(df_gmm, sfx, formula, step, tol, check_se, j_check):
-    r = oe.gmm(formula, df_gmm, step=step, vcov="robust")
+    r = vm.gmm(formula, df_gmm, step=step, vcov="robust")
     npt.assert_allclose(r.coefficients.values, _b(sfx), atol=tol)
     if check_se:
         npt.assert_allclose(r.std_errors.values, _se(sfx), atol=tol)
@@ -128,13 +128,13 @@ def test_gmm_two_step_toggle_both_branches(df_gmm, sfx, vce):
     one-step meat) matches the literature / R's ``gmm`` package instead and is
     guarded against accidental regression to Stata parity.
     """
-    oe_stata = oe.gmm(OID, df_gmm, step="two-step", windmeijer=False,
+    oe_stata = vm.gmm(OID, df_gmm, step="two-step", windmeijer=False,
                       robust_meat="two-step", **vce)
     npt.assert_allclose(oe_stata.coefficients.values, _b(sfx), atol=1e-6)
     npt.assert_allclose(oe_stata.std_errors.values, _se(sfx), atol=1e-6)
     assert oe_stata.hansen_j_dof == 3
     npt.assert_allclose(oe_stata.hansen_j, S[f"J_{sfx}"], atol=1e-6)
 
-    oe_default = oe.gmm(OID, df_gmm, step="two-step", **vce)
+    oe_default = vm.gmm(OID, df_gmm, step="two-step", **vce)
     gap = np.max(np.abs(oe_default.std_errors.values - np.array(_se(sfx))))
     assert gap > 1e-3, f"default gmm() unexpectedly matches Stata {sfx} SEs"

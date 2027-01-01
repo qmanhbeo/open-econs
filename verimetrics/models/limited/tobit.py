@@ -89,8 +89,8 @@ def tobit(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.tobit("y ~ x1 + x2", data=df, left=0)
+    >>> import verimetrics as vm
+    >>> r = vm.tobit("y ~ x1 + x2", data=df, left=0)
     >>> r.tidy(); r.sigma; r.summary()
     >>> r.predict(type="y")          # E[y | x]  (observed, censored-aware)
     >>> r.predict(type="ystar")      # E[y* | x] (latent)

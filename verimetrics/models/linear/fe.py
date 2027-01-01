@@ -59,9 +59,9 @@ def fe(
         kwargs::
 
             # 3-way FE
-            oe.fe("y ~ x", data=df, fixed_effects=["firm", "year", "industry"])
+            vm.fe("y ~ x", data=df, fixed_effects=["firm", "year", "industry"])
             # same as 2-way via entity/time
-            oe.fe("y ~ x", data=df, entity="firm", time="year")
+            vm.fe("y ~ x", data=df, entity="firm", time="year")
 
         Internally this maps to ``pyfixest``'s ``| f1 + f2 + ...`` syntax.
     cluster : str or list of str, optional
@@ -137,11 +137,11 @@ def fe(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.fe("y ~ x1 + x2", data=df, entity="country", time="year")
+    >>> import verimetrics as vm
+    >>> r = vm.fe("y ~ x1 + x2", data=df, entity="country", time="year")
     >>> r.tidy()
     >>> # 3-way fixed effects
-    >>> r = oe.fe("y ~ x1", data=df, fixed_effects=["firm", "year", "industry"])
+    >>> r = vm.fe("y ~ x1", data=df, fixed_effects=["firm", "year", "industry"])
     """
     _cluster_eff = cluster
     if (

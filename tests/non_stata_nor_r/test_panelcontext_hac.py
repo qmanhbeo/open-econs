@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 from verimetrics.core.cov import _as_int_labels, newey_west_cov
 
 
@@ -33,7 +33,7 @@ def df_hac() -> pd.DataFrame:
 
 @pytest.fixture(scope="module")
 def ctx(df_hac):
-    return oe.PanelContext(df_hac, entity="id", time="t")
+    return vm.PanelContext(df_hac, entity="id", time="t")
 
 
 def test_kernel_and_hac_aliases_and_lags(ctx):

@@ -24,7 +24,7 @@ import pandas as pd
 import pytest
 import statsmodels.api as sm
 
-import verimetrics as oe
+import verimetrics as vm
 
 
 def _ar1_data(n: int = 220, rho: float = 0.55, seed: int = 7) -> pd.DataFrame:
@@ -47,7 +47,7 @@ def test_hac_matches_statsmodels(hac_adjust: bool) -> None:
     df = _ar1_data()
     X = sm.add_constant(df[["x1", "x2"]])
     for lags in (1, 3, 5):
-        oe_r = oe.ols(
+        oe_r = vm.ols(
             "y ~ x1 + x2", data=df, vcov="HAC", lags=lags,
             time="time", hac_adjust=hac_adjust,
         )
@@ -62,4 +62,4 @@ def test_hac_requires_lags() -> None:
     """Newey-West HAC must error without an explicit lag (Stata-style)."""
     df = _ar1_data()
     with pytest.raises(ValueError):
-        oe.ols("y ~ x1 + x2", data=df, vcov="HAC", time="time")
+        vm.ols("y ~ x1 + x2", data=df, vcov="HAC", time="time")

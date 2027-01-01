@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 
 def _sim_staggered(tau=2.0, n=200, T=6, seed=0):
@@ -42,7 +42,7 @@ def _sim_staggered(tau=2.0, n=200, T=6, seed=0):
 
 
 def _fit(df, **kw):
-    return oe.did_cs(df, outcome="y", entity="entity", time="time", treatment="treat", **kw)
+    return vm.did_cs(df, outcome="y", entity="entity", time="time", treatment="treat", **kw)
 
 
 def test_hac_lags0_equals_cluster_se():

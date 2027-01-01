@@ -1,18 +1,18 @@
 # Tutorial: Synthetic Control
 
 open-econs implements the Abadie–Diamond–Hainmueller synthetic control **core
-point estimator** (`oe.synth`) plus ADH permutation inference
+point estimator** (`vm.synth`) plus ADH permutation inference
 (`placebo_space` / `placebo_time`). The estimator mirrors R's `Synth` (primary
 reference) and Stata's `synth` (secondary reference).
 
-> **API note.** `oe.synth`, `oe.placebo_space`, and `oe.placebo_time` are all
+> **API note.** `vm.synth`, `vm.placebo_space`, and `vm.placebo_time` are all
 > top-level exports, so the inference helpers can be called directly as
-> `oe.placebo_space` / `oe.placebo_time`.
+> `vm.placebo_space` / `vm.placebo_time`.
 
 ```python
 import numpy as np
 import pandas as pd
-import verimetrics as oe
+import verimetrics as vm
 ```
 
 ## 1. Simulate a balanced panel
@@ -43,12 +43,12 @@ df = (y.reset_index().melt(id_vars="unit")
 
 ## 2. Fit the synthetic control
 
-`oe.synth` takes the panel positionally and everything else by name.
+`vm.synth` takes the panel positionally and everything else by name.
 `pre_period` is the last pre-treatment period; `post_period` is the first
 post-treatment period.
 
 ```python
-res = oe.synth(
+res = vm.synth(
     df, outcome="y", treated_unit=treated, donor_pool=donors,
     entity="unit", time="year",
     pre_period=1999, post_period=2000,
@@ -93,11 +93,11 @@ date. The ADH p-value is the fraction of placebo post/pre-MSPE ratios that are
 at least as large as the treated unit's own ratio.
 
 ```python
-ps = oe.placebo_space(res, df)       # optional: exclude_pre_mspe_multiple=10
+ps = vm.placebo_space(res, df)       # optional: exclude_pre_mspe_multiple=10
 print(ps.summary())
 ps.p_value
 
-pt = oe.placebo_time(res, df)
+pt = vm.placebo_time(res, df)
 print(pt.summary())
 pt.p_value
 ```
@@ -113,7 +113,7 @@ directly for inspection.
 
 ## 6. Parity note
 
-- `oe.synth` mirrors R `Synth` (predictor standardization by `1/sd`, two-start
+- `vm.synth` mirrors R `Synth` (predictor standardization by `1/sd`, two-start
   outer `V` optimization, inner `W` QP solved by SLSQP) and is checked against
   Stata `synth`. Because the inner `W` problem is a unique convex QP, **`W`,
   pre-MSPE, and the gap path agree closely** with R; the predictor-weight vector

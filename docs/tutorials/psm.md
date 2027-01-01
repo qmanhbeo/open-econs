@@ -2,26 +2,26 @@
 
 open-econs provides a full matching + balance + sensitivity workflow:
 
-- `oe.psm` — nearest-neighbour 1:1 propensity-score matching **with replacement**
+- `vm.psm` — nearest-neighbour 1:1 propensity-score matching **with replacement**
   (Abadie–Imbens robust SE), returning an ATE.
-- `oe.cem` — Coarsened Exact Matching, returning strata and ATT weights for a
+- `vm.cem` — Coarsened Exact Matching, returning strata and ATT weights for a
   downstream weighted regression.
-- `oe.balance` — covariate balance table (standardized mean differences, variance
+- `vm.balance` — covariate balance table (standardized mean differences, variance
   ratios, weighted t-tests).
-- `oe.rosenbaum_bounds` — Rosenbaum sensitivity analysis for hidden bias in
+- `vm.rosenbaum_bounds` — Rosenbaum sensitivity analysis for hidden bias in
   matched pairs.
 
 These map to R's `MatchIt` / `Matching` and Stata's `teffects psmatch` /
 `rbounds`. `PSMResult` and `CEMResult` also expose a convenience `.balance()`;
 `PSMResult` additionally exposes `.sensitivity()` which delegates to
-`oe.rosenbaum_bounds` on the stored match pairs.
+`vm.rosenbaum_bounds` on the stored match pairs.
 
 ## 1. Simulate a treated/control sample
 
 ```python
 import numpy as np
 import pandas as pd
-import verimetrics as oe
+import verimetrics as vm
 
 rng = np.random.default_rng(3)
 n = 1000
@@ -38,7 +38,7 @@ df = pd.DataFrame({"y": y, "treat": treat, "x1": x1, "x2": x2})
 ## 2. Propensity-score matching (1:1 NN, with replacement)
 
 ```python
-res = oe.psm(df, treatment="treat", covariates=["x1", "x2"])
+res = vm.psm(df, treatment="treat", covariates=["x1", "x2"])
 res.tidy()
 ```
 
@@ -75,7 +75,7 @@ t-test per covariate. After good matching, `|SMD|` should be small (convention:
 checked with the raw data:
 
 ```python
-oe.balance(df, treatment="treat", covariates=["x1", "x2"])
+vm.balance(df, treatment="treat", covariates=["x1", "x2"])
 ```
 
 ## 4. Coarsened Exact Matching (CEM)
@@ -85,13 +85,13 @@ Estimate the ATT with a weighted OLS on the matched subset (use `HC3` robust
 SEs, **not** cluster-by-stratum, because CEM strata have no paired structure):
 
 ```python
-cem_res = oe.cem(df, treatment="treat", covariates=["x1", "x2"])
+cem_res = vm.cem(df, treatment="treat", covariates=["x1", "x2"])
 cem_res.summary()
 
 m = cem_res.matched.values.astype(bool)
 md = df.loc[m].copy()
 md["cem_w"] = cem_res.weights.loc[m].values
-att = oe.ols("y ~ treat", data=md, weights="cem_w", vcov="HC3")
+att = vm.ols("y ~ treat", data=md, weights="cem_w", vcov="HC3")
 att.tidy()                      # the `treat` coefficient is the ATT
 
 cem_res.balance(covariates=["x1", "x2"])   # balance on the CEM-matched sample
@@ -103,7 +103,7 @@ cem_res.balance(covariates=["x1", "x2"])   # balance on the CEM-matched sample
 ## 5. Rosenbaum sensitivity bounds
 
 `PSMResult.sensitivity()` extracts the within-pair outcome differences and runs
-Rosenbaum bounds for hidden bias. (Equivalently call `oe.rosenbaum_bounds`
+Rosenbaum bounds for hidden bias. (Equivalently call `vm.rosenbaum_bounds`
 directly on a vector of pair differences.)
 
 ```python
@@ -115,7 +115,7 @@ rb.critical_gamma          # smallest Gamma where the upper-bound p > 0.05
 `RosenbaumBoundsResult` reports the lower and upper bound p-values for each
 `Γ` (`.tidy()` columns `gamma`, `lower_bound_p`, `upper_bound_p`), and `.critical_gamma` — the smallest `Γ` at which the
 upper-bound p-value rises above 0.05. A larger `critical_gamma` means the
-finding is more robust to unobserved confounding. `oe.rosenbaum_bounds`
+finding is more robust to unobserved confounding. `vm.rosenbaum_bounds`
 implements the Wilcoxon signed-rank bounds (Rosenbaum 2002), validated against
 Stata `rbounds`.
 

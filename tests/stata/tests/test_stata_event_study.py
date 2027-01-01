@@ -7,7 +7,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -41,13 +41,13 @@ def _period_from_oe_name(name: str) -> float:
     ids=["m1", "m2"],
 )
 def test_event_study_parity(df_es, prefix, formula, extra):
-    """Compare oe.event_study() against the Stata fixture at rtol=1e-6.
+    """Compare vm.event_study() against the Stata fixture at rtol=1e-6.
 
     N and df_r are asserted *before* coefficient/sigma checks: if the sample
     differs, no downstream comparison is meaningful.
     """
     s = S_ES
-    r = oe.event_study(formula, data=df_es, treatment="treated", post="post", vcov="HC2")
+    r = vm.event_study(formula, data=df_es, treatment="treated", post="post", vcov="HC2")
 
     assert r.nobs == int(s[f"{prefix}N"])
     npt.assert_equal(r.nobs - len(r.coefficients), int(s[f"{prefix}df_r"]))

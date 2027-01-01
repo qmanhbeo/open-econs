@@ -12,7 +12,7 @@ headless and safe to run in CI.)
 import numpy as np
 import pandas as pd
 
-import verimetrics as oe
+import verimetrics as vm
 
 
 def _panel(n=200, T=8, seed=0):
@@ -29,10 +29,10 @@ def main() -> None:
     df = _panel()
 
     # Stata: reg y x
-    print(oe.ols("y ~ x", data=df).summary())
+    print(vm.ols("y ~ x", data=df).summary())
 
     # Stata: xtreg y x, fe  (entity + time fixed effects)
-    pc = oe.PanelContext(df, entity="firm", time="year")
+    pc = vm.PanelContext(df, entity="firm", time="year")
     print(pc.fe("y ~ x").summary())
 
     # Stata: xtreg y x, re
@@ -40,10 +40,10 @@ def main() -> None:
 
     # Stata: ivregress 2sls y (x = z)
     df["z"] = df["x"] + np.random.normal(size=len(df))
-    print(oe.iv("y ~ 1 | x ~ z", data=df).summary())
+    print(vm.iv("y ~ 1 | x ~ z", data=df).summary())
 
     # Stata: xtabond / xtdpdsys style dynamic panel (Arellano-Bond)
-    print(oe.abond("y ~ x", data=df, entity="firm", time="year").summary())
+    print(vm.abond("y ~ x", data=df, entity="firm", time="year").summary())
 
     # Stata: did / staggered DiD (Callaway & Sant'Anna)
     rng = np.random.default_rng(5)
@@ -53,13 +53,13 @@ def main() -> None:
         m = df["firm"] == e
         treat[m.values] = (df.loc[m, "year"] >= ad[e]).astype(float).values
     df["treat"] = treat
-    print(oe.did_cs(df, outcome="y", entity="firm", time="year", treatment="treat").summary())
+    print(vm.did_cs(df, outcome="y", entity="firm", time="year", treatment="treat").summary())
 
     # Regression discontinuity
     rx = rng.uniform(-1, 1, size=1000)
     ry = rx + 2.0 * (rx >= 0).astype(float) + rng.normal(size=1000)
     rdd_df = pd.DataFrame({"y": ry, "x": rx, "treat": (rx >= 0).astype(float)})
-    print(oe.rdd(rdd_df, outcome="y", running="x", cutoff=0.0).summary())
+    print(vm.rdd(rdd_df, outcome="y", running="x", cutoff=0.0).summary())
 
 
 if __name__ == "__main__":

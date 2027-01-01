@@ -5,12 +5,12 @@
 2.0 makes every breaking change at once so the 2.x line can stay stable:
 robust standard errors by default, one `vcov=` argument, keyword-only
 options, one set of `tidy()` columns, typed errors, and Stata/R-style
-handling of collinear regressors. It adds `oe.etable()` and `oe.boottest()`.
+handling of collinear regressors. It adds `vm.etable()` and `vm.boottest()`.
 Upgrading: [docs/migrating_to_2.0.md](docs/migrating_to_2.0.md).
 
 ### Added
 
-- **`oe.boottest()`: wild cluster bootstrap for few clusters.** The wild
+- **`vm.boottest()`: wild cluster bootstrap for few clusters.** The wild
   cluster restricted bootstrap p-value and confidence interval for one
   coefficient after `ols` or `fe` with one-way clustering, as Stata
   `boottest` and R `fwildclusterboot` compute them. With few clusters all
@@ -21,7 +21,7 @@ Upgrading: [docs/migrating_to_2.0.md](docs/migrating_to_2.0.md).
 - **R fixtures built on GitHub runners.** Pushing a `fixtures/*` branch runs
   the R generators and commits their output to that branch
   (`.github/workflows/r-fixtures.yml`).
-- **`oe.etable()`: regression tables for papers.** Put several results side
+- **`vm.etable()`: regression tables for papers.** Put several results side
   by side, with significance stars, standard errors in parentheses,
   observations, fixed effects, R² and the standard-error type. Print it as
   text or export it with `.to_latex()` (booktabs), `.to_markdown()`,
@@ -76,7 +76,7 @@ This part covers standard errors.
   Stata robust and cluster checks now pass at 1e-6 (they allowed 1e-3).
 - **Fix:** `ols(cluster=["firm"])` (a one-element list) silently used HC2;
   it now clusters on `firm`, the same as `cluster="firm"`.
-- **Removed:** `oe.Context` (use the top-level functions, or `PanelContext` /
+- **Removed:** `vm.Context` (use the top-level functions, or `PanelContext` /
   `TimeSeriesContext` for panel and time-series structure), the
   `PanelContext.ols/logit/probit` pass-throughs, and the deprecated
   `staggered_did` / `did_sun_abraham` aliases (use `did_cs` / `did_sa`).
@@ -87,8 +87,8 @@ This part covers standard errors.
   positionally and every other argument by keyword; data-first estimators
   (`did_cs`, `did_sa`, `did_gardner`, `rdd`, `density_test`, `psm`, `cem`,
   `balance`, `synth`, `ardl_fit`, `uecm_fit`, `ardl_select_order`) take
-  only `data` positionally. `oe.rdd(df, "y", "x", 0.0)` becomes
-  `oe.rdd(df, outcome="y", running="x", cutoff=0.0)`.
+  only `data` positionally. `vm.rdd(df, "y", "x", 0.0)` becomes
+  `vm.rdd(df, outcome="y", running="x", cutoff=0.0)`.
 - **One name per concept.** The outcome column is `outcome=` everywhere
   (was `y=` in `did_cs`, `did_sa`, `did_gardner`, `rdd` and the ARDL
   functions); bootstrap replications are `reps=` (was `bootstrap_n=` in

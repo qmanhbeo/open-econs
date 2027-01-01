@@ -605,8 +605,8 @@ def psm(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.psm(df, treatment="t", covariates=["x1", "x2"])
+    >>> import verimetrics as vm
+    >>> r = vm.psm(df, treatment="t", covariates=["x1", "x2"])
     >>> r.tidy()
     >>> r.summary()
     """

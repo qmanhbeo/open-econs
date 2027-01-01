@@ -280,8 +280,8 @@ def iv(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.iv("y ~ w1 + w2 | x1 ~ z1 + z2", data=df)
+    >>> import verimetrics as vm
+    >>> r = vm.iv("y ~ w1 + w2 | x1 ~ z1 + z2", data=df)
     >>> r.tidy()
     >>> r.first_stage()
     >>> r.cragg_donald_stat

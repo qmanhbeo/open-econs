@@ -46,8 +46,8 @@ def logit(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.logit("y ~ x1 + x2", data=df)
+    >>> import verimetrics as vm
+    >>> r = vm.logit("y ~ x1 + x2", data=df)
     >>> r.tidy()
     >>> r.margins()
     """

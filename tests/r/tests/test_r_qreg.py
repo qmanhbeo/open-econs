@@ -14,7 +14,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 from ..r_runner import read_r
 
 INPUT = pd.read_csv("tests/r/fixtures/inputs/qreg_input.csv")
@@ -26,7 +26,7 @@ R_TOL = 1e-6
 def test_qreg_ker_matches_r(tau, key):
     """Coefficients and R ``summary.rq(se="ker", hs=TRUE)`` == ``convention="r"``."""
     ref = read_r("qreg")[key]
-    res = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=tau, convention="r")
+    res = vm.quantile_reg("y ~ x1 + x2", INPUT, tau=tau, convention="r")
     npt.assert_allclose(res.coefficients.values, ref["coef"], atol=R_TOL)
     npt.assert_allclose(res.std_errors.values, ref["se"], atol=R_TOL)
     npt.assert_allclose(np.sqrt(np.diag(res.vcov().values)), ref["se"], atol=R_TOL)

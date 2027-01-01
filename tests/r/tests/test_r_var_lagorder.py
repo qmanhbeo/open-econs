@@ -16,7 +16,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -29,6 +29,6 @@ DF_VAR_INPUT = pd.read_csv("tests/r/fixtures/inputs/var_input.csv")
 
 def test_selected_lags_match_varselect():
     """OE standard IC selected lags vs R ``VARselect``."""
-    res = oe.var_select_order(DF_VAR_INPUT, maxlags=5, trend="c")
+    res = vm.var_select_order(DF_VAR_INPUT, maxlags=5, trend="c")
     for ic in ("aic", "bic", "hqic", "fpe"):
         assert res.selected[ic] == R_VAR["selected_lag"][ic], ic

@@ -96,10 +96,10 @@ def poisson(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.poisson("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"], cluster="firm")
+    >>> import verimetrics as vm
+    >>> r = vm.poisson("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"], cluster="firm")
     >>> r.tidy(); r.irr(); r.margins()
-    >>> r_stata = oe.poisson("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
+    >>> r_stata = vm.poisson("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
     ...                      cluster="firm", vcov_backend="stata")
     """
     _cluster_eff = cluster
@@ -356,7 +356,7 @@ def _ppmlhdfe_robust_vcov(fit: Any, est: pd.DataFrame, lhs: str, cols: list[str]
     """ppmlhdfe non-clustered robust (sandwich) variance for Poisson PML.
 
     Wraps Stata ``ppmlhdfe``'s exact robust bread (Correia-Guimaraes-Zylkin
-    2019 nonlinearity adjustment) so ``oe.poisson(vcov_backend="stata")`` with
+    2019 nonlinearity adjustment) so ``vm.poisson(vcov_backend="stata")`` with
     no ``cluster=`` matches ``ppmlhdfe``'s non-clustered SE to ≤1e-6.
 
     The robust meat scales each score contribution by ``1/μ_i``:

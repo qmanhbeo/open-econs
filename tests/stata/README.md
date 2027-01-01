@@ -76,7 +76,7 @@ scalar s_bx  = _b[x]
 scalar s_bz  = _b[z]
 ```
 
-**Exception:** `oe.fe()` with one-way entity FE drops the intercept after demeaning.
+**Exception:** `vm.fe()` with one-way entity FE drops the intercept after demeaning.
 In that case, do NOT export `_b[_cons]` from the `.do` file.
 
 ### 3. Use `scalar` + `clear` + `set obs` + `replace` pattern
@@ -136,14 +136,14 @@ save "C:\Users\manhn\Desktop\open-econs\tests\stata\do\ols_basic.dta", replace
 
 Do NOT guess the API. Read the source:
 
-- `oe.fe()` → `OLSResult` with `.coefficients`, `.std_errors`, etc.
-- `oe.fe()` default `cov_type="HC2"` — Stata uses conventional SEs by default. Match with
+- `vm.fe()` → `OLSResult` with `.coefficients`, `.std_errors`, etc.
+- `vm.fe()` default `cov_type="HC2"` — Stata uses conventional SEs by default. Match with
   `cov_type="nonrobust"`.
-- `oe.fe()` drops intercept after demeaning — only non-intercept coefficients returned.
-- `oe.balance()` returns a DataFrame with column `Difference` (not `mean_diff`).
-- `oe.event_study()` requires a `"{treatment}_event_time"` column in the data.
-- `oe.did_cs()` is OLS-based, **not** Callaway & Sant'Anna doubly-robust.
-- `oe.iv()` formula: `"y ~ exog | endog ~ instruments"` (new syntax).
+- `vm.fe()` drops intercept after demeaning — only non-intercept coefficients returned.
+- `vm.balance()` returns a DataFrame with column `Difference` (not `mean_diff`).
+- `vm.event_study()` requires a `"{treatment}_event_time"` column in the data.
+- `vm.did_cs()` is OLS-based, **not** Callaway & Sant'Anna doubly-robust.
+- `vm.iv()` formula: `"y ~ exog | endog ~ instruments"` (new syntax).
 
 ### 7. Match defaults exactly
 

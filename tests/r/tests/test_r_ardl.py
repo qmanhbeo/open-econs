@@ -26,7 +26,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -41,7 +41,7 @@ ATOL = 1e-6
 
 def test_bounds_and_long_run_match_r():
     """OE uecm_fit + bounds_test vs R ARDL package, PSS case 3, k=3."""
-    uecm_result = oe.uecm_fit(
+    uecm_result = vm.uecm_fit(
         DF,
         outcome="LRM",
         exog=["LRY", "IBO", "IDE"],

@@ -1,4 +1,4 @@
-"""Backend tests for ``oe.ologit`` / ``oe.oprobit`` (tier 1).
+"""Backend tests for ``vm.ologit`` / ``vm.oprobit`` (tier 1).
 
 These tests do NOT require Stata or R. They pin the public API contract:
 input validation, intercept handling, predict class-probability algebra, and

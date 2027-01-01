@@ -1,6 +1,6 @@
 # Tutorial: Fixed-effects (panel) regression
 
-This tutorial fits panel models with `oe.fe()` and `PanelContext`. Every code
+This tutorial fits panel models with `vm.fe()` and `PanelContext`. Every code
 block runs as written, in order.
 
 ## 1. Setup and panel data
@@ -8,7 +8,7 @@ block runs as written, in order.
 ```python
 import numpy as np
 import pandas as pd
-import verimetrics as oe
+import verimetrics as vm
 
 rng = np.random.default_rng(0)
 n_firm, n_year = 100, 10
@@ -25,8 +25,8 @@ df = pd.DataFrame({"firm": firm, "year": year, "x": x, "z": z, "y": y})
 ## 2. Fit fixed effects
 
 ```python
-res = oe.fe("y ~ x", data=df, entity="firm")                     # firm fixed effects
-res_2w = oe.fe("y ~ x", data=df, fixed_effects=["firm", "year"])  # firm and year
+res = vm.fe("y ~ x", data=df, entity="firm")                     # firm fixed effects
+res_2w = vm.fe("y ~ x", data=df, fixed_effects=["firm", "year"])  # firm and year
 print(res.summary())
 ```
 
@@ -38,7 +38,7 @@ Standard errors are clustered on the entity by default, as Stata's
 formula:
 
 ```python
-ctx = oe.PanelContext(df, entity="firm", time="year")
+ctx = vm.PanelContext(df, entity="firm", time="year")
 res_ctx = ctx.fe("y ~ x")
 ```
 
@@ -46,7 +46,7 @@ res_ctx = ctx.fe("y ~ x")
 
 ```python
 res_iid = ctx.fe("y ~ x", vcov="iid")                     # classical
-res_tw = oe.fe("y ~ x", data=df, entity="firm", cluster=["firm", "year"])   # two-way clustering
+res_tw = vm.fe("y ~ x", data=df, entity="firm", cluster=["firm", "year"])   # two-way clustering
 res_dk = ctx.driscoll_kraay("y ~ x", lags=2)              # Driscoll-Kraay (panel HAC)
 ```
 
@@ -55,7 +55,7 @@ omitted with a warning, as Stata and R do, and listed in `result.omitted`:
 
 ```python
 df["firm_size"] = alpha[firm]                     # constant within firm
-res_om = oe.fe("y ~ x + firm_size", data=df, entity="firm")
+res_om = vm.fe("y ~ x + firm_size", data=df, entity="firm")
 res_om.omitted                                    # ('firm_size',)
 ```
 

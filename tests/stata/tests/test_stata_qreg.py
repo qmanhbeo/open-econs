@@ -15,7 +15,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 from ..stata_runner import read_stata
 
 INPUT = pd.read_csv("tests/stata/fixtures/inputs/df_qreg.csv")
@@ -32,7 +32,7 @@ TERMS = ["Intercept", "x1", "x2"]
 def test_qreg_matches_stata(tau, q):
     """Coefficients and Stata ``qreg`` DEFAULT VCE (== ``convention="stata"``,
     rule-15 default); at the median also N and sqrt(diag(vcov))."""
-    r = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=tau, convention="stata")
+    r = vm.quantile_reg("y ~ x1 + x2", INPUT, tau=tau, convention="stata")
     npt.assert_allclose(r.coefficients[TERMS], [S_QREG[f"b{i}_{q}"] for i in range(3)],
                         atol=STATA_TOL)
     se_stata = [S_QREG[f"se{i}_{q}"] for i in range(3)]
@@ -59,7 +59,7 @@ def test_bootstrap_matches_stata(method, prefix, extra):
     positive and within an order of magnitude of Stata's bootstrap SE
     (documented tolerance). See methodology/linear/quantile.md.
     """
-    r = oe.quantile_reg("y ~ x1 + x2", INPUT, method=method, seed=20260719, reps=20,
+    r = vm.quantile_reg("y ~ x1 + x2", INPUT, method=method, seed=20260719, reps=20,
                         **extra)
     npt.assert_allclose(r.coefficients[TERMS],
                         [S_BOOT[f"{prefix}_b{i}_q50"] for i in range(3)], atol=STATA_TOL)

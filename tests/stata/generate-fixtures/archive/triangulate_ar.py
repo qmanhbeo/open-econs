@@ -361,9 +361,9 @@ for label, (step, robust) in [("1s_nr", ("one-step", False)), ("2s_nr", ("two-st
 print(f"\n{'='*72}")
 print("  VERIFICATION: OE abond(system=True)")
 print(f"{'='*72}")
-import verimetrics as oe
+import verimetrics as vm
 for label, (step, robust) in flavors.items():
-    oe_r = oe.abond("y ~ x + z", data=df, entity="entity", time="time",
+    oe_r = vm.abond("y ~ x + z", data=df, entity="entity", time="time",
                      step=step, lags=1, exogenous=["x", "z"],
                      collapse=True, robust=robust, system=True)
     a1_s = S[f"ar1_{label}"]

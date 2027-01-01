@@ -25,7 +25,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..stata_runner import EXPECTED_DIR, read_stata
 
@@ -37,7 +37,7 @@ S = read_stata("diag_estat")
 
 @pytest.fixture(scope="module")
 def ols(df_ols):
-    return oe.ols("y ~ x1 + x2", data=df_ols)
+    return vm.ols("y ~ x1 + x2", data=df_ols)
 
 
 @pytest.mark.parametrize(("lags", "sfx"), [(1, ""), (2, "_2")])

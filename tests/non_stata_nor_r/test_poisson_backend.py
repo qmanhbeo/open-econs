@@ -1,4 +1,4 @@
-"""Backend tests for ``oe.poisson`` (FE-backed Poisson PPML).
+"""Backend tests for ``vm.poisson`` (FE-backed Poisson PPML).
 
 These tests do NOT require Stata or R. They pin the public API contract:
 input validation, IRR / margins / predict algebra, multi-way clustering, and

@@ -7,7 +7,7 @@ from collections import Counter
 from tests.stata.stata_runner import read_stata
 from verimetrics.models._gmm_core import estimate_gmm as _estimate_gmm
 from verimetrics.models.linear.abond import _ar_test
-import verimetrics as oe
+import verimetrics as vm
 
 S = read_stata("toy_sysgmm")
 df = pd.read_csv("tests/stata/generate-fixtures/toy_sysgmm.csv")
@@ -319,7 +319,7 @@ for label, (step, robust) in [
     print(f"  B) Diff-est AR with diff V: AR1={ar1_d[0]:.10f} AR2={ar2_d[0]:.10f}")
 
     # OE diff-only
-    oe_diff = oe.abond(
+    oe_diff = vm.abond(
         "y ~ x + z",
         data=df,
         entity="entity",
@@ -334,7 +334,7 @@ for label, (step, robust) in [
     print(f"  C) OE diff-only: AR1={oe_diff.ar1_stat:.10f} AR2={oe_diff.ar2_stat:.10f}")
 
     # OE system
-    oe_sys = oe.abond(
+    oe_sys = vm.abond(
         "y ~ x + z",
         data=df,
         entity="entity",

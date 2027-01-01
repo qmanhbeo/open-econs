@@ -15,7 +15,7 @@ import pandas as pd
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-import verimetrics as oe
+import verimetrics as vm
 
 
 def _random_panel(n_unit, n_time, seed):
@@ -39,7 +39,7 @@ def _random_panel(n_unit, n_time, seed):
 )
 def test_re_and_hausman_invariants(n_unit, n_time, seed):
     df = _random_panel(n_unit, n_time, seed)
-    pc = oe.PanelContext(df, entity="entity", time="time")
+    pc = vm.PanelContext(df, entity="entity", time="time")
     re = pc.re("y ~ x + z")
 
     assert isinstance(re.theta, float)

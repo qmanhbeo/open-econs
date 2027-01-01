@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 
 def _simulate_dynamic_panel(
@@ -34,12 +34,12 @@ def test_abond_recovery_dimensions_and_wrappers():
     # Coefficient/SE/AR parity is pinned in tests/stata/tests/test_stata_abond.py;
     # this checks recovery of the DGP, the lags=2 bookkeeping and the wrappers.
     df = _simulate_dynamic_panel()
-    r = oe.abond("y ~ x", data=df, entity="entity", time="time")
+    r = vm.abond("y ~ x", data=df, entity="entity", time="time")
     assert np.isclose(r.coefficients["L1.y"], 0.6, atol=0.08)
     assert np.isclose(r.coefficients["x"], 0.5, atol=0.08)
     assert r.step == "two-step"
 
-    r2 = oe.abond("y ~ x", data=df, entity="entity", time="time", lags=2)
+    r2 = vm.abond("y ~ x", data=df, entity="entity", time="time", lags=2)
     assert list(r2.coefficients.index) == ["L1.y", "L2.y", "x"]
     assert r2.n_entities == 120
     assert r2.n_obs == 120 * (8 - 3)  # 5 differenced equations per entity
@@ -48,7 +48,7 @@ def test_abond_recovery_dimensions_and_wrappers():
     assert r2.ar1_pvalue <= 0.05
     assert r2.ar2_pvalue > 0.05
 
-    pc = oe.PanelContext(df, entity="entity", time="time").abond("y ~ x")
+    pc = vm.PanelContext(df, entity="entity", time="time").abond("y ~ x")
     assert np.allclose(pc.coefficients.values, r.coefficients.values)
 
 
@@ -62,13 +62,13 @@ def test_abond_invalid_inputs_raise(kwargs):
     if kwargs.pop("short", False):
         df = df[df["time"] < 2].copy()
     with pytest.raises(ValueError):
-        oe.abond("y ~ x", data=df, entity="entity", time="time", **kwargs)
+        vm.abond("y ~ x", data=df, entity="entity", time="time", **kwargs)
 
 
 def test_abond_degenerate_panels_finite():
     # Many-instrument panel: Hansen J p-value must stay a valid probability.
     big = _simulate_dynamic_panel(n=200, T=12)
-    r = oe.abond("y ~ x", data=big, entity="entity", time="time")
+    r = vm.abond("y ~ x", data=big, entity="entity", time="time")
     assert 0.0 <= r.hansen_j_pvalue <= 1.0
 
     # A small but identified panel: 3 entities x T=5 -> 9 differenced
@@ -86,7 +86,7 @@ def test_abond_degenerate_panels_finite():
             lag = y[e * T + j - 1] if j > 0 else 0.0
             y[idx] = 0.5 * lag + x[idx] + rng.normal(0, 0.1)
     df = pd.DataFrame({"y": y, "x": x, "entity": ent, "time": t})
-    r = oe.abond("y ~ x", data=df, entity="entity", time="time", step="one-step")
+    r = vm.abond("y ~ x", data=df, entity="entity", time="time", step="one-step")
     assert np.all(np.isfinite(r.coefficients.values))
     assert np.all(np.isfinite(r.std_errors.values))
     assert r.n_entities == n

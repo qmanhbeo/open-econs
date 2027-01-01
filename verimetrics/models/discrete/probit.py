@@ -46,8 +46,8 @@ def probit(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.probit("y ~ x1 + x2", data=df)
+    >>> import verimetrics as vm
+    >>> r = vm.probit("y ~ x1 + x2", data=df)
     >>> r.tidy()
     >>> r.margins()
     """

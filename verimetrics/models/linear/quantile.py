@@ -115,11 +115,11 @@ def quantile_reg(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.quantile_reg("y ~ x1 + x2", data=df)                 # median, Stata SE
-    >>> r_ker = oe.quantile_reg("y ~ x1 + x2", data=df, se_method="ker")
-    >>> r_q25 = oe.quantile_reg("y ~ x1 + x2", data=df, tau=0.25)
-    >>> r_bs = oe.quantile_reg("y ~ x1 + x2", data=df, method="bsqreg", seed=1)
+    >>> import verimetrics as vm
+    >>> r = vm.quantile_reg("y ~ x1 + x2", data=df)                 # median, Stata SE
+    >>> r_ker = vm.quantile_reg("y ~ x1 + x2", data=df, se_method="ker")
+    >>> r_q25 = vm.quantile_reg("y ~ x1 + x2", data=df, tau=0.25)
+    >>> r_bs = vm.quantile_reg("y ~ x1 + x2", data=df, method="bsqreg", seed=1)
     """
     vcov_token = resolve_vcov(
         vcov, estimator="quantile_reg()", accepted={"iid"}, robust=None,

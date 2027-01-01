@@ -519,9 +519,9 @@ def robust_reg(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.robust_reg("y ~ x1 + x2", data=df)            # Stata rreg parity
-    >>> r_rlm = oe.robust_reg("y ~ x1 + x2", data=df, convention="r")  # R rlm parity
+    >>> import verimetrics as vm
+    >>> r = vm.robust_reg("y ~ x1 + x2", data=df)            # Stata rreg parity
+    >>> r_rlm = vm.robust_reg("y ~ x1 + x2", data=df, convention="r")  # R rlm parity
     >>> r.tidy(); r.summary()
     """
     _conv = resolve_convention(convention, estimator="robust_reg()")

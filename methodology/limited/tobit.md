@@ -1,11 +1,11 @@
 # Tobit (Censored Normal) Regression in Python — Stata `tobit` / R `AER::tobit` Parity
 
 `open-econs` implements **Tobit (censored-normal) maximum-likelihood
-regression** via `oe.tobit()`, a **hand-rolled MLE** over the Tobit
+regression** via `vm.tobit()`, a **hand-rolled MLE** over the Tobit
 log-likelihood using `scipy.optimize.minimize`. `statsmodels` 0.14.6 has **no**
 Tobit model, so — unlike `ologit`/`oprobit` — we cannot wrap a statsmodels
 routine; the censored likelihood, its optimizer tolerances, and the OIM
-covariance must be derived directly. `oe.tobit()` is reconciled to Stata base
+covariance must be derived directly. `vm.tobit()` is reconciled to Stata base
 `tobit` and R `AER::tobit` to a numeric tolerance of `1e-6`. This note records
 the mathematics, the Stata-vs-R convention crosswalk (especially the
 `sigma` / `Log(scale)` parameterization), the optimizer/tolerance decisions, and
@@ -146,10 +146,10 @@ This is the single most error-prone convention difference (rule 15):
 ## 5. Usage (Stata-manual style)
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 
 # Left-censored Tobit at 0 (matches Stata tobit y x1 x2 x3, ll(0))
-r = oe.tobit("y ~ x1 + x2 + x3", data=df, left=0)
+r = vm.tobit("y ~ x1 + x2 + x3", data=df, left=0)
 r.tidy()                 # coef / SE / z / p on the regressors (sigma in header)
 r.summary()              # prints Log(scale) AND sigma (Stata crosswalk)
 r.sigma                  # 1.021...
@@ -160,11 +160,11 @@ r.predict(type="pr_gt0") # P(y > left | x)
 r.margins()              # AME on E[y | x]
 
 # Right-censored at 2, no left censoring
-r2 = oe.tobit("y ~ x1 + x2 + x3", data=df, left=None, right=2.0)
+r2 = vm.tobit("y ~ x1 + x2 + x3", data=df, left=None, right=2.0)
 
 # Robust / cluster SE (open gap vs Stata exact robust bread — see FUTURE_WORK)
-r3 = oe.tobit("y ~ x1 + x2 + x3", data=df, left=0, cov_type="HC1")
-r4 = oe.tobit("y ~ x1 + x2 + x3", data=df, left=0, cluster="group")
+r3 = vm.tobit("y ~ x1 + x2 + x3", data=df, left=0, cov_type="HC1")
+r4 = vm.tobit("y ~ x1 + x2 + x3", data=df, left=0, cluster="group")
 ```
 
 Reference equivalents:

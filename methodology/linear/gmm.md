@@ -5,7 +5,7 @@ aliases:
   - two-step_gmm
 category: linear
 api:
-  - oe.gmm()
+  - vm.gmm()
 context_api: []
 panel_api: []
 problem: Efficient linear-in-parameters GMM estimation with one-step / two-step steps, robust (sandwich) VCE, and the Hansen J overidentification test.
@@ -29,7 +29,7 @@ references:
 
 ## Overview
 
-`oe.gmm()` wraps the shared solver `estimate_gmm()` with the standard IV formula grammar. It is generic GMM (identity one-step weighting = plain 2SLS; two-step uses the efficient `S⁻¹` weighting), **not** Arellano-Bond. The AB-specific conventions (`sig2_scale`, `small_sample_correction`) are kept inside `abond()` and never exposed here.
+`vm.gmm()` wraps the shared solver `estimate_gmm()` with the standard IV formula grammar. It is generic GMM (identity one-step weighting = plain 2SLS; two-step uses the efficient `S⁻¹` weighting), **not** Arellano-Bond. The AB-specific conventions (`sig2_scale`, `small_sample_correction`) are kept inside `abond()` and never exposed here.
 
 The shared core also powers `abond()`, so every convention below applies there too — `abond()` simply inherits `windmeijer=True, robust_meat="one-step"` (correct for `xtabond`/`xtdpd`).
 
@@ -112,7 +112,7 @@ Per-entity clustering of S via `eq_entity` (default: each observation its own gr
 
 | open-econs | Stata | Notes |
 |------------|-------|-------|
-| `oe.gmm("y ~ x1 + x2 \| z1+z2+z3+z4+z5", df, step="two-step", cov_type="robust")` | `gmm (y - {b0} - {b1}*x1 - {b2}*x2), instruments(z1 z2 z3 z4 z5)` | default = Windmeijer; ~15% larger SEs than Stata `gmm` |
+| `vm.gmm("y ~ x1 + x2 \| z1+z2+z3+z4+z5", df, step="two-step", cov_type="robust")` | `gmm (y - {b0} - {b1}*x1 - {b2}*x2), instruments(z1 z2 z3 z4 z5)` | default = Windmeijer; ~15% larger SEs than Stata `gmm` |
 | `... , windmeijer=False, robust_meat="two-step"` | same Stata `gmm` | **matches to ≤1e-6** (max gap 2.06e-08) |
 | `... , step="two-step", cov_type="cluster", cluster="cluster"` (default) | `gmm (...), instruments(z1..z5) winitial(unadjusted) twostep vce(cluster cluster)` | default = Windmeijer; coef matches Stata, SEs differ |
 | `... , cov_type="cluster", cluster="cluster", windmeijer=False, robust_meat="two-step"` | same Stata `gmm vce(cluster cluster)` | **matches to ≤1e-6** (coef `[0.9148,1.9888,1.6213]`, SE `[0.1232,0.0814,0.8269]`) |
@@ -126,10 +126,10 @@ Over-identified fixtures use `instruments()` + `winitial(unadjusted)` (standard 
 
 | open-econs | R | Notes |
 |------------|---|-------|
-| `oe.gmm(..., step="two-step", cov_type="robust")` | `gmm(g, type="twoStep", wmatrix="optimal", vcov="MDS", centeredVcov=FALSE)` | matches to machine epsilon |
-| `oe.gmm(..., robust_meat="two-step")` | — (R has no e2-meat option) | no clean R anchor; not asserted |
-| `oe.gmm(..., cov_type="HAC", lags=3, time="t")` | `gmm(g, vcov="HAC", kernel="Bartlett", bw=4, prewhite=0, centeredVcov=FALSE)` | **coefficients match** (R kernel collapses to iid weight for the coef → equals OE robust coef `[0.870,2.027,1.464]`); **SEs diverge** (R kernel in weight+VCE) |
-| `oe.gmm(..., weight="iid", windmeijer=False, robust_meat="two-step")` | `gmm(g, vcov="iid", centeredVcov=FALSE)` ← `cluster=` is a NO-OP | **matches R `vcov="iid"`** coef `[0.850,2.012,1.354]` + SE `[0.132,0.102,0.805]` to ≤1e-6 |
+| `vm.gmm(..., step="two-step", cov_type="robust")` | `gmm(g, type="twoStep", wmatrix="optimal", vcov="MDS", centeredVcov=FALSE)` | matches to machine epsilon |
+| `vm.gmm(..., robust_meat="two-step")` | — (R has no e2-meat option) | no clean R anchor; not asserted |
+| `vm.gmm(..., cov_type="HAC", lags=3, time="t")` | `gmm(g, vcov="HAC", kernel="Bartlett", bw=4, prewhite=0, centeredVcov=FALSE)` | **coefficients match** (R kernel collapses to iid weight for the coef → equals OE robust coef `[0.870,2.027,1.464]`); **SEs diverge** (R kernel in weight+VCE) |
+| `vm.gmm(..., weight="iid", windmeijer=False, robust_meat="two-step")` | `gmm(g, vcov="iid", centeredVcov=FALSE)` ← `cluster=` is a NO-OP | **matches R `vcov="iid"`** coef `[0.850,2.012,1.354]` + SE `[0.132,0.102,0.805]` to ≤1e-6 |
 
 R source evidence (`.weightFct`): `MDS` weight = `crossprod(gt)/n` from one-step residuals `gt`. This confirms R uses e1 for both bread and meat (on OE's side, not Stata's). **R's `cluster=` argument is NOT a real parameter** — it falls through `...` and is never consumed in `gmm()` / `FinRes.baseGmm.res` / `.weightFct`. R has **NO cluster VCE**; the historical "R cluster" fixture is simply R's plain `vcov="iid"` two-step GMM. The `vcov="iid"` weight is the *homoskedastic* `S = Z_iid' Z_iid / n` (Z_iid = intercept + explicit instruments), NOT the per-obs EHW S.
 
@@ -171,14 +171,14 @@ The **HAC VCE meat must be the HAC S from e2**, not the clustered S. A bug was f
 ## API Examples
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 
 # Default (matches R / literature; Windmeijer on, e1-meat)
-r = oe.gmm("y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df, step="two-step", cov_type="robust")
+r = vm.gmm("y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df, step="two-step", cov_type="robust")
 print(r.std_errors)   # [0.14527, 0.10322, 0.82625]
 
 # Exact Stata gmm two-step robust parity
-r = oe.gmm("y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df, step="two-step",
+r = vm.gmm("y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df, step="two-step",
            cov_type="robust", windmeijer=False, robust_meat="two-step")
 print(r.std_errors)   # [0.1260902, 0.0986776, 0.7745471]
 ```
@@ -197,7 +197,7 @@ print(r.std_errors)   # [0.1260902, 0.0986776, 0.7745471]
 4. No one-step J asserted against Stata (model-based vs robust weighting divergence; `/sig2` convention split — see Root-Cause Knowledge, commit `a941114`).
 5. **R `cluster=` is a NO-OP — RESOLVED as R `vcov="iid"` (2026-07-17).** R's `gmm` `cluster=` argument is silently ignored (not a real parameter; falls through `...`). R has NO cluster VCE. The "R cluster" fixture is R's plain `gmm(..., vcov="iid")` two-step GMM (homoskedastic efficient weight), reproduced exactly by OE `weight="iid"` (`TestGmmROverIdentifiedIidTwoStep`, `TestGmmWeightToggleIidBread`, coef+SE ≤1e-6). The earlier "gc$w distinct aggregation" finding was chasing an ignored argument. See FUTURE_WORK GMM-RCLUSTER (now RESOLVED).
 
-## System GMM (Blundell-Bond) — `oe.abond(..., system=True)`
+## System GMM (Blundell-Bond) — `vm.abond(..., system=True)`
 
 > **Status (2026-07-19):** RESOLVED. All four collapsed system-GMM flavors (one/two-step × robust/non-robust) match Stata `xtabond2` 3.7.2 to <1e-7 on coefficients, SEs, Hansen J, and AR(1)/AR(2) tests. The weight-matrix and `sig2` conventions below are the confirmed root causes. Do NOT re-trace the W structure.
 

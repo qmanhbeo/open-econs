@@ -1,4 +1,4 @@
-"""Backend tests for ``oe.nbreg`` (NB1 / NB2, pooled + FE).
+"""Backend tests for ``vm.nbreg`` (NB1 / NB2, pooled + FE).
 
 These tests do NOT require Stata or R. They pin the public API contract of the
 hand-rolled NB estimator (OE's compute backend for NB, since pyfixest 0.60.0

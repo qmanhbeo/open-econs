@@ -37,7 +37,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -107,13 +107,13 @@ def test_statistics_match_urca(trend):
     y = _y()
     ref = R_REF[trend]
     bw = _r_short_bandwidth(y)
-    npt.assert_allclose(oe.adf(y, lags=0, trend=trend).stat, ref["adf"]["stat"],
+    npt.assert_allclose(vm.adf(y, lags=0, trend=trend).stat, ref["adf"]["stat"],
                         rtol=RTOL_TIGHT)
-    npt.assert_allclose(oe.kpss(y, trend=trend, lags=bw).stat, ref["kpss"]["stat"],
+    npt.assert_allclose(vm.kpss(y, trend=trend, lags=bw).stat, ref["kpss"]["stat"],
                         rtol=RTOL_TIGHT)
-    npt.assert_allclose(oe.zivot_andrews(y, trend=trend, lags=0).stat,
+    npt.assert_allclose(vm.zivot_andrews(y, trend=trend, lags=0).stat,
                         ref["za"]["stat"], rtol=RTOL_TIGHT)
-    npt.assert_allclose(oe.pp(y, trend=trend, bandwidth="fixed", lags=bw).stat,
+    npt.assert_allclose(vm.pp(y, trend=trend, bandwidth="fixed", lags=bw).stat,
                         ref["pp"]["stat"], rtol=PP_R_RTOL)
 
 
@@ -129,7 +129,7 @@ def test_kpss_default_config(trend, expected):
     default behavior silently.  It is a regression guard, not a cross-tool
     equality test.
     """
-    oe_r = oe.kpss(_y(), trend=trend)
+    oe_r = vm.kpss(_y(), trend=trend)
     assert oe_r.lags == 9
     npt.assert_allclose(oe_r.stat, expected, rtol=1e-9)
 
@@ -152,6 +152,6 @@ def test_adf_cv5_matches_urca(trend):
     This strict xfail pins the REAL divergence at the 5% quantile so a future
     port of the Fuller/ERS vintage tables is caught as an xpass.
     """
-    oe_r = oe.adf(_y(), lags=0, trend=trend)
+    oe_r = vm.adf(_y(), lags=0, trend=trend)
     npt.assert_allclose(oe_r.critical_values["5%"], R_REF[trend]["adf"]["cv5"],
                         atol=1e-6)

@@ -485,7 +485,7 @@ def _nls_fit(
             from verimetrics.core.cov import _as_int_labels, newey_west_cov
 
             # HAC orders observations by ``time`` when supplied (otherwise the
-            # current row order), mirroring oe.ols(..., cov_type="HAC",
+            # current row order), mirroring vm.ols(..., cov_type="HAC",
             # time=...).  A cluster id (when ``cluster`` is a string) aggregates
             # scores across entities first, matching Stata's panel HAC.
             cl = (

@@ -44,7 +44,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -65,7 +65,7 @@ RTOL = 1e-4
 def test_trace_and_maxeig_match_r(case):
     """Case 2: ecdet="const" -> trend(rconstant); Case 3: ecdet="none" ->
     trend(constant); Case 4: ecdet="trend" -> trend(rtrend).  Ranks r=0, 1."""
-    res = oe.johansen_cointegration(DF_VAR_INPUT, case=case, k_ar_diff=1, signif=0.05)
+    res = vm.johansen_cointegration(DF_VAR_INPUT, case=case, k_ar_diff=1, signif=0.05)
     npt.assert_allclose(res.trace_stat.iloc[:2].values,
                         R_VAR[f"trace_case{case}"][:2], rtol=RTOL)
     npt.assert_allclose(res.max_eig_stat.iloc[:2].values,

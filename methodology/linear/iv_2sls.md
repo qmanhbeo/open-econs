@@ -7,7 +7,7 @@ aliases:
   - IV
 category: linear
 api:
-  - oe.iv()
+  - vm.iv()
 context_api: []
 panel_api: []
 panel_context_api: []
@@ -43,7 +43,7 @@ Two code paths exist inside `iv()`:
 
 ### Default Covariance
 
-The default `cov_type="robust"` produces heteroskedasticity-consistent standard errors (HC0 equivalent without finite-sample correction). This differs from the open-econs library-wide HC2 default used by `oe.ols()` and `oe.fe()`.
+The default `cov_type="robust"` produces heteroskedasticity-consistent standard errors (HC0 equivalent without finite-sample correction). This differs from the open-econs library-wide HC2 default used by `vm.ols()` and `vm.fe()`.
 
 ## Mathematical Formulation
 
@@ -402,9 +402,9 @@ Rows with any NaN in the formula variables are dropped with a `RuntimeWarning`. 
 
 | open-econs | Stata | Notes |
 |------------|-------|-------|
-| `oe.iv("y ~ w | x ~ z", data=df)` | `ivregress 2sls y w (x = z)` | New syntax with exogenous controls |
-| `oe.iv("y ~ w | x ~ z", data=df, cov_type="HC1")` | `ivregress 2sls y w (x = z), robust` | HC1 robust SEs matching Stata |
-| `oe.iv("y ~ w | x ~ z", data=df, cov_type="nonrobust")` | `ivregress 2sls y w (x = z)` | Homoskedastic SEs (Stata default) |
+| `vm.iv("y ~ w | x ~ z", data=df)` | `ivregress 2sls y w (x = z)` | New syntax with exogenous controls |
+| `vm.iv("y ~ w | x ~ z", data=df, cov_type="HC1")` | `ivregress 2sls y w (x = z), robust` | HC1 robust SEs matching Stata |
+| `vm.iv("y ~ w | x ~ z", data=df, cov_type="nonrobust")` | `ivregress 2sls y w (x = z)` | Homoskedastic SEs (Stata default) |
 | `r.first_stage_f`, `r.cragg_donald_stat` | `estat firststage` | First-stage diagnostics |
 
 **Parameter mapping**: Stata's `ivregress 2sls` syntax places endogenous regressors in parentheses with instruments. open-econs uses a three-part formula with explicit `| endog ~ instruments` syntax. Stata defaults to homoskedastic SEs; open-econs defaults to robust (HC0). Use `cov_type="HC1"` to match Stata's `robust` option.
@@ -413,9 +413,9 @@ Rows with any NaN in the formula variables are dropped with a `RuntimeWarning`. 
 
 | open-econs | R | Notes |
 |------------|---|-------|
-| `oe.iv("y ~ w | x ~ z", data=df, debiased=True)` | `AER::ivreg(y ~ w + x | w + z, data=df)` then `sqrt(diag(vcov(fit)))` | nonrobust SEs match (`s2=SSR/(N−K)`) |
-| `oe.iv("y ~ w | x ~ z", data=df, cov_type="HC1", debiased=True)` | `coeftest(vcov=vcovHC, type="HC1")` | Matches HC1 |
-| `oe.iv("y ~ w | x ~ z", data=df, cluster="c", debiased=True)` | `vcovCL(fit, cluster=~c, type="HC1")` | Matches cluster (`G/(G−1)` SSC) |
+| `vm.iv("y ~ w | x ~ z", data=df, debiased=True)` | `AER::ivreg(y ~ w + x | w + z, data=df)` then `sqrt(diag(vcov(fit)))` | nonrobust SEs match (`s2=SSR/(N−K)`) |
+| `vm.iv("y ~ w | x ~ z", data=df, cov_type="HC1", debiased=True)` | `coeftest(vcov=vcovHC, type="HC1")` | Matches HC1 |
+| `vm.iv("y ~ w | x ~ z", data=df, cluster="c", debiased=True)` | `vcovCL(fit, cluster=~c, type="HC1")` | Matches cluster (`G/(G−1)` SSC) |
 | `r.first_stage_f` | `summary(..., diagnostics=TRUE)` | R reports partial F |
 
 **Note:** `AER::ivreg`'s 3-part syntax is `y ~ regressors | instruments`
@@ -431,9 +431,9 @@ established against `AER::ivreg` + `sandwich` instead (2026-07-17).
 ### Basic IV with Exogenous Controls (Recommended Syntax)
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 
-result = oe.iv("y ~ w | x ~ z1 + z2", data=df)
+result = vm.iv("y ~ w | x ~ z1 + z2", data=df)
 print(result.tidy())
 #   Variable      Coef    Std Err        z    P>|z|      0.025      0.975
 # 0   Intercept  1.023073  0.062101  16.4730  0.00000  0.901357  1.144789
@@ -444,7 +444,7 @@ print(result.tidy())
 ### Legacy Syntax (All RHS Endogenous)
 
 ```python
-result = oe.iv("y ~ x | z1 + z2", data=df)
+result = vm.iv("y ~ x | z1 + z2", data=df)
 ```
 
 This emits a `FutureWarning`.
@@ -452,13 +452,13 @@ This emits a `FutureWarning`.
 ### Homoskedastic Standard Errors (matching Stata default)
 
 ```python
-result = oe.iv("y ~ w | x ~ z", data=df, cov_type="nonrobust")
+result = vm.iv("y ~ w | x ~ z", data=df, cov_type="nonrobust")
 ```
 
 ### Robust Standard Errors (HC1 matching Stata `ivregress 2sls, robust`)
 
 ```python
-result = oe.iv("y ~ w | x ~ z", data=df, cov_type="HC1")
+result = vm.iv("y ~ w | x ~ z", data=df, cov_type="HC1")
 ```
 
 ### First-Stage Diagnostics
@@ -492,21 +492,21 @@ print(result.to_html())
 
 ```python
 # Stata: ivregress 2sls y w (x = z), robust
-result = oe.iv("y ~ w | x ~ z", data=df, cov_type="HC1")
+result = vm.iv("y ~ w | x ~ z", data=df, cov_type="HC1")
 ```
 
 ### Just-Identified Model
 
 ```python
-result = oe.iv("y ~ w | x ~ z", data=df)
+result = vm.iv("y ~ w | x ~ z", data=df)
 # Hansen J is NaN (just-identified: L = k = 1)
 ```
 
 ## Limitations
 
-1. **One-way clustering only**: `oe.iv(..., cluster="<col>")` exposes one-way cluster-robust IV standard errors (linearmodels `cov_type="clustered"`). Multi-way clustering is **not** supported for IV-2SLS; for that, use linearmodels directly or another tool.
+1. **One-way clustering only**: `vm.iv(..., cluster="<col>")` exposes one-way cluster-robust IV standard errors (linearmodels `cov_type="clustered"`). Multi-way clustering is **not** supported for IV-2SLS; for that, use linearmodels directly or another tool.
 2. **HAC SEs are available**: `cov_type="HAC"` with `lags` and `time` gives Newey-West (1987) heteroskedasticity- and autocorrelation-robust IV standard errors.
-3. **HC0/HC2/HC3 hand-rolled (RESOLVED 2026-07-17)**: Linearmodels collapses HC0/HC2/HC3 to HC1 for IV, so `oe.iv()` now hand-rolls the MacKinnon-White sandwich in `_iv_hc_sandwich` (non-FE path) and matches R `sandwich::vcovHC(type="HC0"/"HC2"/"HC3")` to machine precision. Two formula traps were fixed here (see below): the meat must use the **projected regressors** `Xp = P_Z X`, and the leverage must be `AER::hatvalues.ivreg` with **no lower clip** (R allows slightly negative leverage). FE + HC2/HC3 remains unsupported (D2); HC0 with FE is out of scope.
+3. **HC0/HC2/HC3 hand-rolled (RESOLVED 2026-07-17)**: Linearmodels collapses HC0/HC2/HC3 to HC1 for IV, so `vm.iv()` now hand-rolls the MacKinnon-White sandwich in `_iv_hc_sandwich` (non-FE path) and matches R `sandwich::vcovHC(type="HC0"/"HC2"/"HC3")` to machine precision. Two formula traps were fixed here (see below): the meat must use the **projected regressors** `Xp = P_Z X`, and the leverage must be `AER::hatvalues.ivreg` with **no lower clip** (R allows slightly negative leverage). FE + HC2/HC3 remains unsupported (D2); HC0 with FE is out of scope.
 
 ## HC0/HC2/HC3 IV Sandwich — Source-Confirmed Conventions (2026-07-17)
 
@@ -522,9 +522,9 @@ Reference: R `AER::ivreg` + `sandwich` (`vcovHC`/`estfun.ivreg`/`bread.ivreg`/`h
 4. **No `predict()`**: `IVResult` does not support `.predict()`. Fitted values are available via `.fitted_values`.
 5. **No weak-instrument critical values**: The Cragg-Donald statistic is reported but not compared against Stock-Yogo critical values.
 6. **No LIML**: Limited-information maximum likelihood is not implemented.
-7. **No GMM-IV extensions**: Continuous-updating GMM, iterated GMM, or optimal-weight GMM for IV are not available (see `oe.gmm()` for linear GMM).
+7. **No GMM-IV extensions**: Continuous-updating GMM, iterated GMM, or optimal-weight GMM for IV are not available (see `vm.gmm()` for linear GMM).
 8. **No multiple endogenous equation systems**: Only a single structural equation is supported (no simultaneous-equation systems).
-9. **No Context API**: `ctx.iv()` is not available; use `oe.iv()` directly with `data=df`.
+9. **No Context API**: `ctx.iv()` is not available; use `vm.iv()` directly with `data=df`.
 10. **No weighted IV**: Weighted 2SLS is not supported.
 
 ## References

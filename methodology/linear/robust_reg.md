@@ -9,7 +9,7 @@ aliases:
   - rreg
 category: linear
 api:
-  - oe.robust_reg()
+  - vm.robust_reg()
 context_api: []
 panel_api: []
 problem: outlier- and heteroskedasticity-resistant linear estimation
@@ -256,15 +256,15 @@ V \;=\; (X'X)^{-1}\, s^2 .
 #### Usage
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 
 # bisquare MM-estimator == MASS::rlm(y~x1+x2, method="MM",
 #   psi=psi.bisquare, init="ls", scale.est="MAD")  -> 1e-6, no R needed
-r = oe.robust_reg("y ~ x1 + x2", data=df, parity="rlm")
+r = vm.robust_reg("y ~ x1 + x2", data=df, parity="rlm")
 
 # plain bisquare M-estimator == MASS::rlm(..., method="M", psi=psi.bisquare,
 #   scale.est="MAD")  -> 1e-6, no R needed
-r_m = oe.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")
+r_m = vm.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")
 ```
 
 Both calls run in pure Python and reproduce
@@ -441,24 +441,24 @@ regenerate the committed R fixture `tests/r/fixtures/expected/rreg.json`. It is
 
 | open-econs | Stata | Notes |
 |------------|-------|-------|
-| `oe.robust_reg("y ~ x1 + x2", data=df)` | `rreg y x1 x2` | bisquare M, c=4.685, Huber init; coefs + SEs match to < 3e-10 |
-| `oe.robust_reg("y ~ x1 + x2", data=df, vcov="stata")` | `rreg` `e(V)` | Bias-correction OLS VCE; SEs match to < 3e-10 |
+| `vm.robust_reg("y ~ x1 + x2", data=df)` | `rreg y x1 x2` | bisquare M, c=4.685, Huber init; coefs + SEs match to < 3e-10 |
+| `vm.robust_reg("y ~ x1 + x2", data=df, vcov="stata")` | `rreg` `e(V)` | Bias-correction OLS VCE; SEs match to < 3e-10 |
 
 ### R
 
 | open-econs | R | Notes |
 |------------|---|-------|
-| `oe.robust_reg("y ~ x1 + x2", data=df, method="mm", parity="rlm")` | `MASS::rlm(y~x1+x2, method="MM", psi=psi.bisquare, init="ls", scale.est="MAD")` | Exact to 1e-6 |
-| `oe.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")` | `MASS::rlm(y~x1+x2, method="M", psi=psi.bisquare, scale.est="MAD")` | Exact to 1e-6 |
+| `vm.robust_reg("y ~ x1 + x2", data=df, method="mm", parity="rlm")` | `MASS::rlm(y~x1+x2, method="MM", psi=psi.bisquare, init="ls", scale.est="MAD")` | Exact to 1e-6 |
+| `vm.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")` | `MASS::rlm(y~x1+x2, method="M", psi=psi.bisquare, scale.est="MAD")` | Exact to 1e-6 |
 
 ## API Examples
 
 ### Default Stata `rreg` parity (primary product promise)
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 
-r = oe.robust_reg("y ~ x1 + x2", data=df)   # parity="stata" by default
+r = vm.robust_reg("y ~ x1 + x2", data=df)   # parity="stata" by default
 print(r.tidy())
 print(r.summary())
 ```
@@ -466,13 +466,13 @@ print(r.summary())
 ### R-exact covariance (validated 1e-6 branch)
 
 ```python
-r = oe.robust_reg("y ~ x1 + x2", data=df, parity="rlm")
+r = vm.robust_reg("y ~ x1 + x2", data=df, parity="rlm")
 ```
 
 ### Plain bisquare M-estimator
 
 ```python
-r = oe.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")
+r = vm.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")
 ```
 
 ### Outlier diagnostics

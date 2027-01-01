@@ -337,8 +337,8 @@ def ologit(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.ologit("y ~ x1 + x2 + x3", data=df)
+    >>> import verimetrics as vm
+    >>> r = vm.ologit("y ~ x1 + x2 + x3", data=df)
     >>> r.tidy(); r.cutpoints; r.predict(type="probs")
     """
     vcov_token = resolve_vcov(

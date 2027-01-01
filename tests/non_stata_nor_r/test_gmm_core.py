@@ -8,8 +8,8 @@ Mathematical anchor: when a GMM system is *exactly identified* (number of
 instrument columns ``L`` equals number of regressors ``p``) and weighted by the
 identity, the GMM estimator is identical (in point estimates) to linear
 2SLS/IV.  open-econs already ships a Stata-validated IV-2SLS estimator
-(``oe.iv`` -> linearmodels), which is used here as the *independent* reference --
-no fabricated numbers, no .dta fixtures.  (The public ``oe.gmm``/``oe.abond``
+(``vm.iv`` -> linearmodels), which is used here as the *independent* reference --
+no fabricated numbers, no .dta fixtures.  (The public ``vm.gmm``/``vm.abond``
 paths through this core are pinned against Stata/R in the parity suites; here we
 check the core's own W=None and AB-convention switches directly.)
 
@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 from verimetrics.models._gmm_core import estimate_gmm, _hac_S
 
 
@@ -90,8 +90,8 @@ class TestGmmCoreIdentityWeight:
         assert np.allclose(out_default["b"], out_identity["b"], atol=1e-10)
         assert np.allclose(out_default["se"], out_identity["se"], atol=1e-10)
 
-        iv_nr = oe.iv("y ~ 1 | x ~ z", data=df, vcov="iid")
-        iv_r = oe.iv("y ~ 1 | x ~ z", data=df, vcov="robust")
+        iv_nr = vm.iv("y ~ 1 | x ~ z", data=df, vcov="iid")
+        iv_r = vm.iv("y ~ 1 | x ~ z", data=df, vcov="robust")
         assert np.allclose(out_default["se"], iv_nr.std_errors.values, rtol=1e-8, atol=1e-10)
         for step in ("one-step", "two-step"):
             for robust in (False, True):
@@ -113,8 +113,8 @@ class TestGmmCoreIdentityWeight:
         k = X.shape[1]
         nonrobust_factor = (1.0 / np.sqrt(2.0)) * np.sqrt(n / (n - k))
         robust_factor = np.sqrt(n / (n - k))
-        iv_nr = oe.iv("y ~ 1 | x ~ z", data=df, vcov="iid")
-        iv_r = oe.iv("y ~ 1 | x ~ z", data=df, vcov="robust")
+        iv_nr = vm.iv("y ~ 1 | x ~ z", data=df, vcov="iid")
+        iv_r = vm.iv("y ~ 1 | x ~ z", data=df, vcov="robust")
         gmm_nr = estimate_gmm(
             Y, X, Z, eq, "one-step", False, None,
             sig2_scale=0.5, small_sample_correction=True,

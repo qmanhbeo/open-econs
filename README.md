@@ -41,7 +41,7 @@ heteroskedasticity-robust standard errors. This example uses a small synthetic
 dataset.
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 import pandas as pd
 
 df = pd.DataFrame({
@@ -50,7 +50,7 @@ df = pd.DataFrame({
     "age": [42, 30, 52, 26, 45, 21, 35, 29],
 })
 
-r = oe.ols("income ~ education + age", data=df, vcov="HC1")
+r = vm.ols("income ~ education + age", data=df, vcov="HC1")
 print(r.tidy().to_string(index=False))
 r.export("coefficients.csv")
 ```
@@ -62,12 +62,12 @@ interval. Every result's `tidy()` uses these same seven columns, so tables from
 different models stack; `summary()` keeps Stata's labels. The same
 table is saved to `coefficients.csv` in your current directory.
 
-To compare models side by side, as in a paper, pass them to `oe.etable`:
+To compare models side by side, as in a paper, pass them to `vm.etable`:
 
 ```python
-m2 = oe.ols("income ~ education", data=df, vcov="HC1")
-print(oe.etable([m2, r], drop=["Intercept"]))
-print(oe.etable([m2, r]).to_latex())   # booktabs table for LaTeX
+m2 = vm.ols("income ~ education", data=df, vcov="HC1")
+print(vm.etable([m2, r], drop=["Intercept"]))
+print(vm.etable([m2, r]).to_latex())   # booktabs table for LaTeX
 ```
 
 For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.md)
@@ -80,16 +80,16 @@ For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhb
 
 | Stata / R | open-econs |
 |-----------|------------|
-| `regress` (Stata) | `oe.ols()` |
-| `xtreg, fe` (Stata) | `oe.fe()` |
-| `ivregress 2sls` / `AER::ivreg` | `oe.iv()` |
-| `xtabond2` (Stata) | `oe.abond()` |
-| `csdid` (Stata) / `did` (R) | `oe.did_cs()` |
-| `eventstudyinteract` (Stata) / `fixest::sunab` (R) | `oe.did_sa()` |
-| `did2s` (Stata) / `fixest::did2s` (R) | `oe.did_gardner()` |
-| `rdrobust` (Stata) | `oe.rdd()` |
-| `teffects psmatch` (Stata) / `MatchIt` (R) | `oe.psm()` |
-| `synth_runner` (Stata) / `synth` (R) | `oe.synth()` / `oe.placebo_space()` / `oe.placebo_time()` |
+| `regress` (Stata) | `vm.ols()` |
+| `xtreg, fe` (Stata) | `vm.fe()` |
+| `ivregress 2sls` / `AER::ivreg` | `vm.iv()` |
+| `xtabond2` (Stata) | `vm.abond()` |
+| `csdid` (Stata) / `did` (R) | `vm.did_cs()` |
+| `eventstudyinteract` (Stata) / `fixest::sunab` (R) | `vm.did_sa()` |
+| `did2s` (Stata) / `fixest::did2s` (R) | `vm.did_gardner()` |
+| `rdrobust` (Stata) | `vm.rdd()` |
+| `teffects psmatch` (Stata) / `MatchIt` (R) | `vm.psm()` |
+| `synth_runner` (Stata) / `synth` (R) | `vm.synth()` / `vm.placebo_space()` / `vm.placebo_time()` |
 
 Full mapping: [docs/stata-r-mapping.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/stata-r-mapping.md). Migration
 guides: [Stata](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_stata.md) / [R](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_r.md).

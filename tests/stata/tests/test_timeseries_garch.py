@@ -1,4 +1,4 @@
-"""Stata parity tests for GARCH(1,1) (``oe.garch`` vs Stata ``arch``).
+"""Stata parity tests for GARCH(1,1) (``vm.garch`` vs Stata ``arch``).
 
 Fixture inputs
 --------------
@@ -30,7 +30,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -47,7 +47,7 @@ S_GARCH = read_stata("garch_basic")
 def test_garch11_parity():
     """GARCH(1,1) parameters + log-likelihood vs Stata ``arch garch(1)``."""
     y = pd.read_csv(GARCH_INPUT)["y"].astype(float).reset_index(drop=True)
-    r = oe.garch(y, p=1, q=1)
+    r = vm.garch(y, p=1, q=1)
     npt.assert_allclose(
         [r.params["mu"], r.params["omega"], r.params["alpha[1]"], r.params["beta[1]"], r.llf],
         [S_GARCH["mu"], S_GARCH["omega"], S_GARCH["alpha"], S_GARCH["beta"], S_GARCH["ll"]],

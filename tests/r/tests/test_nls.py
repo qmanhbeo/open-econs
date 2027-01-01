@@ -1,4 +1,4 @@
-"""Public-API tests for the nonlinear least-squares estimator ``oe.nls`` / ``NLSResult``.
+"""Public-API tests for the nonlinear least-squares estimator ``vm.nls`` / ``NLSResult``.
 
 Three layers of checks:
 
@@ -26,7 +26,7 @@ import pandas as pd
 import pytest
 from scipy.optimize import curve_fit
 
-import verimetrics as oe
+import verimetrics as vm
 from verimetrics.models.nonlinear.nls import NLSResult
 from ..r_runner import read_r, R_INPUTS_DIR
 
@@ -90,7 +90,7 @@ def clustered() -> pd.DataFrame:
 class TestCurveFitParity:
     def test_exponential_decay(self, exp_data):
         df = exp_data
-        r = oe.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
+        r = vm.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
                    vcov="iid")
 
         popt, pcov = curve_fit(
@@ -118,7 +118,7 @@ class TestCurveFitParity:
             x1, x2 = x
             return (a * x1 ** (-r) + b * x2 ** (-r)) ** (-1.0 / r)
 
-        r = oe.nls(
+        r = vm.nls(
             "y ~ (a*x1^(-r) + b*x2^(-r))^(-1/r)",
             df,
             {"a": 0.6, "b": 0.4, "r": 0.5},
@@ -151,7 +151,7 @@ class TestRnlsParity:
         df = pd.read_csv(R_INPUTS_DIR / "nls_iid_input.csv")
         rdata = read_r("nls_iid")
 
-        r_oe = oe.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
+        r_oe = vm.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
                       vcov="iid")
         for name in ("a", "b", "c"):
             d_coef = abs(rdata["coef"][name] - float(r_oe.coefficients[name]))
@@ -161,7 +161,7 @@ class TestRnlsParity:
 
         # HC1 (Stata `nl vce(robust)`) has no committed fixture: only assert
         # the robust SE is finite and positive.
-        r_hc1 = oe.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
+        r_hc1 = vm.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
                        vcov="HC1")
         assert np.all(np.isfinite(r_hc1.std_errors.values))
         assert np.all(r_hc1.std_errors.values > 0)
@@ -172,8 +172,8 @@ class TestRnlsParity:
 class TestClusterVsRobust:
     def test_cluster_se_larger_than_robust(self, clustered):
         df = clustered
-        robust = oe.nls("y ~ a*x+c", df, {"a": 1.0, "c": 0.0}, vcov="HC2")
-        cluster = oe.nls(
+        robust = vm.nls("y ~ a*x+c", df, {"a": 1.0, "c": 0.0}, vcov="HC2")
+        cluster = vm.nls(
             "y ~ a*x+c", df, {"a": 1.0, "c": 0.0}, vcov="cluster", cluster="cid"
         )
         assert np.allclose(
@@ -187,7 +187,7 @@ class TestClusterVsRobust:
 
 class TestNLSResultInterface:
     def test_result_api(self, exp_data, tmp_path):
-        r = oe.nls("y ~ a*exp(-b*x)+c", exp_data, {"a": 1.0, "b": 1.0, "c": 0.0})
+        r = vm.nls("y ~ a*exp(-b*x)+c", exp_data, {"a": 1.0, "b": 1.0, "c": 0.0})
         assert isinstance(r, NLSResult)
 
         t = r.tidy()
@@ -218,7 +218,7 @@ class TestNLSResultInterface:
     def test_time_param_wired_for_hac(self, exp_data):
         df = exp_data.copy()
         df["t"] = np.arange(len(df))
-        r = oe.nls(
+        r = vm.nls(
             "y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
             vcov="HAC", max_lags=2, time="t",
         )
@@ -247,7 +247,7 @@ class TestErrorCases:
             "hac-max-lags", "time-not-column"])
     def test_raises(self, exp_data, formula, start, kwargs, msg):
         with pytest.raises(ValueError, match=msg):
-            oe.nls(formula, exp_data, start, **kwargs)
+            vm.nls(formula, exp_data, start, **kwargs)
 
 
 # ── 7. numerical-Jacobian fallback ────────────────────────────────────────
@@ -260,7 +260,7 @@ class TestNumericalFallback:
         true = {"a": 2.0, "b": 3.0, "c": 0.5}
         y = true["a"] * np.heaviside(true["b"] * x, 0.0) + true["c"] + rng.normal(0, 0.05, n)
         df = pd.DataFrame({"y": y, "x": x})
-        r = oe.nls("y ~ a*Heaviside(b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0})
+        r = vm.nls("y ~ a*Heaviside(b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0})
         # sympy cannot differentiate Heaviside w.r.t. its argument -> fallback.
         assert r.jacobian_method == "numerical"
         assert r.success is True

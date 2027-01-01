@@ -11,13 +11,13 @@ import numpy.testing as npt
 import pandas as pd
 import statsmodels.api as sm
 
-import verimetrics as oe
+import verimetrics as vm
 
 
 def test_ols_t_stats_and_p_values_match_statsmodels(df_ols):
     X = sm.add_constant(df_ols[["education", "age"]])
     sm_r = sm.OLS(df_ols["income"], X).fit(cov_type="nonrobust")
-    oe_r = oe.ols("income ~ education + age", data=df_ols, vcov="iid")
+    oe_r = vm.ols("income ~ education + age", data=df_ols, vcov="iid")
     npt.assert_allclose(oe_r.t_stats.values, sm_r.tvalues, rtol=1e-8)
     npt.assert_allclose(oe_r.p_values.values, sm_r.pvalues, rtol=1e-6)
 
@@ -32,7 +32,7 @@ def test_oaxaca_hand_calculated_two_fold():
         "x": [1.0, 3.0, 5.0, 7.0],
         "g": [0.0, 0.0, 1.0, 1.0],
     })
-    d = oe.oaxaca("y ~ x + g", data=df, by="g", decomposition_type="two-fold")
+    d = vm.oaxaca("y ~ x + g", data=df, by="g", decomposition_type="two-fold")
     assert abs(d.explained - 4.0) < 1e-10
     assert abs(d.unexplained - 0.0) < 1e-10
     assert abs(d.total_gap - 4.0) < 1e-10

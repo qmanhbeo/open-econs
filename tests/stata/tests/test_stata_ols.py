@@ -7,7 +7,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..stata_runner import EXPECTED_DIR, _check_drift, read_stata, run_do
 
@@ -29,7 +29,7 @@ def _vec(s: dict, fmt: str) -> list[float]:
 
 def test_ols_nonrobust(df_ols):
     """Coefficients, SEs, N, df_r, R2, adj-R2, F, 95% CI and fitted values (one fit)."""
-    r = oe.ols("y ~ x1 + x2", data=df_ols, vcov="iid")
+    r = vm.ols("y ~ x1 + x2", data=df_ols, vcov="iid")
     npt.assert_allclose(r.coefficients.values, _vec(S_BASIC, "b_{}"), rtol=1e-6)
     npt.assert_allclose(r.std_errors.values, _vec(S_BASIC, "se_{}"), rtol=1e-6)
     assert r.nobs == int(S_BASIC["N"])
@@ -56,14 +56,14 @@ def test_ols_nonrobust(df_ols):
     ids=["HC1", "cluster"],
 )
 def test_ols_robust_and_cluster_se(df_ols, kwargs, stata, rtol):
-    r = oe.ols("y ~ x1 + x2", data=df_ols, **kwargs)
+    r = vm.ols("y ~ x1 + x2", data=df_ols, **kwargs)
     npt.assert_allclose(r.std_errors.values, _vec(stata, "se_{}"), rtol=rtol)
 
 
 def _fit_hac(df_ols, **kwargs):
     df = df_ols.copy()
     df["time"] = range(len(df))
-    return oe.ols("y ~ x1 + x2", data=df, vcov="HAC", lags=2, time="time", **kwargs)
+    return vm.ols("y ~ x1 + x2", data=df, vcov="HAC", lags=2, time="time", **kwargs)
 
 
 def test_ols_hac_default_no_df_correction(df_ols):

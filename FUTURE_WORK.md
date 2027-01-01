@@ -330,7 +330,7 @@ relaxed tolerances (standing rule 2).
 
 ## ABOND R-Parity (DEFERRED — plm `pgmm` broken; Stata parity complete, accepted as sufficient)
 
-- **Decision (2026-07-17):** R `plm::pgmm` parity for `oe.abond()` is
+- **Decision (2026-07-17):** R `plm::pgmm` parity for `vm.abond()` is
   **intentionally DEFERRED / accepted-incomplete**.  Stata `xtabond2` parity is
   fully covered (52 tests: 40 difference-GMM + 12 system-GMM, all green) and is
   the primary anchor for abond's users.  R parity adds little given low abond
@@ -338,7 +338,7 @@ relaxed tolerances (standing rule 2).
   This is a documented acceptance, NOT an open "todo" — do not treat it as
   pending work unless plm is fixed.
 
-- **What (rule 15 gap):** `oe.abond()` has full Stata `xtabond2` parity
+- **What (rule 15 gap):** `vm.abond()` has full Stata `xtabond2` parity
   (`tests/stata/tests/test_stata_abond.py`: 8 difference-GMM flavors × 5
   cross-checks = 40 tests, plus 4 system-GMM flavors × 3 cross-checks = 12
   tests; all green) but **no R parity**.  The canonical R anchor for
@@ -457,7 +457,7 @@ v1.4.2). ARDL write-up in
 
 ## v1.2 poisson: ppmlhdfe non-clustered robust SE (RESOLVED — 2026-07-20)
 
-- **What:** `oe.poisson(..., vcov_backend="stata", cluster=None)` (Stata
+- **What:** `vm.poisson(..., vcov_backend="stata", cluster=None)` (Stata
   `ppmlhdfe` non-clustered default) does **not** reproduce ppmlhdfe's SE to
   1e-6 via fixest/pyfixest. ppmlhdfe reports a *robust (sandwich) SE*, not an
   OIM iid SE, and its robust factor uses the Correia-Guimaraes-Zylkin (2019)
@@ -497,7 +497,7 @@ v1.4.2). ARDL write-up in
   coef/cutpoint assertions are skip-ped at 1e-6 with the exact magnitude
   recorded (rule 15). R log-likelihood and OIM SE match OE to 1e-6 and ARE
   asserted.
-- **What (b):** oe.ologit(..., cov_type="HC1") (and HC0/HC2/HC3) robust SEs
+- **What (b):** vm.ologit(..., cov_type="HC1") (and HC0/HC2/HC3) robust SEs
   diverge from Stata ologit, vce(robust) by ~4e-4 ? same root cause as the
   poisson non-clustered robust gap: numerical-score bread vs Stata's exact OIM
   bread + Stata's small-sample factor. OIM (nonrobust) SE matches Stata to
@@ -514,7 +514,7 @@ v1.4.2). ARDL write-up in
   OIM bread `inv(-H)` with the EXACT analytical observation scores over the
   full `(?, cut1..)` vector in Stata's cumulative-cutpoint parameterization
   (Jacobian-transformed from statsmodels' incremental-exponential threshold
-  params), and Stata's `n/(n-1)` small-sample factor for HC1. `oe.ologit("y ~
+  params), and Stata's `n/(n-1)` small-sample factor for HC1. `vm.ologit("y ~
   x1+x2+x3", cov_type="HC1")` now matches Stata `ologit, vce(robust)` to
   <=1e-6 (x1 5.8e-9, x2 2.8e-9, x3 1.3e-8). The `xfail(strict=True)` is
   removed and `TestStataOrderedRobustSE` is a real passing test. OIM (nonrobust)
@@ -527,7 +527,7 @@ v1.4.2). ARDL write-up in
 
 ## v1.2 tobit: robust/cluster SE open gap (RESOLVED — 2026-07-20)
 
-- **What:** oe.tobit(..., cov_type="HC0"|"HC1"|"HC2"|"HC3") and
+- **What:** vm.tobit(..., cov_type="HC0"|"HC1"|"HC2"|"HC3") and
   cluster= robust SEs are computed by a numerical-score sandwich (per-obs
   score via central numeric diff of the (beta, ln sigma) log-likelihood). They
   diverge from Stata 	obit's *exact* OIM-robust bread by ~1e-4 (same class of
@@ -554,11 +554,11 @@ v1.4.2). ARDL write-up in
 ## v1.2 nbreg: Stata `dispersion(constant)` MLE & non-clustered SE gaps (RESOLVED 2026-07-20)
 
 - **What (a) — Stata `dispersion(constant)` is a Stata-specific NB2 MLE:**
-  `oe.nbreg(dispersion="const")` implements the **textbook NB2 gamma mixture**
+  `vm.nbreg(dispersion="const")` implements the **textbook NB2 gamma mixture**
   (Var = μ + α·μ²), matching R `MASS::glm.nb` and R `fixest::fenegbin` to 1e-6
   on coefs / alpha=1/theta / log-likelihood. Stata's `nbreg, dispersion(constant)`
   fits a **different** MLE (Var = μ·(1+δ), δ = exp(lndelta)). This is now
-  reproduced exactly via `oe.nbreg(dispersion="const_stata")`: coef x1 =
+  reproduced exactly via `vm.nbreg(dispersion="const_stata")`: coef x1 =
   0.414535, delta = 1.263565, LL = -842.203 (matches Stata to machine precision;
   source `nbreg_al.ado`). `const_stata` is **pooled-only**.
 - **What (b) — non-clustered (OIM) SEs:** Stata `nbreg` non-clustered SEs use the
@@ -619,7 +619,7 @@ v1.4.2). ARDL write-up in
 
 ## ROBUST-REG-STATA - Stata rreg parity gap (RESOLVED 2026-07-19)
 
-REWORKED 2026-07-19. oe.robust_reg now targets Stata `rreg` as the PRIMARY
+REWORKED 2026-07-19. vm.robust_reg now targets Stata `rreg` as the PRIMARY
 parity default (parity="stata"); R MASS::rlm is a toggle (parity="rlm", exact
 1e-6). The prior agent's default (R rlm method="MM") was REJECTED by the PM:
 Stata `rreg` is a bisquare M-estimator (NOT MM), so the MM default diverged
@@ -713,7 +713,7 @@ fixed as part of the trim; each needs its own change.
 - **Robust F-statistic is untested.** The old
   `test_robust_f_statistic_differs_from_homoskedastic` used an `or` that was
   almost always true and was removed.
-- **`oe.nls` error choice depends on `PYTHONHASHSEED`.** With both a
+- **`vm.nls` error choice depends on `PYTHONHASHSEED`.** With both a
   parameter/data name clash and an unknown symbol, which `ValueError` fires
   depends on set ordering. The test now uses deterministic inputs.
 - **Synth placebo R parity is the one slow test left** (~110s of ~175s for the

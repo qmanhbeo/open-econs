@@ -72,8 +72,8 @@ def mlogit(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.mlogit("y ~ x1 + x2", data=df, base=1)
+    >>> import verimetrics as vm
+    >>> r = vm.mlogit("y ~ x1 + x2", data=df, base=1)
     >>> r.tidy()
     >>> r.margins()[2]          # AMEs for outcome 2
     >>> r.predict()             # (n, K) probability DataFrame

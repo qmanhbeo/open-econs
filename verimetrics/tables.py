@@ -1,4 +1,4 @@
-"""Side-by-side regression tables for papers (``oe.etable``).
+"""Side-by-side regression tables for papers (``vm.etable``).
 
 One column per model, coefficients with significance stars and standard
 errors underneath, then the number of observations, R-squared and the
@@ -251,9 +251,9 @@ def etable(
 
     Examples
     --------
-    >>> m1 = oe.ols("wage ~ educ", data=df)
-    >>> m2 = oe.ols("wage ~ educ + exper", data=df, cluster="firm")
-    >>> print(oe.etable([m1, m2], drop=["Intercept"]))
+    >>> m1 = vm.ols("wage ~ educ", data=df)
+    >>> m2 = vm.ols("wage ~ educ + exper", data=df, cluster="firm")
+    >>> print(vm.etable([m1, m2], drop=["Intercept"]))
     """
     if isinstance(results, Mapping):
         items = list(results.items())

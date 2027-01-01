@@ -10,42 +10,42 @@ control).
 
 | Stata                | open-econs                  |
 | -------------------- | --------------------------- |
-| `regress`            | `oe.ols()`                  |
-| `xtreg, fe`          | `oe.fe()`                   |
-| `ivregress 2sls`     | `oe.iv()`                   |
-| `logit` / `probit`   | `oe.logit()` / `oe.probit()`|
-| `mlogit`             | `oe.mlogit()` (multinomial logit) |
-| `oaxaca`             | `oe.oaxaca()`               |
-| `xtabond2`           | `oe.abond()`                |
-| `gmm`                | `oe.gmm()`                  |
-| `csdid`              | `oe.did_cs()`               |
-| `eventstudyinteract`| `oe.did_sa()` / `oe.event_study()` |
-| `did2s`              | `oe.did_gardner()`          |
-| `rdrobust`           | `oe.rdd()`                  |
-| `rddensity`          | `oe.density_test()`         |
-| `teffects psmatch`   | `oe.psm()`                  |
-| `teffects psmatch` (cem) | `oe.cem()`               |
-| `synth_runner`       | `oe.synth()` / `oe.placebo_space()` / `oe.placebo_time()` |
-| `dfuller` / `pperron` / `vars` / `var` | `oe.adf()` / `oe.pp()` / `oe.var()` / `oe.arima()` |
-| `arch`               | `oe.garch()`                |
-| `ardl`               | `oe.ardl_fit()` / `oe.uecm_fit()` |
-| `ardl` (bounds) / `ardlbounds` | `oe.uecm_fit(...).bounds_test()` |
+| `regress`            | `vm.ols()`                  |
+| `xtreg, fe`          | `vm.fe()`                   |
+| `ivregress 2sls`     | `vm.iv()`                   |
+| `logit` / `probit`   | `vm.logit()` / `vm.probit()`|
+| `mlogit`             | `vm.mlogit()` (multinomial logit) |
+| `oaxaca`             | `vm.oaxaca()`               |
+| `xtabond2`           | `vm.abond()`                |
+| `gmm`                | `vm.gmm()`                  |
+| `csdid`              | `vm.did_cs()`               |
+| `eventstudyinteract`| `vm.did_sa()` / `vm.event_study()` |
+| `did2s`              | `vm.did_gardner()`          |
+| `rdrobust`           | `vm.rdd()`                  |
+| `rddensity`          | `vm.density_test()`         |
+| `teffects psmatch`   | `vm.psm()`                  |
+| `teffects psmatch` (cem) | `vm.cem()`               |
+| `synth_runner`       | `vm.synth()` / `vm.placebo_space()` / `vm.placebo_time()` |
+| `dfuller` / `pperron` / `vars` / `var` | `vm.adf()` / `vm.pp()` / `vm.var()` / `vm.arima()` |
+| `arch`               | `vm.garch()`                |
+| `ardl`               | `vm.ardl_fit()` / `vm.uecm_fit()` |
+| `ardl` (bounds) / `ardlbounds` | `vm.uecm_fit(...).bounds_test()` |
 
 ## R → open-econs
 
 | R                    | open-econs                  |
 | -------------------- | --------------------------- |
-| `fixest` / `plm`     | `oe.fe()` / `oe.PanelContext()` |
-| `AER::ivreg`         | `oe.iv()`                   |
-| `did`                | `oe.did_cs()`               |
-| `fixest::sunab`      | `oe.did_sa()`               |
-| `fixest::did2s`      | `oe.did_gardner()`          |
-| `synth`              | `oe.synth()`                |
-| `MatchIt`            | `oe.psm()`                  |
-| `cobalt`             | `oe.balance()`             |
-| `rbounds`            | `oe.rosenbaum_bounds()`    |
-| `urca` / `vars`      | `oe.adf()` / `oe.var()`    |
-| `ARDL` / `dynamac`   | `oe.ardl_fit()` / `oe.uecm_fit()` / `.bounds_test()` |
+| `fixest` / `plm`     | `vm.fe()` / `vm.PanelContext()` |
+| `AER::ivreg`         | `vm.iv()`                   |
+| `did`                | `vm.did_cs()`               |
+| `fixest::sunab`      | `vm.did_sa()`               |
+| `fixest::did2s`      | `vm.did_gardner()`          |
+| `synth`              | `vm.synth()`                |
+| `MatchIt`            | `vm.psm()`                  |
+| `cobalt`             | `vm.balance()`             |
+| `rbounds`            | `vm.rosenbaum_bounds()`    |
+| `urca` / `vars`      | `vm.adf()` / `vm.var()`    |
+| `ARDL` / `dynamac`   | `vm.ardl_fit()` / `vm.uecm_fit()` / `.bounds_test()` |
 
 ## Full method catalog
 

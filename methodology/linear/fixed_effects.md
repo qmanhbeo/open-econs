@@ -7,7 +7,7 @@ aliases:
   - panel fixed effects
 category: panel
 api:
-  - oe.fe()
+  - vm.fe()
 context_api:
   - ctx.fe()
   - PanelContext.fe()
@@ -146,11 +146,11 @@ This scaling is exact for nonrobust and HC1 covariance (where the SE is proporti
 
 | API entry point | Default `cov_type` |
 |-----------------|-------------------|
-| `oe.fe()`       | `"HC2"` |
+| `vm.fe()`       | `"HC2"` |
 | `ctx.fe()`      | `"HC1"` |
 | `PanelContext.fe()` | `"HC1"` |
 
-The `oe.fe()` top-level function matches the library-level HC2 default. The context methods (`ctx.fe()`, `PanelContext.fe()`) default to HC1 for historical consistency with earlier panel-context defaults; this is a documented discrepancy.
+The `vm.fe()` top-level function matches the library-level HC2 default. The context methods (`ctx.fe()`, `PanelContext.fe()`) default to HC1 for historical consistency with earlier panel-context defaults; this is a documented discrepancy.
 
 ### Technical Deviations from External Software
 
@@ -181,7 +181,7 @@ Fixed effects do not appear in the formula string. The formula describes only th
 Entity and time effects are specified via the `entity` and `time` keyword arguments:
 
 ```python
-oe.fe("y ~ x1 + x2", data=df, entity="country", time="year")
+vm.fe("y ~ x1 + x2", data=df, entity="country", time="year")
 ```
 
 Do not include entity or time dummy variables in the formula. The formula is parsed with [formulaic](https://github.com/matthewwardrop/formulaic); a missing-column error is raised with a list of available columns if formulaic fails.
@@ -320,13 +320,13 @@ Available via `result.diagnostics()`. Note that these diagnostics apply to the *
 
 | open-econs | Stata | Notes |
 |------------|-------|-------|
-| `oe.fe("y ~ x1 + x2", data=df, entity="id")` | `xtreg y x1 x2, fe` | One-way entity FE; HC2 default vs Stata iid default |
-| `oe.fe("y ~ x1 + x2", data=df, entity="id", time="t")` | `xtreg y x1 x2 i.t, fe` | Two-way FE with time dummies |
-| `oe.fe("y ~ x1 + x2", data=df, entity="id", time="t")` | `reghdfe y x1 x2, absorb(id t)` | Two-way FE via reghdfe |
-| `oe.fe("y ~ x1 + x2", data=df, entity="id", cluster="id")` | `xtreg y x1 x2, fe vce(cluster id)` | Cluster-robust FE SEs |
-| `oe.fe("y ~ x1 + x2", data=df, entity="id", cov_type="nonrobust")` | `xtreg y x1 x2, fe` | iid SEs matching Stata default |
-| `oe.fe("y ~ x1 + x2", data=df, entity="id", cov_type="HC1")` | `xtreg y x1 x2, fe vce(robust)` | HC1 robust SEs matching Stata |
-| `oe.fe("y ~ x1 + x2", data=df, entity="id", time="t", cov_type="HAC", lags=2)` | `xtscc y x1 x2, lag(2)` (Driscoll-Kraay) | Period-aggregation Newey-West; HAC requires `time` (doubles as time FE) |
+| `vm.fe("y ~ x1 + x2", data=df, entity="id")` | `xtreg y x1 x2, fe` | One-way entity FE; HC2 default vs Stata iid default |
+| `vm.fe("y ~ x1 + x2", data=df, entity="id", time="t")` | `xtreg y x1 x2 i.t, fe` | Two-way FE with time dummies |
+| `vm.fe("y ~ x1 + x2", data=df, entity="id", time="t")` | `reghdfe y x1 x2, absorb(id t)` | Two-way FE via reghdfe |
+| `vm.fe("y ~ x1 + x2", data=df, entity="id", cluster="id")` | `xtreg y x1 x2, fe vce(cluster id)` | Cluster-robust FE SEs |
+| `vm.fe("y ~ x1 + x2", data=df, entity="id", cov_type="nonrobust")` | `xtreg y x1 x2, fe` | iid SEs matching Stata default |
+| `vm.fe("y ~ x1 + x2", data=df, entity="id", cov_type="HC1")` | `xtreg y x1 x2, fe vce(robust)` | HC1 robust SEs matching Stata |
+| `vm.fe("y ~ x1 + x2", data=df, entity="id", time="t", cov_type="HAC", lags=2)` | `xtscc y x1 x2, lag(2)` (Driscoll-Kraay) | Period-aggregation Newey-West; HAC requires `time` (doubles as time FE) |
 
 **Parameter mapping**: Stata's `xtreg y x1 x2, fe` estimates entity FE only. For two-way, Stata users include `i.time` in the regressor list or use `reghdfe`. open-econs uses the unified `entity=`/`time=` keyword interface. The within R² (`e(r2_w)`) is numerically identical between Stata and open-econs for both one-way and two-way FE.
 
@@ -334,19 +334,19 @@ Available via `result.diagnostics()`. Note that these diagnostics apply to the *
 
 | open-econs | R | Notes |
 |------------|---|-------|
-| `oe.fe("y ~ x1 + x2", data=df, entity="id")` | `plm(y ~ x1 + x2, data=pdf, model="within", effect="individual")` | — |
-| `oe.fe("y ~ x1 + x2", data=df, entity="id", time="t")` | `plm(y ~ x1 + x2, data=pdf, model="within", effect="twoways")` | R² differs: plm uses two-way demeaned SST |
-| `oe.fe("y ~ x1 + x2", data=df, entity="id", time="t")` | `fixest::feols(y ~ x1 + x2 | id + t, data=df)` | Same iterative algorithm, same R² convention |
-| `oe.fe("y ~ x1 + x2", data=df, entity="id", time="t", cov_type="HAC", lags=2)` | `plm(y ~ x1 + x2, data=pdf, model="within", effect="twoways") %>% lmtest::coeftest(vcov=vcovNW(., lag=2))` | Period-aggregation Newey-West (Arellano) |
+| `vm.fe("y ~ x1 + x2", data=df, entity="id")` | `plm(y ~ x1 + x2, data=pdf, model="within", effect="individual")` | — |
+| `vm.fe("y ~ x1 + x2", data=df, entity="id", time="t")` | `plm(y ~ x1 + x2, data=pdf, model="within", effect="twoways")` | R² differs: plm uses two-way demeaned SST |
+| `vm.fe("y ~ x1 + x2", data=df, entity="id", time="t")` | `fixest::feols(y ~ x1 + x2 | id + t, data=df)` | Same iterative algorithm, same R² convention |
+| `vm.fe("y ~ x1 + x2", data=df, entity="id", time="t", cov_type="HAC", lags=2)` | `plm(y ~ x1 + x2, data=pdf, model="within", effect="twoways") %>% lmtest::coeftest(vcov=vcovNW(., lag=2))` | Period-aggregation Newey-West (Arellano) |
 
 ## API Examples
 
 ### One-Way Entity Fixed Effects
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 
-result = oe.fe("income ~ education + age", data=df, entity="province")
+result = vm.fe("income ~ education + age", data=df, entity="province")
 print(result.tidy())
 #   Variable      Coef    Std Err        t    P>|t|      0.025      0.975
 # 0   education  0.062408  0.005412  11.5279  0.00000  0.051798  0.073018
@@ -356,7 +356,7 @@ print(result.tidy())
 ### Two-Way Fixed Effects
 
 ```python
-result = oe.fe(
+result = vm.fe(
     "income ~ education + age",
     data=df,
     entity="province",
@@ -367,7 +367,7 @@ result = oe.fe(
 ### Cluster-Robust Standard Errors
 
 ```python
-result = oe.fe(
+result = vm.fe(
     "income ~ education + age",
     data=df,
     entity="province",
@@ -379,7 +379,7 @@ result = oe.fe(
 ### PanelContext API
 
 ```python
-pc = oe.PanelContext(df, entity="province", time="year")
+pc = vm.PanelContext(df, entity="province", time="year")
 r1 = pc.fe("income ~ education + age")           # two-way, HC1 default
 r2 = pc.fe("income ~ education + age",           # two-way, cluster SEs
            cluster="province")
@@ -390,7 +390,7 @@ r3 = pc.fe("income ~ education + age",           # entity FE only
 ### Context API
 
 ```python
-ctx = oe.Context(df)
+ctx = vm.Context(df)
 r = ctx.fe("income ~ education + age", entity="province", time="year")
 ```
 
@@ -399,24 +399,24 @@ r = ctx.fe("income ~ education + age", entity="province", time="year")
 ```python
 # Stata:    xtreg income education age, fe vce(robust)
 # open-econs equivalent:
-result = oe.fe("income ~ education + age", data=df, entity="province", cov_type="HC1")
+result = vm.fe("income ~ education + age", data=df, entity="province", cov_type="HC1")
 ```
 
 ```python
 # Stata:    reghdfe income education age, absorb(province year)
 # open-econs equivalent:
-result = oe.fe("income ~ education + age", data=df, entity="province", time="year")
+result = vm.fe("income ~ education + age", data=df, entity="province", time="year")
 ```
 
 ## Limitations
 
-1. **No multi-way clustering**: The `cluster` parameter accepts a single column name only. For multi-way clustered errors, use `oe.ols()` with explicit `cluster=["a", "b", ...]` on the demeaned data manually, or use `reghdfe`.
+1. **No multi-way clustering**: The `cluster` parameter accepts a single column name only. For multi-way clustered errors, use `vm.ols()` with explicit `cluster=["a", "b", ...]` on the demeaned data manually, or use `reghdfe`.
 2. **No high-dimensional FE absorption**: Only entity + time (two-way) are supported. Absorbing three or more high-dimensional fixed effects (e.g. `reghdfe` with `absorb(firm#year)` or `fixest::feols` with `| id + t + id^t`) is not implemented.
 3. **No weights**: Weighted least squares within FE is not supported.
-4. **No instrumental variables within FE**: For endogenous regressors with fixed effects, use `oe.iv()` with manually created demeaned variables, or use a panel IV estimator.
+4. **No instrumental variables within FE**: For endogenous regressors with fixed effects, use `vm.iv()` with manually created demeaned variables, or use a panel IV estimator.
 5. **No random coefficients**: The FE model imposes `β` constant across entities and time.
 6. **No automatic first-difference**: For FD estimation, use `PanelContext.diff()`.
-7. **Context API HC1 default**: `ctx.fe()` and `PanelContext.fe()` default to `cov_type="HC1"`, not the library-wide `"HC2"` default used by `oe.fe()`.
+7. **Context API HC1 default**: `ctx.fe()` and `PanelContext.fe()` default to `cov_type="HC1"`, not the library-wide `"HC2"` default used by `vm.fe()`.
 8. **No unbalanced-panel R² for time-only FE**: The R² computation for one-way time FE follows the same within-R² formula as entity FE, using time-demeaned SST. This may differ from packages that compute overall R² for time-only models.
 9. **No nonlinear FE**: Fixed-effects logit, probit, Poisson, or other nonlinear panel models are not implemented.
 

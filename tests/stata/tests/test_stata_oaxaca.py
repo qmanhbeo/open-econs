@@ -15,7 +15,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -56,7 +56,7 @@ def _check_component(oe_val: float, stata_name: str, stata: dict,
     ],
 )
 def test_two_fold(df_oaxaca, reference, prefix):
-    r = oe.oaxaca("y ~ edu + age + female", data=df_oaxaca, by="female",
+    r = vm.oaxaca("y ~ edu + age + female", data=df_oaxaca, by="female",
                   decomposition_type="two-fold", reference=reference)
     _check_component(r.total_gap, f"{prefix}_gap", S_TWO_FOLD, rtol=_RTOL)
     _check_component(r.explained, f"{prefix}_explained", S_TWO_FOLD, rtol=_RTOL)
@@ -74,7 +74,7 @@ def test_two_fold(df_oaxaca, reference, prefix):
 def test_three_fold(df_oaxaca, reverse, prefix):
     """Three-fold 'endowment' ↔ ``.explained``, 'coefficients' ↔ ``.unexplained``."""
     kwargs = {"reverse": True} if reverse else {}
-    r = oe.oaxaca("y ~ edu + age + female", data=df_oaxaca, by="female",
+    r = vm.oaxaca("y ~ edu + age + female", data=df_oaxaca, by="female",
                   decomposition_type="three-fold", **kwargs)
     _check_component(r.total_gap, f"{prefix}_gap", S_THREE_FOLD, rtol=_RTOL)
     _check_component(r.explained, f"{prefix}_endowment", S_THREE_FOLD, rtol=_RTOL)

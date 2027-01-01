@@ -12,7 +12,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..stata_runner import INPUTS_DIR, read_stata
 from ...r.r_runner import read_r
@@ -28,7 +28,7 @@ def _suffix(v: str) -> str:
 
 @pytest.fixture(scope="module")
 def fit():
-    return oe.mlogit("y ~ x1 + x2", data=DF, base=1)
+    return vm.mlogit("y ~ x1 + x2", data=DF, base=1)
 
 
 @pytest.mark.stata
@@ -70,7 +70,7 @@ def test_robust_and_cluster_se(kwargs, prefix):
     factors (verimetrics.core.vcov.statsmodels_mle_cov), so the rule-2 1e-6
     tolerance holds.
     """
-    r = oe.mlogit("y ~ x1 + x2", data=DF, base=1, **kwargs)
+    r = vm.mlogit("y ~ x1 + x2", data=DF, base=1, **kwargs)
     diffs = [abs(r.std_errors.loc[cat, v] - S[f"{prefix}_{cat}_{_suffix(v)}"])
              for cat in [2, 3] for v in TERMS]
     maxd = max(diffs)

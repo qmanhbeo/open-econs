@@ -8,7 +8,7 @@ aliases:
   - group-time ATT
 category: causal_inference
 api:
-  - oe.did_cs()
+  - vm.did_cs()
 context_api: []
 problem:
   - heterogeneous treatment timing
@@ -172,9 +172,9 @@ Bootstrap is **not** the default; analytic influence-function SEs are used when 
 
 | open-econs | Stata | Notes |
 |------------|-------|-------|
-| `oe.did_cs(df, y="y", entity="id", time="t", treatment="treat", covariates=["x","z"])` | `csdid y x z, ivar(id) time(t) gvar(treat)` | Both default to doubly-robust `dripw` |
-| `oe.did_cs(..., control_cohorts="never_treated")` | `csdid y x z, ivar(id) time(t) gvar(treat), never` | Restricts to never-treated controls |
-| `oe.did_cs(..., method="reg")` | `csdid y, ivar(id) time(t) gvar(treat), method=reg` | Outcome-regression only |
+| `vm.did_cs(df, y="y", entity="id", time="t", treatment="treat", covariates=["x","z"])` | `csdid y x z, ivar(id) time(t) gvar(treat)` | Both default to doubly-robust `dripw` |
+| `vm.did_cs(..., control_cohorts="never_treated")` | `csdid y x z, ivar(id) time(t) gvar(treat), never` | Restricts to never-treated controls |
+| `vm.did_cs(..., method="reg")` | `csdid y, ivar(id) time(t) gvar(treat), method=reg` | Outcome-regression only |
 
 **Parameter mapping:**
 
@@ -193,9 +193,9 @@ Bootstrap is **not** the default; analytic influence-function SEs are used when 
 
 | open-econs | R | Notes |
 |------------|---|-------|
-| `oe.did_cs(df, y="y", entity="id", time="t", treatment="treat", covariates=["x","z"])` | `did::att_gt(yname="y", tname="t", idname="id", gname="g", xformla=~x+z, data=df)` | Both default to doubly-robust |
-| `oe.did_cs(..., method="dripw")` | `DRDID::drdid_panel(y~x+z, t=t, treated=D, id=id, data=df, method="trad")` | Same DR estimator |
-| `oe.did_cs(..., control_cohorts="never_treated")` | `did::att_gt(..., control_group="never_treated")` | Restrict to never-treated controls |
+| `vm.did_cs(df, y="y", entity="id", time="t", treatment="treat", covariates=["x","z"])` | `did::att_gt(yname="y", tname="t", idname="id", gname="g", xformla=~x+z, data=df)` | Both default to doubly-robust |
+| `vm.did_cs(..., method="dripw")` | `DRDID::drdid_panel(y~x+z, t=t, treated=D, id=id, data=df, method="trad")` | Same DR estimator |
+| `vm.did_cs(..., control_cohorts="never_treated")` | `did::att_gt(..., control_group="never_treated")` | Restrict to never-treated controls |
 
 **Parameter mapping:**
 
@@ -215,9 +215,9 @@ Bootstrap is **not** the default; analytic influence-function SEs are used when 
 ### Basic Staggered DiD with Covariates
 
 ```python
-import verimetrics as oe
+import verimetrics as vm
 
-result = oe.did_cs(
+result = vm.did_cs(
     data=df,
     y="y",
     entity="id",
@@ -233,7 +233,7 @@ print(result.event_study)
 ### Staggered DiD without Covariates (Outcome Regression)
 
 ```python
-result = oe.did_cs(
+result = vm.did_cs(
     data=df,
     y="y",
     entity="id",
@@ -246,7 +246,7 @@ result = oe.did_cs(
 ### Never-Treated Control Group Only
 
 ```python
-result = oe.did_cs(
+result = vm.did_cs(
     data=df,
     y="y",
     entity="id",
@@ -260,7 +260,7 @@ result = oe.did_cs(
 ### Bootstrap Standard Errors
 
 ```python
-result = oe.did_cs(
+result = vm.did_cs(
     data=df,
     y="y",
     entity="id",

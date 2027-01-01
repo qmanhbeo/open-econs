@@ -21,9 +21,9 @@ python -m pip install "open-econs>=2.0"
 import numpy as np
 import pandas as pd
 
-import verimetrics as oe
+import verimetrics as vm
 
-print("open-econs version:", oe.__version__)
+print("open-econs version:", vm.__version__)
 ```
 
 ## The dataset: one synthetic firm-year panel
@@ -104,17 +104,17 @@ that absorbs firm and year effects.
   `cluster="firm"` sets one-way clustering separately.
 
 ```python
-ols_robust = oe.ols("y ~ x1 + x2", data=df, vcov="HC1")
+ols_robust = vm.ols("y ~ x1 + x2", data=df, vcov="HC1")
 print(ols_robust.summary())
 ```
 
 ```python
-ols_cluster = oe.ols("y ~ x1 + x2", data=df, cluster="firm")
+ols_cluster = vm.ols("y ~ x1 + x2", data=df, cluster="firm")
 print(ols_cluster.summary())
 ```
 
 ```python
-fe_model = oe.fe(
+fe_model = vm.fe(
     "y ~ x1 + x2", data=df, entity="firm", time="year", vcov="iid",
 )
 print(fe_model.summary())
@@ -123,7 +123,7 @@ print(fe_model.coefficients)
 ```
 
 ```python
-fe_cluster = oe.fe(
+fe_cluster = vm.fe(
     "y ~ x1 + x2", data=df, fixed_effects=["firm", "year"], cluster="firm",
 )
 print(fe_cluster.summary())
@@ -143,7 +143,7 @@ Small-sample conventions can affect clustered standard errors.
 **Question.** For a non-negative **count** outcome `y_count`, what are the
 semi-elasticities of `x1` and `x2`, net of firm and year effects?
 
-`oe.poisson` estimates Poisson pseudo-maximum-likelihood (PPML) and takes
+`vm.poisson` estimates Poisson pseudo-maximum-likelihood (PPML) and takes
 fixed effects through `fixed_effects=` or `entity=` and `time=`. Standard errors
 follow Stata's `ppmlhdfe` by default; `convention="r"` gives R fixest's
 small-sample factors instead. The switch changes standard errors, not the
@@ -157,14 +157,14 @@ coefficients.
 - `.irr()` — incidence-rate ratios (exponentiated coefficients).
 
 ```python
-pois_hc1 = oe.poisson(
+pois_hc1 = vm.poisson(
     "y_count ~ x1 + x2", data=df, fixed_effects=["firm", "year"], vcov="HC1",
 )
 print(pois_hc1.summary())
 ```
 
 ```python
-pois_clust = oe.poisson("y_count ~ x1 + x2", data=df,
+pois_clust = vm.poisson("y_count ~ x1 + x2", data=df,
                          fixed_effects=["firm", "year"],
                          cluster="firm")
 print(pois_clust.summary())
@@ -183,7 +183,7 @@ sets `vcov = ~firm`.
 **Question.** The count outcome is **over-dispersed** (variance far exceeds the
 mean). What are the coefficients once we model that extra dispersion?
 
-`oe.nbreg` fits the negative binomial. The `dispersion` option selects the
+`vm.nbreg` fits the negative binomial. The `dispersion` option selects the
 variance parameterization:
 
 - `"const"` — NB2, `Var = mu + alpha*mu^2` (the common default),
@@ -199,13 +199,13 @@ variance parameterization:
 - `vcov="HC1"` — robust SEs (the default); `cluster="firm"` — cluster-robust.
 
 ```python
-nb_stata = oe.nbreg("y_od ~ x1 + x2", data=df, dispersion="const_stata")
+nb_stata = vm.nbreg("y_od ~ x1 + x2", data=df, dispersion="const_stata")
 print(nb_stata.summary())
 print("alpha:", nb_stata.alpha(), " theta (1/alpha):", nb_stata.theta())
 ```
 
 ```python
-nb_clust = oe.nbreg("y_od ~ x1 + x2", data=df,
+nb_clust = vm.nbreg("y_od ~ x1 + x2", data=df,
                      dispersion="const", cluster="firm")
 print(nb_clust.summary())
 ```
@@ -222,7 +222,7 @@ checks the NB2 parameterization against `MASS::glm.nb` for pooled fits and
 the limit). What is the effect of `x1`, `x2` on the latent variable, correcting
 for censoring?
 
-`oe.tobit` estimates the censored-normal MLE. Censoring points are set with
+`vm.tobit` estimates the censored-normal MLE. Censoring points are set with
 `left=` / `right=`. The scale parameter is exposed as `.sigma`.
 
 **Key options**
@@ -233,18 +233,18 @@ for censoring?
 - `cluster="firm"` — cluster-robust (CRV1) SEs.
 
 ```python
-tobit_oim = oe.tobit("y_cens ~ x1 + x2", data=df, left=0, vcov="iid")
+tobit_oim = vm.tobit("y_cens ~ x1 + x2", data=df, left=0, vcov="iid")
 print(tobit_oim.summary())
 print("sigma (scale):", tobit_oim.sigma)
 ```
 
 ```python
-tobit_hc1 = oe.tobit("y_cens ~ x1 + x2", data=df, left=0, vcov="HC1")
+tobit_hc1 = vm.tobit("y_cens ~ x1 + x2", data=df, left=0, vcov="HC1")
 print(tobit_hc1.summary())
 ```
 
 ```python
-tobit_clust = oe.tobit("y_cens ~ x1 + x2", data=df, left=0, cluster="firm")
+tobit_clust = vm.tobit("y_cens ~ x1 + x2", data=df, left=0, cluster="firm")
 print(tobit_clust.summary())
 ```
 
@@ -259,7 +259,7 @@ checks coefficients, scale, and conventional standard errors against
 **Question.** The outcome `y_ord` is **ordered with three levels** (0 < 1 < 2).
 How do `x1`, `x2` shift the odds of being in a higher category?
 
-`oe.ologit` fits the proportional-odds ordered logit. The dependent variable
+`vm.ologit` fits the proportional-odds ordered logit. The dependent variable
 must be integer-coded with at least three levels. The estimated thresholds are
 exposed via `.cutpoints`.
 
@@ -269,13 +269,13 @@ exposed via `.cutpoints`.
 - `.cutpoints` — estimated category thresholds.
 
 ```python
-ologit_oim = oe.ologit("y_ord ~ x1 + x2", data=df, vcov="iid")
+ologit_oim = vm.ologit("y_ord ~ x1 + x2", data=df, vcov="iid")
 print(ologit_oim.summary())
 print("cutpoints:", dict(ologit_oim.cutpoints))
 ```
 
 ```python
-ologit_hc1 = oe.ologit("y_ord ~ x1 + x2", data=df, vcov="HC1")
+ologit_hc1 = vm.ologit("y_ord ~ x1 + x2", data=df, vcov="HC1")
 print(ologit_hc1.summary())
 ```
 
@@ -297,7 +297,7 @@ coefficient's design-based scale. Inspect the observations flagged below
 before deciding whether they warrant a sensitivity analysis.
 
 ```python
-fit = oe.ols("y ~ x1 + x2", data=df, vcov="HC1")
+fit = vm.ols("y ~ x1 + x2", data=df, vcov="HC1")
 d = fit.dfbetas(backend="stata_r")
 d.head()
 ```
@@ -315,11 +315,11 @@ compares standardized values from `backend="stata_r"` with `stats::dfbetas`.
 ## Recap
 
 Use `.summary()` for a readable model report and `.tidy()` for the coefficient
-table. Call `.export("coefficients.csv")` to save the table, and `oe.etable()`
+table. Call `.export("coefficients.csv")` to save the table, and `vm.etable()`
 to put several models side by side:
 
 ```python
-print(oe.etable({"OLS": ols_robust, "FE": fe_cluster, "Tobit": tobit_hc1},
+print(vm.etable({"OLS": ols_robust, "FE": fe_cluster, "Tobit": tobit_hc1},
                 keep=["x1", "x2"]))
 ```
 

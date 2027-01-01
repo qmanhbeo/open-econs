@@ -1,7 +1,7 @@
 """Spike: compare open-econs estimators vs pyfixest (0.60.0).
 
 Goal: judge whether pyfixest can sit *underneath* open-econs' wrappers
-(keeping open-econs' public API: oe.ols / oe.fe / oe.iv with entity=/time=
+(keeping open-econs' public API: vm.ols / vm.fe / vm.iv with entity=/time=
 kwargs and HC2 defaults) while improving correctness/precision.
 
 Priority = correctness. So we check:
@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 import pyfixest as pf
 
-import verimetrics as oe
+import verimetrics as vm
 
 
 def _diff(a: pd.Series, b: pd.Series) -> pd.DataFrame:
@@ -67,28 +67,28 @@ def main() -> None:
     d = pf.get_data().dropna().reset_index(drop=True)
 
     # --- Case A: OLS, no FE, HC2 (equivalent methods) ---
-    oe_r = oe.ols("Y ~ X1 + X2", data=d, cov_type="HC2")
+    oe_r = vm.ols("Y ~ X1 + X2", data=d, cov_type="HC2")
     pf_r = pf.feols("Y ~ X1 + X2", data=d, vcov="HC2")
     report("OLS no-FE HC2", oe_r, pf_r.coef(), pf_r.se(),
            note="methods equivalent: should match closely")
 
     # --- Case B: OLS, no FE, HC1 ---
-    oe_r = oe.ols("Y ~ X1 + X2", data=d, cov_type="HC1")
+    oe_r = vm.ols("Y ~ X1 + X2", data=d, cov_type="HC1")
     pf_r = pf.feols("Y ~ X1 + X2", data=d, vcov="HC1")
     report("OLS no-FE HC1", oe_r, pf_r.coef(), pf_r.se())
 
     # --- Case C: one-way FE, cluster CRV1 (equivalent-ish) ---
-    oe_r = oe.fe("Y ~ X1", data=d, entity="f1", cluster="group_id")
+    oe_r = vm.fe("Y ~ X1", data=d, entity="f1", cluster="group_id")
     pf_r = pf.feols("Y ~ X1 | f1", data=d, vcov={"CRV1": "group_id"})
     report("1-way FE, CRV1 cluster(group_id)", oe_r, pf_r.coef(), pf_r.se(),
            note="pf applies fixest dof correction; oe uses statsmodels cluster")
 
     # --- Case D: two-way FE, cluster CRV1 ---
-    oe_r = oe.fe("Y ~ X1", data=d, entity="f1", time="f2", cluster="group_id")
+    oe_r = vm.fe("Y ~ X1", data=d, entity="f1", time="f2", cluster="group_id")
     pf_r = pf.feols("Y ~ X1 | f1 + f2", data=d, vcov={"CRV1": "group_id"})
     report("2-way FE, CRV1 cluster(group_id)", oe_r, pf_r.coef(), pf_r.se())
 
-    # --- Case E: three-way FE (capability gap: oe.fe caps at 2) ---
+    # --- Case E: three-way FE (capability gap: vm.fe caps at 2) ---
     pf_r = pf.feols("Y ~ X1 | f1 + f2 + f3", data=d, vcov={"CRV1": "group_id"})
     print("=" * 78)
     print("CASE: 3-way FE (open-econs fe() CANNOT do this)")
@@ -97,7 +97,7 @@ def main() -> None:
     print()
 
     # --- Case F: multiway cluster, no FE (different estimators) ---
-    oe_r = oe.ols("Y ~ X1 + X2", data=d, cluster=["f1", "f2"])
+    oe_r = vm.ols("Y ~ X1 + X2", data=d, cluster=["f1", "f2"])
     pf_r = pf.feols("Y ~ X1 + X2", data=d, vcov={"CRV1": "f1+f2"})
     report("multiway cluster [f1,f2] no FE", oe_r, pf_r.coef(), pf_r.se(),
            note="DIFFERENT estimators: oe=minik (CGM2011), pf=multiway CRV1. "
@@ -105,7 +105,7 @@ def main() -> None:
 
     # --- Case G: IV-2SLS ---
     try:
-        oe_r = oe.iv("Y ~ 1 | X1 ~ Z1", data=d, cov_type="robust")
+        oe_r = vm.iv("Y ~ 1 | X1 ~ Z1", data=d, cov_type="robust")
         pf_r = pf.feols("Y ~ 1 | X1 ~ Z1", data=d, vcov="iid")
         oe_c = oe_r.coefficients.rename({"exog": "Intercept", "endog": "X1"})
         oe_s = oe_r.std_errors.rename({"exog": "Intercept", "endog": "X1"})
@@ -134,7 +134,7 @@ def main() -> None:
     n, k = len(d), 3
     print("=" * 78)
     print("DIAGNOSTIC: OLS no-FE HC2 SE ratio oe/pf")
-    oe_s = oe.ols("Y ~ X1 + X2", data=d, cov_type="HC2").std_errors
+    oe_s = vm.ols("Y ~ X1 + X2", data=d, cov_type="HC2").std_errors
     pf_s = pf.feols("Y ~ X1 + X2", data=d, vcov="HC2").se()
     ratio = (oe_s / pf_s.rename(lambda x: str(x))).mean()
     print(f"  mean(oe_se / pf_se) = {ratio:.6f}")

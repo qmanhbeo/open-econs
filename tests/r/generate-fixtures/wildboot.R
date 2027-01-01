@@ -1,5 +1,5 @@
 #!/usr/bin/env Rscript
-# wildboot.R - R parity anchor for oe.boottest() using fwildclusterboot.
+# wildboot.R - R parity anchor for vm.boottest() using fwildclusterboot.
 #
 # Wild cluster restricted (WCR) bootstrap with Rademacher weights.  The
 # number of clusters is small enough (8 and 12) that B = 9999 exceeds 2^G,

@@ -6,7 +6,7 @@ Backend
 There is no ``pyfixest.fenegbin`` in pyfixest 0.60.0, and Stata's base ``nbreg``
 has no fixed-effect absorption (Stata NB-FE lives only in ``xtnbreg, fe``).  We
 therefore **hand-roll** the NB estimator inside OE's HDFE demeaning core
-(alternating projections, the same IRLS engine that powers ``oe.poisson``),
+(alternating projections, the same IRLS engine that powers ``vm.poisson``),
 rather than wrapping an external package.
 
 Parity targets (verified, see ``methodology/limited/nbreg.md``)
@@ -119,10 +119,10 @@ def nbreg(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.nbreg("y ~ x1 + x2", data=df)                      # pooled NB2
-    >>> r = oe.nbreg("y ~ x1 + x2", data=df, dispersion="mean")   # pooled NB1
-    >>> r = oe.nbreg("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
+    >>> import verimetrics as vm
+    >>> r = vm.nbreg("y ~ x1 + x2", data=df)                      # pooled NB2
+    >>> r = vm.nbreg("y ~ x1 + x2", data=df, dispersion="mean")   # pooled NB1
+    >>> r = vm.nbreg("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
     ...              cluster="firm")                              # NB2 with FE
     """
     _cluster_eff = cluster

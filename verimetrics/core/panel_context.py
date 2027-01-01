@@ -50,8 +50,8 @@ class PanelContext:
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> ctx = oe.PanelContext(df, entity="country", time="year")
+    >>> import verimetrics as vm
+    >>> ctx = vm.PanelContext(df, entity="country", time="year")
     >>> fe = ctx.fe("y ~ x1 + x2")
     >>> re = ctx.re("y ~ x1 + x2")
     >>> h = ctx.hausman(fe, re)
@@ -133,7 +133,7 @@ class PanelContext:
         Standard errors default to clustering on the panel entity when it is
         known (from the context or the ``entity`` argument), matching Stata's
         ``regress, vce(cluster id)`` for a pooled specification, and to HC1
-        otherwise.  ``vcov`` takes the shared vocabulary of :func:`oe.ols`
+        otherwise.  ``vcov`` takes the shared vocabulary of :func:`vm.ols`
         (``"iid"``, ``"HC0"``–``"HC3"``, ``"cluster"``); pass another
         ``cluster`` column to cluster on it instead.
         """
@@ -218,7 +218,7 @@ class PanelContext:
     ) -> Any:
         """Fixed-effects (within) estimator using absorbed entity/time dummies.
 
-        Same ``vcov`` vocabulary and defaults as :func:`oe.fe`: clustered on
+        Same ``vcov`` vocabulary and defaults as :func:`vm.fe`: clustered on
         the entity when it is known, HC1 otherwise.
         """
         from verimetrics.models.linear.fe import fe as _fe

@@ -20,7 +20,7 @@ Everything else is **not** public and may change without notice:
 - Positional / keyword argument *ordering* of functions not in `__all__`.
 - The exact text of `summary()` / error messages (treat them as human-readable,
   not machine-parseable). The error and warning *classes* are public: code
-  may catch `oe.CollinearityError` and rely on it.
+  may catch `vm.CollinearityError` and rely on it.
 - `tests/` and `docs/` (except this policy and the tutorials, which are
   documentation, not API).
 

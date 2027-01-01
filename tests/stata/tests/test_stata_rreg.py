@@ -1,4 +1,4 @@
-"""Stata parity tests for ``oe.robust_reg`` vs Stata ``rreg`` (Stata/MP 17.0).
+"""Stata parity tests for ``vm.robust_reg`` vs Stata ``rreg`` (Stata/MP 17.0).
 
 Stata ``rreg y x1 x2`` = robust regression: Tukey biweight (bisquare) **M**-estimator
 with ``c = 4.685``, Huber initial (``k = 1.345``), IRLS, reporting ``e(b)`` and
@@ -10,7 +10,7 @@ Convention notes (verified 2026-07-19, parity closed 2026-07-19):
   2. **Stata ``rreg`` is a bisquare M-estimator, NOT an MM-estimator.** The prior
      agent's default (R ``MASS::rlm(method="MM")``) differed from Stata at ~1e-3.
      The product now targets Stata ``rreg`` by default
-     (``oe.robust_reg(..., convention="stata")``).  open-econs reproduces Stata
+     (``vm.robust_reg(..., convention="stata")``).  open-econs reproduces Stata
      ``e(b)`` and ``e(V)`` to < 3e-10 (machine precision, well within the 1e-6
      rule) by faithfully re-implementing rreg.ado v3.5.0, including two
      parity-critical subtleties: the bias-correction weight is the LAST in-loop
@@ -27,7 +27,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from verimetrics.core._rlm_r import r_available
 from ..stata_runner import read_stata
@@ -48,7 +48,7 @@ KEYS = ["cons", "x1", "x2"]
 
 def test_rreg_stata_parity(df_rreg):
     """``convention="stata"`` (default target): e(b), robust sandwich e(V), N."""
-    r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, convention="stata")
+    r = vm.robust_reg("y ~ x1 + x2", data=df_rreg, convention="stata")
     npt.assert_allclose(
         r.coefficients[TERMS], [S[f"b_{k}"] for k in KEYS], rtol=0, atol=COEF_ATOL
     )
@@ -66,6 +66,6 @@ def test_rlm_toggle_diverges_from_stata(df_rreg):
     Guard against accidental regression to Stata parity on the R toggle
     (mirrors the GMM pattern in test_stata_gmm.py).
     """
-    r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, convention="r")
+    r = vm.robust_reg("y ~ x1 + x2", data=df_rreg, convention="r")
     gap = np.max(np.abs(r.coefficients[TERMS].values - [S[f"b_{k}"] for k in KEYS]))
     assert gap > 1e-4, "convention="r" unexpectedly matches Stata rreg coefs"

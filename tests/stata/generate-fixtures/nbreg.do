@@ -5,9 +5,9 @@
 *! dispersion settings parameterize NB differently:
 *!   - dispersion(mean)   : Var = mu*(1+alpha); its MLE COINCIDES with the
 *!     textbook NB2 gamma-mixture (R glm.nb / fixest fenegbin) on this dataset
-*!     (mean mu ~ 1). oe.nbreg(dispersion="const") reproduces this exactly.
+*!     (mean mu ~ 1). vm.nbreg(dispersion="const") reproduces this exactly.
 *!   - dispersion(constant): Var = mu + delta*mu^2; a DIFFERENT MLE (Stata-
-*!     specific). oe.nbreg does NOT reproduce it; it is a documented open gap.
+*!     specific). vm.nbreg does NOT reproduce it; it is a documented open gap.
 *!
 *! We record BOTH so the divergence is transparent, but the parity test asserts
 *! only dispersion(mean) (== oe nbreg const).

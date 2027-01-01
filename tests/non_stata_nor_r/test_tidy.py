@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 from verimetrics.core.tidy import TIDY_COLUMNS, stata_table
 
 
@@ -50,24 +50,24 @@ def panel():
 
 
 FITS = {
-    "quantile_reg": lambda xs, p: oe.quantile_reg("y ~ x1 + x2", data=xs),
-    "tobit": lambda xs, p: oe.tobit("ycens ~ x1 + x2", data=xs),
-    "ologit": lambda xs, p: oe.ologit("ord ~ x1 + x2", data=xs),
-    "poisson": lambda xs, p: oe.poisson("y_count ~ x", data=p.assign(
+    "quantile_reg": lambda xs, p: vm.quantile_reg("y ~ x1 + x2", data=xs),
+    "tobit": lambda xs, p: vm.tobit("ycens ~ x1 + x2", data=xs),
+    "ologit": lambda xs, p: vm.ologit("ord ~ x1 + x2", data=xs),
+    "poisson": lambda xs, p: vm.poisson("y_count ~ x", data=p.assign(
         y_count=np.random.default_rng(2).poisson(2, len(p)), x=p["t"] * 0.1 + p["y"] * 0.01),
         fixed_effects=["id"]),
-    "nbreg": lambda xs, p: oe.nbreg("count ~ x1", data=xs),
-    "rdd": lambda xs, p: oe.rdd(xs, outcome="y", running="run", cutoff=0.0),
-    "psm": lambda xs, p: oe.psm(xs, treatment="d", covariates=["x1", "x2"], outcome="y"),
-    "did_gardner": lambda xs, p: oe.did_gardner(
+    "nbreg": lambda xs, p: vm.nbreg("count ~ x1", data=xs),
+    "rdd": lambda xs, p: vm.rdd(xs, outcome="y", running="run", cutoff=0.0),
+    "psm": lambda xs, p: vm.psm(xs, treatment="d", covariates=["x1", "x2"], outcome="y"),
+    "did_gardner": lambda xs, p: vm.did_gardner(
         p, outcome="y", first_stage="0 + C(id) + C(t)", second_stage="treat",
         treatment="treat", cluster="id"),
-    "did_sa": lambda xs, p: oe.did_sa(p, outcome="y", cohort="cohort", period="t",
+    "did_sa": lambda xs, p: vm.did_sa(p, outcome="y", cohort="cohort", period="t",
                                       entity="id", time="t"),
-    "did_cs": lambda xs, p: oe.did_cs(p, outcome="y", entity="id", time="t", cohort="cohort"),
-    "did_cs.aggte": lambda xs, p: oe.did_cs(
+    "did_cs": lambda xs, p: vm.did_cs(p, outcome="y", entity="id", time="t", cohort="cohort"),
+    "did_cs.aggte": lambda xs, p: vm.did_cs(
         p, outcome="y", entity="id", time="t", cohort="cohort").aggte(type="dynamic"),
-    "arima": lambda xs, p: oe.arima(xs["y"], order=(1, 0, 0)),
+    "arima": lambda xs, p: vm.arima(xs["y"], order=(1, 0, 0)),
 }
 
 
@@ -80,13 +80,13 @@ def test_standard_columns(name, xs, panel):
 
 
 def test_mlogit_outcome_column(xs):
-    tbl = oe.mlogit("cat ~ x1 + x2", data=xs).tidy()
+    tbl = vm.mlogit("cat ~ x1 + x2", data=xs).tidy()
     assert list(tbl.columns) == ["outcome", *TIDY_COLUMNS]
 
 
 def test_summary_keeps_stata_labels(xs):
-    r = oe.ols("y ~ x1 + x2", data=xs)
+    r = vm.ols("y ~ x1 + x2", data=xs)
     for label in ("Variable", "Coef", "Std Err", "P>|t|"):
         assert label in r.summary()
-    z = stata_table(oe.logit("d ~ x1", data=xs).tidy(), "z")
+    z = stata_table(vm.logit("d ~ x1", data=xs).tidy(), "z")
     assert list(z.columns) == ["Variable", "Coef", "Std Err", "z", "P>|z|", "0.025", "0.975"]

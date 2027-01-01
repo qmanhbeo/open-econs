@@ -35,7 +35,7 @@ import pytest
 
 from arch.unitroot import DFGLS as ArchDFGLS
 
-import verimetrics as oe
+import verimetrics as vm
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UR_INPUT = REPO_ROOT / "tests" / "r" / "fixtures" / "inputs" / "ur_input.csv"
@@ -59,7 +59,7 @@ def _y() -> np.ndarray:
 def test_dfgls_matches_arch(trend):
     """OE ``dfgls`` must reproduce ``arch.unitroot.DFGLS`` exactly."""
     y = _y()
-    oe_r = oe.dfgls(y, trend=trend, method="aic")
+    oe_r = vm.dfgls(y, trend=trend, method="aic")
     arch_r = ArchDFGLS(y, lags=None, trend=trend, max_lags=None, method="aic")
     npt.assert_allclose(oe_r.stat, float(arch_r.stat), rtol=0, atol=1e-12)
     assert oe_r.lags == int(arch_r.lags)
@@ -97,7 +97,7 @@ class TestDFGLSStataLagSelectionGap:
         "Ng-Perron port lands.",
     )
     def test_selected_lag_matches_stata_ngperron(self):
-        oe_r = oe.dfgls(_y(), trend="c", method="aic")
+        oe_r = vm.dfgls(_y(), trend="c", method="aic")
         assert oe_r.lags == int(S_DFGLS_C["siclag"])
 
     @pytest.mark.xfail(
@@ -108,5 +108,5 @@ class TestDFGLSStataLagSelectionGap:
         ">> 1e-6 until the Ng-Perron port lands.",
     )
     def test_statistic_matches_stata_ngperron(self):
-        oe_r = oe.dfgls(_y(), trend="c", method="aic")
+        oe_r = vm.dfgls(_y(), trend="c", method="aic")
         npt.assert_allclose(oe_r.stat, S_DFGLS_C["stat_siclag"], atol=1e-6)

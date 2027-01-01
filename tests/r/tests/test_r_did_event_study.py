@@ -15,7 +15,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -38,7 +38,7 @@ def df_did():
 
 def test_did_basic(df_did):
     """Two-period DiD, plain OLS: fixest::feols(y ~ treat + post + treat_post)."""
-    r = oe.did("y ~ treat * post", data=df_did, treatment="treat", post="post")
+    r = vm.did("y ~ treat * post", data=df_did, treatment="treat", post="post")
     assert r.nobs == R_DID["N"]
     npt.assert_allclose(r.coefficients.values[-1], R_DID["b_treatXpost"], rtol=RTOL)
     # OE uses Stata's OLS SE (N-k denominator).  fixest default uses a
@@ -50,7 +50,7 @@ def test_did_basic(df_did):
 
 def test_did_cluster_se(df_did):
     """Entity-level cluster SEs: fixest::feols(..., cluster = "unit")."""
-    r = oe.did("y ~ treat * post", data=df_did, treatment="treat", post="post",
+    r = vm.did("y ~ treat * post", data=df_did, treatment="treat", post="post",
                cluster="unit")
     npt.assert_allclose(r.std_errors.values[-1], R_DID_CL["se_treatXpost"], rtol=RTOL)
 
@@ -71,7 +71,7 @@ class TestEventStudyDRParity:
     """
 
     def test_m1(self, df):
-        r = oe.event_study("y ~ treated * post", data=df,
+        r = vm.event_study("y ~ treated * post", data=df,
                            treatment="treated", post="post", vcov="HC2")
         assert r.nobs == R_ES["m1_N"]
         npt.assert_equal(r.nobs - len(r.coefficients), R_ES["m1_df_r"])
@@ -86,7 +86,7 @@ class TestEventStudyDRParity:
         )
 
     def test_m2(self, df):
-        r = oe.event_study("y ~ treated * post + x", data=df,
+        r = vm.event_study("y ~ treated * post + x", data=df,
                            treatment="treated", post="post", vcov="HC2")
         assert r.nobs == R_ES["m2_N"]
         npt.assert_allclose(

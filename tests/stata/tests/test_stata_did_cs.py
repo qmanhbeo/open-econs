@@ -14,7 +14,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..stata_runner import INPUTS_DIR, read_stata
 
@@ -71,7 +71,7 @@ def test_csdid_dripw_with_covariates(df_panel, make_df, stata):
     pre-treatment cell's SE balanced; 0.47824472 unbalanced).  Do not compare
     against ``csdid_estat simple``.
     """
-    r = oe.did_cs(
+    r = vm.did_cs(
         make_df(df_panel), outcome="y", entity="entity", time="time", treatment="treat",
         covariates=["x", "z"], method="dripw", control_cohorts="never_treated",
     )

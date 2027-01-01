@@ -9,7 +9,7 @@ runs as written, in order.
 ```python
 import numpy as np
 import pandas as pd
-import verimetrics as oe
+import verimetrics as vm
 
 rng = np.random.default_rng(42)
 n = 500
@@ -25,11 +25,11 @@ df = pd.DataFrame({"y": y, "x1": x1, "x2": x2, "firm": firm, "year": year})
 ## 2. Fit
 
 ```python
-res = oe.ols("y ~ x1 + x2", data=df)
+res = vm.ols("y ~ x1 + x2", data=df)
 print(res.summary())
 ```
 
-`oe.ols` is also exposed as `oe.reg`, mirroring Stata's `reg`. Standard errors
+`vm.ols` is also exposed as `vm.reg`, mirroring Stata's `reg`. Standard errors
 are heteroskedasticity-robust (HC1, Stata's `reg, robust`) unless you ask for
 something else.
 
@@ -55,16 +55,16 @@ estimators stack with `pd.concat`. `summary()` keeps Stata's labels.
 ## 4. Standard errors
 
 ```python
-res_iid = oe.ols("y ~ x1 + x2", data=df, vcov="iid")                 # classical (Stata's default)
-res_hc3 = oe.ols("y ~ x1 + x2", data=df, vcov="HC3")                 # HC0-HC3
-res_clu = oe.ols("y ~ x1 + x2", data=df, cluster="firm")             # one-way clustering
-res_2w  = oe.ols("y ~ x1 + x2", data=df, cluster=["firm", "year"])   # multi-way clustering
+res_iid = vm.ols("y ~ x1 + x2", data=df, vcov="iid")                 # classical (Stata's default)
+res_hc3 = vm.ols("y ~ x1 + x2", data=df, vcov="HC3")                 # HC0-HC3
+res_clu = vm.ols("y ~ x1 + x2", data=df, cluster="firm")             # one-way clustering
+res_2w  = vm.ols("y ~ x1 + x2", data=df, cluster=["firm", "year"])   # multi-way clustering
 ```
 
 For time-series or panel data with autocorrelation, use Newey-West HAC:
 
 ```python
-res_hac = oe.ols("y ~ x1 + x2", data=df, vcov="HAC", lags=2, time="year")
+res_hac = vm.ols("y ~ x1 + x2", data=df, vcov="HAC", lags=2, time="year")
 ```
 
 With fewer than about 30 clusters, cluster-robust t-tests reject too often and
@@ -73,16 +73,16 @@ confidence interval, as Stata's `boottest` and R's `fwildclusterboot` do:
 
 ```python
 few = df[df["firm"] < 12]
-res_few = oe.ols("y ~ x1 + x2", data=few, cluster="firm")   # warns: only 12 clusters
-bt = oe.boottest(res_few, "x2", data=few)
+res_few = vm.ols("y ~ x1 + x2", data=few, cluster="firm")   # warns: only 12 clusters
+bt = vm.boottest(res_few, "x2", data=few)
 print(bt.summary())
 ```
 
 ## 5. Publication tables and export
 
 ```python
-res_x1 = oe.ols("y ~ x1", data=df)
-table = oe.etable([res_x1, res, res_clu], drop=["Intercept"])
+res_x1 = vm.ols("y ~ x1", data=df)
+table = vm.etable([res_x1, res, res_clu], drop=["Intercept"])
 print(table)
 latex = table.to_latex(caption="Wages", label="tab:ols")   # booktabs
 md = table.to_markdown()

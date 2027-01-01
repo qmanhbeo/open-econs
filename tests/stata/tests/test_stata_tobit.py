@@ -1,6 +1,6 @@
-"""Stata parity tests for ``oe.tobit`` (hand-rolled censored-normal MLE).
+"""Stata parity tests for ``vm.tobit`` (hand-rolled censored-normal MLE).
 
-Source-verified against Stata base ``tobit``. ``oe.tobit`` matches Stata to
+Source-verified against Stata base ``tobit``. ``vm.tobit`` matches Stata to
 ``1e-6`` on the point estimates, ``sigma`` (Stata prints ``Log(scale)`` =
 ``ln(sigma)``; the stored ``sigma`` here is ``sqrt(e(b)[5])`` because Stata
 reports ``var(e.y)`` = ``sigma^2`` as the 5th ``e(b)`` element), the OIM

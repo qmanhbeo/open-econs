@@ -30,7 +30,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -46,13 +46,13 @@ _OID = "y ~ 1 | x1 + x2 ~ z1 + z2 + z3 + z4 + z5"  # 6 instruments, 3 df
 
 @pytest.fixture(scope="module")
 def fit(gmm_input):
-    """Memoised ``oe.gmm`` so flavors sharing an OE call fit only once."""
+    """Memoised ``vm.gmm`` so flavors sharing an OE call fit only once."""
     cache = {}
 
     def _fit(formula, **kw):
         key = (formula, tuple(sorted(kw.items())))
         if key not in cache:
-            cache[key] = oe.gmm(formula, gmm_input, **kw)
+            cache[key] = vm.gmm(formula, gmm_input, **kw)
         return cache[key]
 
     return _fit

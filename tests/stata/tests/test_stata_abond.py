@@ -9,7 +9,7 @@ from __future__ import annotations
 import numpy.testing as npt
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -38,7 +38,7 @@ SYS_FLAVORS = [f for f in DIFF_FLAVORS if f[1]]
 
 
 def _fit(df_panel, collapse, step, robust, system=False):
-    return oe.abond("y ~ x + z", data=df_panel, entity="entity", time="time",
+    return vm.abond("y ~ x + z", data=df_panel, entity="entity", time="time",
                     step=step, lags=1, exogenous=["x", "z"], collapse=collapse,
                     vcov="robust" if robust else "iid", system=system)
 

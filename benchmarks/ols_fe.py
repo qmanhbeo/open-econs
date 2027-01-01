@@ -16,7 +16,7 @@ import time
 import numpy as np
 import pandas as pd
 
-import verimetrics as oe
+import verimetrics as vm
 
 
 def make_panel(n_entities: int = 2000, t_max: int = 5, k: int = 10, seed: int = 0):
@@ -57,7 +57,7 @@ def main() -> None:
     # ── OLS: verimetrics vs statsmodels ─────────────────────────────────────
     import statsmodels.api as sm
 
-    (r_oe, oe_t) = _time(lambda: oe.ols(formula, df))
+    (r_oe, oe_t) = _time(lambda: vm.ols(formula, df))
     (sm_fit, sm_t) = _time(
         lambda: sm.OLS(df["y"], sm.add_constant(df[xnames])).fit()
     )
@@ -68,7 +68,7 @@ def main() -> None:
     # ── FE (entity): verimetrics vs linearmodels ─────────────────────────────
     from linearmodels.panel import PanelOLS
 
-    (r_fe, oe_fe_t) = _time(lambda: oe.fe(formula, df, entity="entity"))
+    (r_fe, oe_fe_t) = _time(lambda: vm.fe(formula, df, entity="entity"))
     pdf = df.set_index(["entity", "time"])
     (lm_fit, lm_t) = _time(
         lambda: PanelOLS(pdf["y"], pdf[xnames], entity_effects=True).fit()

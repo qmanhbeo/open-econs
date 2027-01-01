@@ -15,7 +15,7 @@ rpy2 is not a hard dependency of open-econs.  When R is available on the
 machine (``Rscript`` on ``PATH`` or ``R_EXE``), we call ``MASS::rlm`` exactly
 once per fit via a small subprocess and parse its JSON output.
 
-Historically this backend underpinned ``oe.robust_reg(..., parity="rlm")``.
+Historically this backend underpinned ``vm.robust_reg(..., parity="rlm")``.
 It matches ``MASS::rlm(method="MM"/"M", psi=psi.bisquare, init="ls",
 scale.est="MAD")`` to 1e-6.  That parity is now reproduced in pure Python.
 """

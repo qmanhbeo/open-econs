@@ -1,4 +1,4 @@
-"""API / validation tests for ``oe.iv``.
+"""API / validation tests for ``vm.iv``.
 
 Coefficient and SE parity (nonrobust, robust, HC0-3, one-way cluster,
 over-identified, FE) lives in tests/stata/tests/test_stata_iv.py and
@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 
 
 @pytest.fixture
@@ -44,8 +44,8 @@ def df_hac() -> pd.DataFrame:
 
 def test_iv_result_api(df_iv, tmp_path):
     with pytest.raises(ValueError, match="removed in open-econs 2.0"):
-        oe.iv("y ~ x | z1 + z2", data=df_iv)
-    r = oe.iv("y ~ 1 | x ~ z1 + z2", data=df_iv)
+        vm.iv("y ~ x | z1 + z2", data=df_iv)
+    r = vm.iv("y ~ 1 | x ~ z1 + z2", data=df_iv)
     assert list(r.coefficients.index) == ["Intercept", "x"]
     assert r.nobs == len(df_iv)
     tidy = r.tidy()
@@ -68,7 +68,7 @@ def test_iv_result_api(df_iv, tmp_path):
     assert path.exists()
 
     # new syntax with an exogenous control, and the cluster label
-    r = oe.iv("y ~ w | x ~ z1", data=df_iv, cluster="firm")
+    r = vm.iv("y ~ w | x ~ z1", data=df_iv, cluster="firm")
     assert list(r.coefficients.index) == ["Intercept", "w", "x"]
     assert r.vcov_label == "clustered(firm)"
     assert "clustered(firm)" in r.summary()
@@ -87,7 +87,7 @@ def test_iv_result_api(df_iv, tmp_path):
 )
 def test_iv_labels_coefficients_by_variable_name(df_iv, kwargs):
     """Coefficients carry formula names, not linearmodels' exog.0/endog (1.4.5)."""
-    r = oe.iv("y ~ w | x ~ z1 + z2", data=df_iv, **kwargs)
+    r = vm.iv("y ~ w | x ~ z1 + z2", data=df_iv, **kwargs)
     expected = ["w", "x"] if "entity" in kwargs else ["Intercept", "w", "x"]
     for labels in (r.coefficients.index, r.std_errors.index, r.conf_int.index,
                    r.vcov().index, r.tidy()["term"]):
@@ -109,7 +109,7 @@ def test_iv_labels_coefficients_by_variable_name(df_iv, kwargs):
 )
 def test_iv_invalid_inputs_raise(df_iv, formula, kwargs, exc, match):
     with pytest.raises(exc, match=match):
-        oe.iv(formula, data=df_iv, **kwargs)
+        vm.iv(formula, data=df_iv, **kwargs)
 
 
 @pytest.mark.parametrize("hac_adjust", [False, True])
@@ -118,8 +118,8 @@ def test_just_identified_hac_matches_ols(df_hac, hac_adjust):
     # hac_adjust=False: linearmodels debiased=False vs uncorrected NW in ols();
     # hac_adjust=True: linearmodels debiased=True vs newey_west_cov(adjust=True).
     kw = dict(data=df_hac, vcov="HAC", lags=2, time="time", hac_adjust=hac_adjust)
-    r_iv = oe.iv("y ~ 1 | x ~ z", **kw)
-    r_ols = oe.ols("y ~ x", **kw)
+    r_iv = vm.iv("y ~ 1 | x ~ z", **kw)
+    r_ols = vm.ols("y ~ x", **kw)
     np.testing.assert_allclose(
         r_iv.std_errors.values, r_ols.std_errors.values,
         atol=1e-12, rtol=1e-10,
@@ -127,7 +127,7 @@ def test_just_identified_hac_matches_ols(df_hac, hac_adjust):
 
 
 def test_iv_hac_interface(df_hac):
-    r = oe.iv("y ~ 1 | x ~ z", data=df_hac, vcov="HAC", lags=3)  # time not required
+    r = vm.iv("y ~ 1 | x ~ z", data=df_hac, vcov="HAC", lags=3)  # time not required
     assert r.vcov_label == "HAC(3)"
     assert "HAC(3)" in r.summary()
     from_se = np.sqrt(np.diag(r.vcov().values))

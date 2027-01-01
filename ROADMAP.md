@@ -219,11 +219,11 @@ with a parity test against an existing reference implementation before merge.**
   and each tutorial states its known limitations honestly. A tutorials index was
   added at `docs/tutorials/README.md`.
 
-- **`oe.placebo_space` / `oe.placebo_time` top-level exports** — the two ADH
+- **`vm.placebo_space` / `vm.placebo_time` top-level exports** — the two ADH
   permutation-inference helpers were previously only reachable via the submodule
   path `from verimetrics.models.causal.placebo import ...`. They are now added to
   the top-level `verimetrics/__init__.py` exports (and `__all__`), so
-  `oe.placebo_space` / `oe.placebo_time` work directly. The `synth_control.md`
+  `vm.placebo_space` / `vm.placebo_time` work directly. The `synth_control.md`
   tutorial was updated to use the top-level path and drop the submodule-import
   note. No estimator logic changed. (Source-only + doc; no release.)
 

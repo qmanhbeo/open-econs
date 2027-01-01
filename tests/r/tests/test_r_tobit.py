@@ -1,8 +1,8 @@
-"""R parity tests for ``oe.tobit`` (hand-rolled censored-normal MLE).
+"""R parity tests for ``vm.tobit`` (hand-rolled censored-normal MLE).
 
 Source-verified against R ``AER::tobit`` (the project's primary R reference for
 Tobit; ``censReg`` is NOT installed on the dev box — ROADMAP wording updated
-accordingly). ``oe.tobit`` matches ``AER::tobit`` to ``1e-6`` on the point
+accordingly). ``vm.tobit`` matches ``AER::tobit`` to ``1e-6`` on the point
 estimates, ``sigma`` (``AER::tobit`` reports ``sigma`` directly via
 ``summary()$sigma``), the OIM (nonrobust) standard errors, and the
 log-likelihood.

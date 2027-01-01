@@ -1,4 +1,4 @@
-"""Unit / consistency tests for ``oe.robust_reg`` (no Stata/R ground truth).
+"""Unit / consistency tests for ``vm.robust_reg`` (no Stata/R ground truth).
 
 These tests exercise the estimator directly: toggle validation, the
 pure-Python Stata ``rreg`` default branch, robustness-weight properties
@@ -15,7 +15,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import verimetrics as oe
+import verimetrics as vm
 from tests.r.r_runner import R_INPUTS_DIR
 
 
@@ -39,14 +39,14 @@ FORMULA = "y ~ x1 + x2"
 )
 def test_invalid_toggle_raises(kwargs):
     with pytest.raises(ValueError):
-        oe.robust_reg(FORMULA, data=_make_data(), **kwargs)
+        vm.robust_reg(FORMULA, data=_make_data(), **kwargs)
 
 
 @pytest.mark.parametrize(
     "convention, method", [("r", "huber"), ("STATA", "mm")],
 )
 def test_toggles_are_recorded(convention, method):
-    r = oe.robust_reg(FORMULA, data=_make_data(), convention=convention, method=method)
+    r = vm.robust_reg(FORMULA, data=_make_data(), convention=convention, method=method)
     assert (r.convention, r.method) == (convention.lower(), method)
     assert r.call["convention"] == convention.lower()
     assert np.isfinite(r.coefficients.values).all()
@@ -57,14 +57,14 @@ def test_stata_branch_downweights_outliers():
     (or is dropped by rreg's Cook's D > 1 screen -> NaN) and does not move
     the fit."""
     df = _make_data()
-    r_clean = oe.robust_reg(FORMULA, data=df, convention="stata")
+    r_clean = vm.robust_reg(FORMULA, data=df, convention="stata")
     w = r_clean.weights.values
     assert np.all(w >= -1e-12) and np.all(w <= 1.0 + 1e-12)
     assert np.median(w) > 0.8
 
     df_out = df.copy()
     df_out.loc[0, "y"] += 1e4
-    r = oe.robust_reg(FORMULA, data=df_out, convention="stata")
+    r = vm.robust_reg(FORMULA, data=df_out, convention="stata")
     w0 = r.weights.iloc[0]
     assert np.isnan(w0) or w0 < 1e-3
     assert np.allclose(r.coefficients.values, r_clean.coefficients.values, atol=1e-2)
@@ -72,7 +72,7 @@ def test_stata_branch_downweights_outliers():
 
 def test_result_api():
     df = _make_data()
-    r = oe.robust_reg(FORMULA, data=df)
+    r = vm.robust_reg(FORMULA, data=df)
     assert (r.convention, r.vcov_type) == ("stata", "robust")  # default branch
     npt.assert_allclose(r.predict().values, r.fitted_values.values, atol=1e-8)
     new = pd.DataFrame({"x1": [0.0, 1.0], "x2": [2.0, -1.0]})
@@ -102,7 +102,7 @@ def test_mm_coef_matches_live_rlm():
     from pathlib import Path
 
     df = pd.read_csv(R_INPUTS_DIR / "rreg_input.csv")
-    r = oe.robust_reg(FORMULA, data=df, method="mm", convention="r")
+    r = vm.robust_reg(FORMULA, data=df, method="mm", convention="r")
     with tempfile.TemporaryDirectory() as tmp:
         p = Path(tmp) / "inp.csv"
         df.to_csv(p, index=False)

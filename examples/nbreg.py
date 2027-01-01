@@ -1,6 +1,6 @@
 """Negative binomial regression with Stata constant dispersion.
 
-oe.nbreg fits NB1 (dispersion='mean') or NB2. dispersion='const_stata'
+vm.nbreg fits NB1 (dispersion='mean') or NB2. dispersion='const_stata'
 reproduces Stata's nbreg, dispersion(constant) MLE (pooled only). Robust
 and cluster SEs are available. Python API only.
 """
@@ -8,7 +8,7 @@ and cluster SEs are available. Python API only.
 import numpy as np
 import pandas as pd
 
-import verimetrics as oe
+import verimetrics as vm
 
 rng = np.random.default_rng(5)
 n = 50
@@ -26,7 +26,7 @@ df = pd.DataFrame({"y": y, "x1": x1, "x2": x2, "group": rng.integers(0, 10, n)})
 print("=" * 70)
 print("Negative binomial (Stata constant dispersion) with HC1 SEs")
 print("=" * 70)
-nb_stata = oe.nbreg("y ~ x1 + x2", data=df,
+nb_stata = vm.nbreg("y ~ x1 + x2", data=df,
                     dispersion="const_stata", vcov="HC1")
 print(nb_stata.summary())
 print("alpha:", nb_stata.alpha(), " theta (1/alpha):", nb_stata.theta())
@@ -34,6 +34,6 @@ print("alpha:", nb_stata.alpha(), " theta (1/alpha):", nb_stata.theta())
 print("=" * 70)
 print("Negative binomial (NB2, default) with cluster-robust SEs (by group)")
 print("=" * 70)
-nb_clust = oe.nbreg("y ~ x1 + x2", data=df,
+nb_clust = vm.nbreg("y ~ x1 + x2", data=df,
                     dispersion="const", cluster="group")
 print(nb_clust.summary())

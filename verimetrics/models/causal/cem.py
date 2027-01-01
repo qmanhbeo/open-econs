@@ -198,9 +198,9 @@ class CEMResult(BaseModel):
 
     Estimate the ATT via weighted regression on the matched subset::
 
-        >>> r = oe.cem(df, treatment="t", covariates=["x1", "x2"])
+        >>> r = vm.cem(df, treatment="t", covariates=["x1", "x2"])
         >>> m = r.matched.values.astype(bool)
-        >>> result = oe.ols("y ~ t", data=df.loc[m],
+        >>> result = vm.ols("y ~ t", data=df.loc[m],
         ...                 weights=r.weights.values[m], vcov="HC3")
         >>> result.tidy()
 
@@ -424,24 +424,24 @@ def cem(
 
     Examples
     --------
-    >>> import verimetrics as oe
-    >>> r = oe.cem(df, treatment="t", covariates=["x1", "x2"])
+    >>> import verimetrics as vm
+    >>> r = vm.cem(df, treatment="t", covariates=["x1", "x2"])
     >>> r.tidy()
     >>> r.summary()
 
     Use alternative auto-coarsening::
 
-        >>> r = oe.cem(df, treatment="t", autocuts="fd")
+        >>> r = vm.cem(df, treatment="t", autocuts="fd")
 
     Per-variable overrides via *cutpoints*::
 
-        >>> r = oe.cem(df, treatment="t",
+        >>> r = vm.cem(df, treatment="t",
         ...            cutpoints={"x1": "fd", "x2": 5, "x3": "exact"})
 
     Estimate the ATT from CEM output (weighted OLS on matched subset)::
 
         >>> m = r.matched.values.astype(bool)
-        >>> result = oe.ols("y ~ t", data=df.loc[m],
+        >>> result = vm.ols("y ~ t", data=df.loc[m],
         ...                 weights=r.weights.values[m], vcov="HC3")
         >>> result.tidy()
 
