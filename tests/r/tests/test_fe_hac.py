@@ -20,8 +20,8 @@ import pytest
 import statsmodels.api as sm
 import statsmodels.stats.sandwich_covariance as sw
 
-import open_econs as oe
-from open_econs.core.cov import _as_int_labels
+import verimetrics as vm
+from verimetrics.core.cov import _as_int_labels
 from ..r_runner import read_r
 
 
@@ -52,7 +52,7 @@ def _two_way_demean(v, ent, t):
 class TestFeHacStatsmodels:
     def test_fe_hac_raw_v_matches_cov_nw_groupsum(self):
         df = _make_panel()
-        r = oe.fe("y ~ x + z", data=df, entity="entity", time="time",
+        r = vm.fe("y ~ x + z", data=df, entity="entity", time="time",
                   vcov="HAC", lags=2)
         yd = _two_way_demean(df["y"].values, df["entity"].values, df["time"].values)
         Xd = np.column_stack([
@@ -69,7 +69,7 @@ class TestFeHacStatsmodels:
     def test_fe_hac_time_only_fe_works(self):
         # time required for HAC; entity may be omitted (one-way time FE + HAC).
         df = _make_panel()
-        r = oe.fe("y ~ x + z", data=df, time="time", vcov="HAC", lags=1)
+        r = vm.fe("y ~ x + z", data=df, time="time", vcov="HAC", lags=1)
         assert r.vcov_label == "HAC(1)"
         assert np.all(np.isfinite(r.std_errors.values))
 
@@ -77,9 +77,9 @@ class TestFeHacStatsmodels:
 class TestFeHacAdjust:
     def test_hac_adjust_scales_se_by_n_over_nk(self):
         df = _make_panel()
-        r0 = oe.fe("y ~ x + z", data=df, entity="entity", time="time",
+        r0 = vm.fe("y ~ x + z", data=df, entity="entity", time="time",
                    vcov="HAC", lags=2, hac_adjust=False)
-        r1 = oe.fe("y ~ x + z", data=df, entity="entity", time="time",
+        r1 = vm.fe("y ~ x + z", data=df, entity="entity", time="time",
                    vcov="HAC", lags=2, hac_adjust=True)
         nobs = len(df)
         k = 2  # x, z (intercept dropped after demeaning)
@@ -95,14 +95,14 @@ class TestFeHacValidation:
     ])
     def test_missing_required_arg(self, kwargs, msg):
         with pytest.raises(ValueError, match=msg):
-            oe.fe("y ~ x + z", data=_make_panel(), vcov="HAC", **kwargs)
+            vm.fe("y ~ x + z", data=_make_panel(), vcov="HAC", **kwargs)
 
 
 class TestFeHacRParity:
     @pytest.mark.r
     def test_fe_hac_matches_r(self):
         df = _make_panel()
-        r = oe.fe("y ~ x + z", data=df, entity="entity", time="time",
+        r = vm.fe("y ~ x + z", data=df, entity="entity", time="time",
                   vcov="HAC", lags=2)
         raw_V = r._cov.values * (r.df_resid / (r.nobs - len(r.coefficients)))
 

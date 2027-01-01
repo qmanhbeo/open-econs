@@ -8,7 +8,7 @@ Dual-mode behaviour:
     catching stale fixtures when someone edits a .do but forgets to regenerate.
 
 Fixtures are fixed CSV datasets committed to tests/stata/fixtures/.
-Both Python (open-econs) and Stata operate on the exact same data.
+Both Python (verimetrics) and Stata operate on the exact same data.
 """
 
 from __future__ import annotations

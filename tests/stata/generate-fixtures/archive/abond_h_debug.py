@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from collections import Counter
 from formulaic import Formula
-from open_econs.models.linear.abond import _build_h
+from verimetrics.models.linear.abond import _build_h
 
 df = pd.read_csv("tests/stata/fixtures/df_panel.csv")
 

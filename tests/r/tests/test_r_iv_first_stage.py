@@ -11,7 +11,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -40,7 +40,7 @@ _COVS = {
 @pytest.mark.parametrize("cov", _COVS)
 @pytest.mark.parametrize("model", _MODELS)
 def test_first_stage_matches_r(iv_first_stage_input: pd.DataFrame, model, cov, convention):
-    r = oe.iv(_MODELS[model], iv_first_stage_input, convention=convention, **_COVS[cov])
+    r = vm.iv(_MODELS[model], iv_first_stage_input, convention=convention, **_COVS[cov])
     npt.assert_allclose(r.first_stage_f.values, R[model]["f"][cov], rtol=0, atol=1e-6)
     # Cragg-Donald assumes iid errors whatever `vcov` is.
     npt.assert_allclose(r.cragg_donald_stat, R[model]["cragg_donald"], rtol=0, atol=1e-6)
@@ -48,5 +48,5 @@ def test_first_stage_matches_r(iv_first_stage_input: pd.DataFrame, model, cov, c
 
 @pytest.mark.parametrize("vcov", ["iid", "robust"])
 def test_cragg_donald_with_fixed_effects_matches_r(iv_first_stage_input: pd.DataFrame, vcov):
-    r = oe.iv(_MODELS["one_endog"], iv_first_stage_input, entity="id", vcov=vcov)
+    r = vm.iv(_MODELS["one_endog"], iv_first_stage_input, entity="id", vcov=vcov)
     npt.assert_allclose(r.cragg_donald_stat, R["entity_fe"]["cragg_donald"], rtol=0, atol=1e-6)

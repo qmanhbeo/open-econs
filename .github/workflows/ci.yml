@@ -38,10 +38,10 @@ jobs:
             mypy-${{ matrix.python-version }}-
 
       - name: Lint with ruff
-        run: ruff check open_econs/
+        run: ruff check verimetrics/
 
       - name: Type-check with mypy
-        run: mypy open_econs/ --ignore-missing-imports
+        run: mypy verimetrics/ --ignore-missing-imports
 
       # Tiering: ONLY the fast path (`pytest -m "not slow and not
       # synth_placebo"`) runs on every push/PR. The `slow` marker (the
@@ -67,7 +67,7 @@ jobs:
           if [ "${{ matrix.python-version }}" = "3.13" ]; then
             echo "cov=" >> "$GITHUB_OUTPUT"
           else
-            echo "cov=--cov=open_econs --cov-report=term-missing" >> "$GITHUB_OUTPUT"
+            echo "cov=--cov=verimetrics --cov-report=term-missing" >> "$GITHUB_OUTPUT"
           fi
 
       # `synth_placebo` is excluded here (in addition to `slow`) per AGENTS.md
@@ -85,7 +85,7 @@ jobs:
   # oldest supported Python and runs the same fast suite.  The `test` job above
   # resolves to the newest releases, so together they cover both ends of every
   # dependency range.  The pyfixest, statsmodels and arch adapters
-  # (open_econs/_internal/pyfixest_compat.py, ardl.py, oaxaca.py, unitroot.py)
+  # (verimetrics/_internal/pyfixest_compat.py, ardl.py, oaxaca.py, unitroot.py)
   # have branches for both ends; this is where the old branches run.
   test-min-deps:
     runs-on: ubuntu-latest
@@ -133,7 +133,7 @@ jobs:
             echo "Expected exactly one built wheel, found ${#wheels[@]}" >&2
             exit 1
           fi
-          smoke_dir=$(mktemp -d "$RUNNER_TEMP/open-econs-smoke.XXXXXX")
+          smoke_dir=$(mktemp -d "$RUNNER_TEMP/verimetrics-smoke.XXXXXX")
           python -m venv "$smoke_dir/venv"
           cd "$smoke_dir"
           venv_python="$smoke_dir/venv/bin/python"

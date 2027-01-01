@@ -1,8 +1,12 @@
-# open-econs 2.0.0
+# verimetrics 2.0.0
 
-open-econs reproduces Stata and R results in Python, checked to 1e-6 in CI.
+verimetrics reproduces Stata and R results in Python, checked to 1e-6 in CI.
 2.0 makes every breaking change at once, so the 2.x line can stay stable.
-Upgrading from 1.x: see [what changed in 2.0](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_to_2.0.md).
+**open-econs is now verimetrics.** Install with `pip install verimetrics` and
+import with `import verimetrics as vm` (was `import open_econs as oe`). The
+`open-econs` package stays at 1.x and points here.
+
+Upgrading from 1.x: see [what changed in 2.0](https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_to_2.0.md).
 
 ## Highlights
 
@@ -11,9 +15,9 @@ Upgrading from 1.x: see [what changed in 2.0](https://github.com/qmanhbeo/open-e
   estimators. `vcov="iid"` gives Stata's plain defaults.
 - **One `vcov=` argument** on every estimator, with one vocabulary:
   `"iid"`, `"HC0"`–`"HC3"`, `"cluster"`, `"HAC"`.
-- **`oe.etable()`**: regression tables for papers, with stars, fixed-effect
+- **`vm.etable()`**: regression tables for papers, with stars, fixed-effect
   rows and export to LaTeX (booktabs), Markdown and HTML.
-- **`oe.boottest()`**: the wild cluster restricted bootstrap for few
+- **`vm.boottest()`**: the wild cluster restricted bootstrap for few
   clusters, matching R `fwildclusterboot` (equal p-values, interval bounds
   to 1e-9). Fits with fewer than 30 clusters now point to it.
 - **Collinear regressors are omitted, as Stata and R do**, with a warning and
@@ -22,8 +26,8 @@ Upgrading from 1.x: see [what changed in 2.0](https://github.com/qmanhbeo/open-e
   crashed.
 - **One set of `tidy()` columns** (`term`, `estimate`, `std_error`,
   `statistic`, `p_value`, `conf_low`, `conf_high`) across every table.
-- **Typed errors**: `oe.SpecificationError`, `oe.DataError`,
-  `oe.CollinearityError`, `oe.ConvergenceError`, still catchable as
+- **Typed errors**: `vm.SpecificationError`, `vm.DataError`,
+  `vm.CollinearityError`, `vm.ConvergenceError`, still catchable as
   `ValueError` / `RuntimeError`.
 - **One `convention="stata"` / `"r"` switch** where Stata and R use
   different small-sample factors.
@@ -51,4 +55,4 @@ README examples. The Stata and R cheat sheets are updated.
 250 tests against committed Stata and R output (132 Stata, 118 R), at 1e-6
 or tighter, on Python 3.10 and 3.13 and on the oldest supported dependencies.
 
-The full list of changes is in the [CHANGELOG](https://github.com/qmanhbeo/open-econs/blob/main/CHANGELOG.md).
+The full list of changes is in the [CHANGELOG](https://github.com/qmanhbeo/verimetrics/blob/main/CHANGELOG.md).

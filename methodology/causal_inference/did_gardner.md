@@ -6,7 +6,7 @@ aliases:
   - Gardner estimator
 category: causal_inference
 api:
-  - oe.did_gardner()
+  - vm.did_gardner()
 context_api: []
 problem:
   - heterogeneous treatment timing
@@ -25,7 +25,7 @@ references:
 
 # Gardner (2022) Two-Stage Difference-in-Differences (`did_gardner`)
 
-> **Estimator summary**: open-econs implements the Gardner (2022) two-stage
+> **Estimator summary**: verimetrics implements the Gardner (2022) two-stage
 > difference-in-differences (DID2S) estimator. Stage 1 regresses the
 > outcome on covariates / fixed effects using only **untreated** observations;
 > stage 2 regresses the stage-1 residuals on the treatment indicator using
@@ -165,13 +165,13 @@ the SE by ~17% (it yields SE ≈ 0.4191 instead of the correct 0.5026).
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
-| `oe.did_gardner(data=df, y="y", first_stage="0 + factor(entity) + factor(time)", second_stage="treat", treatment="treat", cluster="entity")` | `did2s::did2s(y ~ x | entity + time, treat ~ 0 | entity + time, data=df, cluster=~entity)` | Both use two-stage IF SEs |
+| `vm.did_gardner(data=df, y="y", first_stage="0 + factor(entity) + factor(time)", second_stage="treat", treatment="treat", cluster="entity")` | `did2s::did2s(y ~ x | entity + time, treat ~ 0 | entity + time, data=df, cluster=~entity)` | Both use two-stage IF SEs |
 
 **Parameter mapping:**
 
-| open-econs | R did2s | Notes |
+| verimetrics | R did2s | Notes |
 |------------|---------|-------|
 | `first_stage` | first-stage formula (untreated only) | Covariates + FE for untreated outcome |
 | `second_stage` | second-stage formula | Typically the treatment indicator |
@@ -189,9 +189,9 @@ any Stata command as an equivalent anchor.
 ### Basic Gardner (2022) DID2S
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 
-result = oe.did_gardner(
+result = vm.did_gardner(
     data=df,
     y="y",
     first_stage="0 + factor(entity) + factor(time)",
@@ -207,7 +207,7 @@ print(result.att_se)
 ### With Covariates
 
 ```python
-result = oe.did_gardner(
+result = vm.did_gardner(
     data=df,
     y="y",
     first_stage="0 + factor(entity) + factor(time) + x + z",
@@ -222,7 +222,7 @@ print(result.vcov())        # variance-covariance matrix
 ### Accessing Results
 
 ```python
-r = oe.did_gardner(
+r = vm.did_gardner(
     data=df, y="y",
     first_stage="0 + factor(entity) + factor(time)",
     second_stage="treat",

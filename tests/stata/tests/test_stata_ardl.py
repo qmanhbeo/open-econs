@@ -51,7 +51,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs.models.timeseries.ardl import uecm_fit
+from verimetrics.models.timeseries.ardl import uecm_fit
 
 from ..stata_runner import read_stata
 

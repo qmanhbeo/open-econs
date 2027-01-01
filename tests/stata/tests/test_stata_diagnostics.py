@@ -13,7 +13,7 @@ Key Stata command facts (verified against Stata 17 MP):
   * DFBETAS: Stata's ``dfbeta`` drops the constant by default and cannot be
     forced to include it, so the fixture's DFBETAS for the constant column is
     computed in Mata with the exact leave-one-out formula used by
-    open_econs (param order: _dfbeta_1=Intercept, _dfbeta_2=x1, _dfbeta_3=x2).
+    verimetrics (param order: _dfbeta_1=Intercept, _dfbeta_2=x1, _dfbeta_3=x2).
   * Ljung-Box: Stata has no ``estat`` LB on regress residuals. ``wntestq`` is
     Stata's Ljung-Box / Portmanteau Q test; it returns ``r(stat)`` (the Q
     statistic), ``r(p)`` and ``r(df)`` -- NOT ``r(Q)``.
@@ -25,7 +25,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..stata_runner import EXPECTED_DIR, read_stata
 
@@ -37,7 +37,7 @@ S = read_stata("diag_estat")
 
 @pytest.fixture(scope="module")
 def ols(df_ols):
-    return oe.ols("y ~ x1 + x2", data=df_ols)
+    return vm.ols("y ~ x1 + x2", data=df_ols)
 
 
 @pytest.mark.parametrize(("lags", "sfx"), [(1, ""), (2, "_2")])
@@ -62,7 +62,7 @@ def test_influence_measures(ols):
     npt.assert_allclose(ols.leverage().values, lev_stata, rtol=1e-6)
 
     # rtol=1e-4 (NOT 1e-6): Stata's native `predict, cooksd` accumulates
-    # the statistic in different internal precision than open_econs' pure
+    # the statistic in different internal precision than verimetrics' pure
     # Python hat-matrix formula. The gap is a constant ~5.9e-5 relative
     # across all 200 obs (max abs diff ~6e-9) -- a solver-precision floor,
     # NOT a convention divergence. Flagged per rule #3; do not tighten to
@@ -72,7 +72,7 @@ def test_influence_measures(ols):
 
     # Stata param order: _dfbeta_1=Intercept, _dfbeta_2=x1, _dfbeta_3=x2.
     # rtol=1e-4 (NOT 1e-6): the Stata-side ground truth is computed in
-    # Mata using luinv(quadcross(X)) while open_econs uses
+    # Mata using luinv(quadcross(X)) while verimetrics uses
     # np.linalg.inv(X.T @ X); both are valid but accumulate float error
     # differently, giving a constant ~3.2e-5 relative gap (max abs ~4e-8),
     # NOT a convention divergence. Flagged per rule #3.

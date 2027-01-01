@@ -33,7 +33,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -73,9 +73,9 @@ def test_unit_root_stat_and_pvalue(test, trend, stata):
     """Statistic + MacKinnon p-value vs Stata; CV-vintage label regression guard
     (same-backend only -- arch's MacKinnon (2010) table)."""
     if test == "adf":
-        oe_r = oe.adf(_y(), lags=0, trend=trend)
+        oe_r = vm.adf(_y(), lags=0, trend=trend)
     else:
-        oe_r = oe.pp(_y(), trend=trend)
+        oe_r = vm.pp(_y(), trend=trend)
     npt.assert_allclose([oe_r.stat, oe_r.pvalue], [stata["stat"], stata["pvalue"]], rtol=RTOL)
     assert "MacKinnon" in oe_r.cv_vintage
 
@@ -92,5 +92,5 @@ def test_adf_cv5_matches_stata_fuller():
     # TS-1 gap: the tabulated 5% CV diverges from Stata's Fuller table even
     # though the statistic/p-value agree to <=8e-9 (standing rule 2: the
     # divergence is captured, not papered over with a loose tolerance).
-    oe_r = oe.adf(_y(), lags=0, trend="c")
+    oe_r = vm.adf(_y(), lags=0, trend="c")
     npt.assert_allclose(oe_r.critical_values["5%"], S_ADF_C["cv_5"], atol=1e-6)

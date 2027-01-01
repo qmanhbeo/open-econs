@@ -7,7 +7,7 @@ aliases:
   - alternative names
 category: linear | causal_inference | decomposition | discrete | nonlinear | panel | diagnostics
 api:
-  - oe.estimator()
+  - vm.estimator()
 context_api:
   - ctx.estimator()
 panel_api: []
@@ -30,7 +30,7 @@ references:
 
 ## Overview
 
-What problem does this estimator solve? What does open-econs implement?
+What problem does this estimator solve? What does verimetrics implement?
 
 Keep this concise — 2–3 paragraphs maximum.
 
@@ -122,9 +122,9 @@ State the default `cov_type` and explain the choice.
 
 Document any parameterization or default differences from Stata, R, or statsmodels. For example:
 
-- "open-econs defaults to HC2; Stata `reg, robust` uses HC1."
-- "open-econs uses z-based (normal) inference for multi-way cluster and HAC; Stata uses t-based with various df approximations."
-- "Newey-West HAC in open-econs defaults to the original NW1987 formula (no N/(N−K) adjustment); Stata's `newey` applies the adjustment unconditionally."
+- "verimetrics defaults to HC2; Stata `reg, robust` uses HC1."
+- "verimetrics uses z-based (normal) inference for multi-way cluster and HAC; Stata uses t-based with various df approximations."
+- "Newey-West HAC in verimetrics defaults to the original NW1987 formula (no N/(N−K) adjustment); Stata's `newey` applies the adjustment unconditionally."
 
 ## Implementation Details
 
@@ -199,31 +199,31 @@ The `.diagnostics()` method returns:
 
 ### Stata
 
-| open-econs | Stata | Notes |
+| verimetrics | Stata | Notes |
 |------------|-------|-------|
-| `oe.ols("y ~ x1 + x2", data=df)` | `reg y x1 x2` | HC2 default vs Stata classical default |
-| `oe.ols("y ~ x1 + x2", data=df, cov_type="HC1")` | `reg y x1 x2, robust` | Matches Stata's `vce(robust)` |
-| `oe.ols("y ~ x1 + x2", data=df, cluster="cl")` | `reg y x1 x2, vce(cluster cl)` | Cluster SE (one-way) |
-| `oe.ols("y ~ x1 + x2", data=df, cluster=["a", "b"])` | `reghdfe y x1 x2, cluster(a b)` | Multi-way cluster (CGM 2011) |
-| `oe.ols("y ~ x1 + x2", data=df, cov_type="HAC", lags=2, time="t", hac_adjust=True)` | `newey y x1 x2, lag(2)` | HAC with Stata's N/(N−K) adjustment |
+| `vm.ols("y ~ x1 + x2", data=df)` | `reg y x1 x2` | HC2 default vs Stata classical default |
+| `vm.ols("y ~ x1 + x2", data=df, cov_type="HC1")` | `reg y x1 x2, robust` | Matches Stata's `vce(robust)` |
+| `vm.ols("y ~ x1 + x2", data=df, cluster="cl")` | `reg y x1 x2, vce(cluster cl)` | Cluster SE (one-way) |
+| `vm.ols("y ~ x1 + x2", data=df, cluster=["a", "b"])` | `reghdfe y x1 x2, cluster(a b)` | Multi-way cluster (CGM 2011) |
+| `vm.ols("y ~ x1 + x2", data=df, cov_type="HAC", lags=2, time="t", hac_adjust=True)` | `newey y x1 x2, lag(2)` | HAC with Stata's N/(N−K) adjustment |
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
-| `oe.ols("y ~ x1 + x2", data=df)` | `lm(y ~ x1 + x2, data=df)` | — |
-| `oe.ols("y ~ x1 + x2", data=df, cov_type="HC2")` | `lmtest::coeftest(lm(y~x1+x2), vcov=vcovHC(type="HC2"))` | Both default to HC2 |
-| `oe.ols("y ~ x1 + x2", data=df, cluster="cl")` | `lmtest::coeftest(lm(y~x1+x2), vcov=vcovCL(cluster=~cl))` | — |
-| `oe.ols("y ~ x1 + x2", data=df, cov_type="HAC", lags=2)` | `lmtest::coeftest(lm(y~x1+x2), vcov=NeweyWest(lag=2, adjust=FALSE))` | Both default to no adjustment |
+| `vm.ols("y ~ x1 + x2", data=df)` | `lm(y ~ x1 + x2, data=df)` | — |
+| `vm.ols("y ~ x1 + x2", data=df, cov_type="HC2")` | `lmtest::coeftest(lm(y~x1+x2), vcov=vcovHC(type="HC2"))` | Both default to HC2 |
+| `vm.ols("y ~ x1 + x2", data=df, cluster="cl")` | `lmtest::coeftest(lm(y~x1+x2), vcov=vcovCL(cluster=~cl))` | — |
+| `vm.ols("y ~ x1 + x2", data=df, cov_type="HAC", lags=2)` | `lmtest::coeftest(lm(y~x1+x2), vcov=NeweyWest(lag=2, adjust=FALSE))` | Both default to no adjustment |
 
 ## API Examples
 
 ### Basic OLS
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 
-result = oe.ols("income ~ education + age", data=df)
+result = vm.ols("income ~ education + age", data=df)
 print(result.tidy())
 print(result.summary())
 ```
@@ -231,23 +231,23 @@ print(result.summary())
 ### Robust Standard Errors (HC1, matching Stata `reg, robust`)
 
 ```python
-result = oe.ols("income ~ education + age", data=df, cov_type="HC1")
+result = vm.ols("income ~ education + age", data=df, cov_type="HC1")
 ```
 
 ### Clustered Standard Errors
 
 ```python
 # One-way cluster
-result = oe.ols("income ~ education + age", data=df, cluster="province")
+result = vm.ols("income ~ education + age", data=df, cluster="province")
 
 # Two-way cluster
-result = oe.ols("income ~ education + age", data=df, cluster=["firm", "year"])
+result = vm.ols("income ~ education + age", data=df, cluster=["firm", "year"])
 ```
 
 ### Newey-West HAC
 
 ```python
-result = oe.ols(
+result = vm.ols(
     "income ~ education + age",
     data=df,
     cov_type="HAC",
@@ -260,7 +260,7 @@ result = oe.ols(
 ### Weighted Least Squares
 
 ```python
-result = oe.ols(
+result = vm.ols(
     "income ~ education + age",
     data=df,
     weights="population",
@@ -271,7 +271,7 @@ result = oe.ols(
 ### Context API
 
 ```python
-ctx = oe.Context(df)
+ctx = vm.Context(df)
 r1 = ctx.ols("income ~ education + age")
 r2 = ctx.ols("income ~ education + age", cluster="province")
 ```
@@ -281,7 +281,7 @@ r2 = ctx.ols("income ~ education + age", cluster="province")
 1. **No LASSO / Ridge / ElasticNet**: Regularized regression is not implemented.
 2. **No Quantile Regression**: Only conditional mean estimation.
 3. **No M-estimators**: Robust regression via Huber/M-estimation is not supported.
-4. **No FWL theorem for high-dimensional FE**: For multi-way fixed effects beyond entity+time, use `oe.fe()`.
+4. **No FWL theorem for high-dimensional FE**: For multi-way fixed effects beyond entity+time, use `vm.fe()`.
 5. **No bootstrap SEs**: Standard errors are analytic; bootstrap is not available for OLS.
 6. **Weights + multi-way cluster / HAC**: Weights are not supported together with multi-way clustering or Newey-West HAC.
 

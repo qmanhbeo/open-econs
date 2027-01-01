@@ -1,14 +1,14 @@
 """OLS and two-way fixed effects with robust + cluster standard errors.
 
-Demonstrates oe.ols (robust by default, vcov= to choose) and oe.fe (two-way FE via
+Demonstrates vm.ols (robust by default, vcov= to choose) and vm.fe (two-way FE via
 entity=/time= or fixed_effects=) on a small synthetic panel. All computation
-is done with the open-econs Python API; no Stata/R subprocess is used.
+is done with the verimetrics Python API; no Stata/R subprocess is used.
 """
 
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as vm
 
 rng = np.random.default_rng(42)
 n_firm = 10
@@ -29,25 +29,25 @@ df = pd.DataFrame({"y": y, "x1": x1, "x2": x2, "firm": firm, "year": year})
 print("=" * 70)
 print("OLS with HC1 (robust) standard errors")
 print("=" * 70)
-ols_robust = oe.ols("y ~ x1 + x2", data=df, vcov="HC1")
+ols_robust = vm.ols("y ~ x1 + x2", data=df, vcov="HC1")
 print(ols_robust.summary())
 
 print("=" * 70)
 print("OLS with cluster-robust (by firm) standard errors")
 print("=" * 70)
-ols_cluster = oe.ols("y ~ x1 + x2", data=df, cluster="firm")
+ols_cluster = vm.ols("y ~ x1 + x2", data=df, cluster="firm")
 print(ols_cluster.summary())
 
 print("=" * 70)
 print("Two-way fixed effects (firm + year) with HC1 SEs")
 print("=" * 70)
-fe_model = oe.fe("y ~ x1 + x2", data=df, entity="firm", time="year", vcov="HC1")
+fe_model = vm.fe("y ~ x1 + x2", data=df, entity="firm", time="year", vcov="HC1")
 print(fe_model.summary())
 
 print("=" * 70)
 print("Two-way FE with multi-way cluster-robust SEs (firm + year)")
 print("=" * 70)
-fe_cluster = oe.fe("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"])
+fe_cluster = vm.fe("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"])
 print(fe_cluster.summary())
 
 print("\nPoint estimates (FE slopes):")

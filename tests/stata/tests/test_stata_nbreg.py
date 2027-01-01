@@ -1,4 +1,4 @@
-"""Stata parity tests for ``oe.nbreg`` (NB2).
+"""Stata parity tests for ``vm.nbreg`` (NB2).
 
 Source-verified against Stata SSC ``nbreg`` (Hilbe / StataCorp).
 
@@ -6,9 +6,9 @@ IMPORTANT convention crosswalk (rule 15/16, see methodology/limited/nbreg.md):
 Stata ``nbreg`` exposes two dispersion settings with DIFFERENT MLEs:
   * ``dispersion(mean)``    Var = mu*(1+alpha) — its MLE coincides with the
     textbook NB2 gamma-mixture (R glm.nb / fixest fenegbin) on this dataset
-    (mean mu ~ 1).  ``oe.nbreg(dispersion="const")`` reproduces this to 1e-6.
+    (mean mu ~ 1).  ``vm.nbreg(dispersion="const")`` reproduces this to 1e-6.
   * ``dispersion(constant)`` Var = mu + delta*mu^2 — a Stata-SPECIFIC MLE that
-    ``oe.nbreg`` does NOT reproduce.  This is a genuine source-confirmed
+    ``vm.nbreg`` does NOT reproduce.  This is a genuine source-confirmed
     divergence (verified numbers: Stata const x1 = 0.414535, delta = 1.263565,
     ll = -842.203; oe nbreg const x1 = 0.492896, alpha = 1.0563, ll =
     -836.538).  It is asserted as ``skip`` (never loosened) and documented.
@@ -26,7 +26,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs.models.limited.nbreg import nbreg
+from verimetrics.models.limited.nbreg import nbreg
 
 from ..stata_runner import read_stata
 
@@ -64,7 +64,7 @@ def test_nbreg_stata_vcov_backend_se():
 
 def test_nbreg_const_stata_matches_dispersion_constant():
     """Stata ``nbreg, dispersion(constant)`` is a Stata-specific NB2 MLE
-    (Var = mu*(1+delta), source: Stata ``nbreg_al.ado``).  ``oe.nbreg`` reproduces
+    (Var = mu*(1+delta), source: Stata ``nbreg_al.ado``).  ``vm.nbreg`` reproduces
     it via ``dispersion="const_stata"`` to 1e-6: Stata gives x1 = 0.414535,
     delta = 1.263565, ll = -842.203.  The textbook NB2 (``dispersion="const"``)
     remains the default and matches R glm.nb / Stata dispersion(mean).  See

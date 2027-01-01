@@ -37,8 +37,8 @@ import pytest
 
 from statsmodels.tsa.ardl import ARDL, UECM
 
-import open_econs as oe
-from open_econs.models.timeseries.ardl import _PSS_F_BOUNDS, _PSS_T_BOUNDS
+import verimetrics as vm
+from verimetrics.models.timeseries.ardl import _PSS_F_BOUNDS, _PSS_T_BOUNDS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ARDL_INPUT = REPO_ROOT / "tests" / "r" / "fixtures" / "inputs" / "ardl_input.csv"
@@ -62,7 +62,7 @@ def endog_exog(df):
 
 @pytest.fixture(scope="module")
 def u(df):
-    return oe.uecm_fit(df, outcome=Y, exog=EXOG, order=ORDER, lags=LAGS, trend="c")
+    return vm.uecm_fit(df, outcome=Y, exog=EXOG, order=ORDER, lags=LAGS, trend="c")
 
 
 @pytest.fixture(scope="module")
@@ -75,7 +75,7 @@ def test_ardl_backend_identity(df, endog_exog, u):
     """OE ardl_fit reproduces statsmodels ARDL exactly, and bounds_test on an
     ARDLResult converts to the UECM and gives the same F."""
     endog, exog = endog_exog
-    a = oe.ardl_fit(df, outcome=Y, exog=EXOG, order=ORDER, lags=LAGS, trend="c")
+    a = vm.ardl_fit(df, outcome=Y, exog=EXOG, order=ORDER, lags=LAGS, trend="c")
     sm = ARDL(endog, lags=LAGS, exog=exog, order=ORDER, trend="c").fit()
     npt.assert_allclose(a.params.values, sm.params.values, rtol=0, atol=1e-12)
     npt.assert_allclose(a.std_errors.values, sm.bse.values, rtol=0, atol=1e-12)
@@ -101,7 +101,7 @@ def test_bounds_f_stat_matches_statsmodels_all_cases(u, sm_uecm):
 
 def test_lr_sign_toggle(df, u):
     """lr_sign: 'stata' (default) == -'statsmodels' on the shared (non-base) terms."""
-    u_sm = oe.uecm_fit(df, outcome=Y, exog=EXOG, order=ORDER, lags=LAGS, trend="c",
+    u_sm = vm.uecm_fit(df, outcome=Y, exog=EXOG, order=ORDER, lags=LAGS, trend="c",
                        lr_sign="statsmodels")
     common = u.long_run.index.intersection(u_sm.long_run.index)
     assert len(common) > 0

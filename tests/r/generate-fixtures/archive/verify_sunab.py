@@ -6,7 +6,7 @@ sys.path.insert(0, r"C:\Users\manhn\Desktop\open-econs")
 import json
 import numpy as np
 import pandas as pd
-from open_econs import did_sun_abraham
+from verimetrics import did_sun_abraham
 
 # Load input data
 df = pd.read_csv(r"tests\r\fixtures\inputs\did_sun_abraham_input.csv")

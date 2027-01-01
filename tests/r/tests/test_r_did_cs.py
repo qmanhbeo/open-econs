@@ -22,7 +22,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -54,7 +54,7 @@ def case(request):
     df = df[df["entity"] < n_ent].copy()
     df["treat"] = 0.0
     df.loc[(df["entity"] >= first_treated) & (df["time"] >= 3), "treat"] = 1.0
-    res = oe.did_cs(
+    res = vm.did_cs(
         df, outcome="y", entity="entity", time="time", treatment="treat",
         covariates=["x", "z"], method="dripw",
         control_cohorts="never_treated",

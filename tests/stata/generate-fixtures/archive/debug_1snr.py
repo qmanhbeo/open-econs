@@ -1,5 +1,5 @@
 """Debug 1s_nr V correction."""
-import open_econs as oe
+import verimetrics as vm
 import pandas as pd
 import numpy as np
 
@@ -7,7 +7,7 @@ df = pd.read_csv("tests/stata/fixtures/inputs/df_panel.csv")
 df["entity"] = df["entity"].astype(int)
 
 # Run and capture internals
-import open_econs.models.linear.abond as _abond_mod
+import verimetrics.models.linear.abond as _abond_mod
 from unittest.mock import patch
 
 original_gmm = _abond_mod._estimate_gmm
@@ -24,7 +24,7 @@ def patched_gmm(*args, **kwargs):
     return result
 
 with patch.object(_abond_mod, "_estimate_gmm", patched_gmm):
-    r = oe.abond(
+    r = vm.abond(
         "y ~ x + z", df, entity="entity", time="time",
         step="one-step", lags=1, exogenous=["x", "z"],
         collapse=True, robust=False, system=True,

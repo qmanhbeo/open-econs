@@ -1,11 +1,11 @@
-# Applied Microeconomics Tour with open-econs
+# Applied Microeconomics Tour with verimetrics
 
 Fit six models on a synthetic firm-year panel, then check which observations
 most influence the OLS coefficients. All the data are generated below. Each
 section explains the model, shows its options, and links to the reference
 checks where available.
 
-[Open in Colab](https://colab.research.google.com/github/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.ipynb) ·
+[Open in Colab](https://colab.research.google.com/github/qmanhbeo/verimetrics/blob/main/docs/tutorials/applied_micro_tour.ipynb) ·
 [Download the notebook](applied_micro_tour.ipynb)
 
 ## Install
@@ -14,16 +14,16 @@ In Colab, run the first code cell to install the version used here. Locally,
 install it in your Python environment before running the examples.
 
 ```bash
-python -m pip install "open-econs>=2.0"
+python -m pip install "verimetrics>=2.0"
 ```
 
 ```python
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as vm
 
-print("open-econs version:", oe.__version__)
+print("verimetrics version:", vm.__version__)
 ```
 
 ## The dataset: one synthetic firm-year panel
@@ -104,17 +104,17 @@ that absorbs firm and year effects.
   `cluster="firm"` sets one-way clustering separately.
 
 ```python
-ols_robust = oe.ols("y ~ x1 + x2", data=df, vcov="HC1")
+ols_robust = vm.ols("y ~ x1 + x2", data=df, vcov="HC1")
 print(ols_robust.summary())
 ```
 
 ```python
-ols_cluster = oe.ols("y ~ x1 + x2", data=df, cluster="firm")
+ols_cluster = vm.ols("y ~ x1 + x2", data=df, cluster="firm")
 print(ols_cluster.summary())
 ```
 
 ```python
-fe_model = oe.fe(
+fe_model = vm.fe(
     "y ~ x1 + x2", data=df, entity="firm", time="year", vcov="iid",
 )
 print(fe_model.summary())
@@ -123,15 +123,15 @@ print(fe_model.coefficients)
 ```
 
 ```python
-fe_cluster = oe.fe(
+fe_cluster = vm.fe(
     "y ~ x1 + x2", data=df, fixed_effects=["firm", "year"], cluster="firm",
 )
 print(fe_cluster.summary())
 ```
 
-**Reference checks.** The [OLS fixtures](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_ols.py)
+**Reference checks.** The [OLS fixtures](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_ols.py)
 check standard errors against Stata `regress` with `vce(robust)` and
-`vce(cluster firm)`. The [two-way FE fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_panel.py)
+`vce(cluster firm)`. The [two-way FE fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_panel.py)
 checks slopes and conventional standard errors against
 `xtreg y x1 x2 i.year, fe` after `xtset firm year`. For the clustered example,
 the corresponding Stata setup adds `vce(cluster firm)` and the R formula is
@@ -143,7 +143,7 @@ Small-sample conventions can affect clustered standard errors.
 **Question.** For a non-negative **count** outcome `y_count`, what are the
 semi-elasticities of `x1` and `x2`, net of firm and year effects?
 
-`oe.poisson` estimates Poisson pseudo-maximum-likelihood (PPML) and takes
+`vm.poisson` estimates Poisson pseudo-maximum-likelihood (PPML) and takes
 fixed effects through `fixed_effects=` or `entity=` and `time=`. Standard errors
 follow Stata's `ppmlhdfe` by default; `convention="r"` gives R fixest's
 small-sample factors instead. The switch changes standard errors, not the
@@ -157,14 +157,14 @@ coefficients.
 - `.irr()` — incidence-rate ratios (exponentiated coefficients).
 
 ```python
-pois_hc1 = oe.poisson(
+pois_hc1 = vm.poisson(
     "y_count ~ x1 + x2", data=df, fixed_effects=["firm", "year"], vcov="HC1",
 )
 print(pois_hc1.summary())
 ```
 
 ```python
-pois_clust = oe.poisson("y_count ~ x1 + x2", data=df,
+pois_clust = vm.poisson("y_count ~ x1 + x2", data=df,
                          fixed_effects=["firm", "year"],
                          cluster="firm")
 print(pois_clust.summary())
@@ -172,9 +172,9 @@ print("\nIncidence-rate ratios:")
 print(pois_clust.irr())
 ```
 
-**Reference checks.** The [Stata PPML fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_poisson.py)
+**Reference checks.** The [Stata PPML fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_poisson.py)
 compares coefficients and unclustered and clustered standard errors with
-`ppmlhdfe` with the default `convention="stata"`. The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_poisson.py)
+`ppmlhdfe` with the default `convention="stata"`. The [R fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/r/tests/test_r_poisson.py)
 checks `fixest::fepois` with `convention="r"`. A firm-clustered R specification
 sets `vcov = ~firm`.
 
@@ -183,7 +183,7 @@ sets `vcov = ~firm`.
 **Question.** The count outcome is **over-dispersed** (variance far exceeds the
 mean). What are the coefficients once we model that extra dispersion?
 
-`oe.nbreg` fits the negative binomial. The `dispersion` option selects the
+`vm.nbreg` fits the negative binomial. The `dispersion` option selects the
 variance parameterization:
 
 - `"const"` — NB2, `Var = mu + alpha*mu^2` (the common default),
@@ -199,20 +199,20 @@ variance parameterization:
 - `vcov="HC1"` — robust SEs (the default); `cluster="firm"` — cluster-robust.
 
 ```python
-nb_stata = oe.nbreg("y_od ~ x1 + x2", data=df, dispersion="const_stata")
+nb_stata = vm.nbreg("y_od ~ x1 + x2", data=df, dispersion="const_stata")
 print(nb_stata.summary())
 print("alpha:", nb_stata.alpha(), " theta (1/alpha):", nb_stata.theta())
 ```
 
 ```python
-nb_clust = oe.nbreg("y_od ~ x1 + x2", data=df,
+nb_clust = vm.nbreg("y_od ~ x1 + x2", data=df,
                      dispersion="const", cluster="firm")
 print(nb_clust.summary())
 ```
 
-**Reference checks.** The [Stata fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_nbreg.py)
+**Reference checks.** The [Stata fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_nbreg.py)
 checks a slope for the pooled `dispersion="const_stata"` fit against
-`nbreg y_od x1 x2, dispersion(constant)`. The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_nbreg.py)
+`nbreg y_od x1 x2, dispersion(constant)`. The [R fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/r/tests/test_r_nbreg.py)
 checks the NB2 parameterization against `MASS::glm.nb` for pooled fits and
 `fixest::fenegbin` for fixed effects.
 
@@ -222,35 +222,35 @@ checks the NB2 parameterization against `MASS::glm.nb` for pooled fits and
 the limit). What is the effect of `x1`, `x2` on the latent variable, correcting
 for censoring?
 
-`oe.tobit` estimates the censored-normal MLE. Censoring points are set with
+`vm.tobit` estimates the censored-normal MLE. Censoring points are set with
 `left=` / `right=`. The scale parameter is exposed as `.sigma`.
 
 **Key options**
 
 - `left=0` — left-censoring limit (Stata `ll(0)`).
 - `vcov="iid"` — observed-information (OIM) SEs, Stata's default; `"HC1"` —
-  robust (the open-econs default).
+  robust (the verimetrics default).
 - `cluster="firm"` — cluster-robust (CRV1) SEs.
 
 ```python
-tobit_oim = oe.tobit("y_cens ~ x1 + x2", data=df, left=0, vcov="iid")
+tobit_oim = vm.tobit("y_cens ~ x1 + x2", data=df, left=0, vcov="iid")
 print(tobit_oim.summary())
 print("sigma (scale):", tobit_oim.sigma)
 ```
 
 ```python
-tobit_hc1 = oe.tobit("y_cens ~ x1 + x2", data=df, left=0, vcov="HC1")
+tobit_hc1 = vm.tobit("y_cens ~ x1 + x2", data=df, left=0, vcov="HC1")
 print(tobit_hc1.summary())
 ```
 
 ```python
-tobit_clust = oe.tobit("y_cens ~ x1 + x2", data=df, left=0, cluster="firm")
+tobit_clust = vm.tobit("y_cens ~ x1 + x2", data=df, left=0, cluster="firm")
 print(tobit_clust.summary())
 ```
 
-**Reference checks.** The [Stata Tobit fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_tobit.py)
+**Reference checks.** The [Stata Tobit fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_tobit.py)
 covers conventional, robust, and clustered standard errors for left-censored
-fits. The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_tobit.py)
+fits. The [R fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/r/tests/test_r_tobit.py)
 checks coefficients, scale, and conventional standard errors against
 `AER::tobit`. The Stata censoring option is `ll(0)`.
 
@@ -259,7 +259,7 @@ checks coefficients, scale, and conventional standard errors against
 **Question.** The outcome `y_ord` is **ordered with three levels** (0 < 1 < 2).
 How do `x1`, `x2` shift the odds of being in a higher category?
 
-`oe.ologit` fits the proportional-odds ordered logit. The dependent variable
+`vm.ologit` fits the proportional-odds ordered logit. The dependent variable
 must be integer-coded with at least three levels. The estimated thresholds are
 exposed via `.cutpoints`.
 
@@ -269,23 +269,23 @@ exposed via `.cutpoints`.
 - `.cutpoints` — estimated category thresholds.
 
 ```python
-ologit_oim = oe.ologit("y_ord ~ x1 + x2", data=df, vcov="iid")
+ologit_oim = vm.ologit("y_ord ~ x1 + x2", data=df, vcov="iid")
 print(ologit_oim.summary())
 print("cutpoints:", dict(ologit_oim.cutpoints))
 ```
 
 ```python
-ologit_hc1 = oe.ologit("y_ord ~ x1 + x2", data=df, vcov="HC1")
+ologit_hc1 = vm.ologit("y_ord ~ x1 + x2", data=df, vcov="HC1")
 print(ologit_hc1.summary())
 ```
 
-**Reference checks.** The [Stata fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_ordered.py)
+**Reference checks.** The [Stata fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_ordered.py)
 checks coefficients and thresholds against `ologit`, along with conventional and
-robust standard errors. The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_ordered.py)
+robust standard errors. The [R fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/r/tests/test_r_ordered.py)
 checks log likelihood and conventional standard errors against
 `MASS::polr(..., method="logistic")`. The documented coefficient and
 threshold differences between the Stata and R fits are tracked in the
-[ordered response methodology](https://github.com/qmanhbeo/open-econs/blob/main/methodology/limited/ordered.md).
+[ordered response methodology](https://github.com/qmanhbeo/verimetrics/blob/main/methodology/limited/ordered.md).
 
 ## 6. Influence diagnostics: DFBETAS
 
@@ -297,7 +297,7 @@ coefficient's design-based scale. Inspect the observations flagged below
 before deciding whether they warrant a sensitivity analysis.
 
 ```python
-fit = oe.ols("y ~ x1 + x2", data=df, vcov="HC1")
+fit = vm.ols("y ~ x1 + x2", data=df, vcov="HC1")
 d = fit.dfbetas(backend="stata_r")
 d.head()
 ```
@@ -309,17 +309,17 @@ print(f"Observations with |DFBETAS| > {threshold:.2f} (screening threshold):")
 print(d.index[mask].tolist())
 ```
 
-**Reference check.** The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_diagnostics.py)
+**Reference check.** The [R fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/r/tests/test_r_diagnostics.py)
 compares standardized values from `backend="stata_r"` with `stats::dfbetas`.
 
 ## Recap
 
 Use `.summary()` for a readable model report and `.tidy()` for the coefficient
-table. Call `.export("coefficients.csv")` to save the table, and `oe.etable()`
+table. Call `.export("coefficients.csv")` to save the table, and `vm.etable()`
 to put several models side by side:
 
 ```python
-print(oe.etable({"OLS": ols_robust, "FE": fe_cluster, "Tobit": tobit_hc1},
+print(vm.etable({"OLS": ols_robust, "FE": fe_cluster, "Tobit": tobit_hc1},
                 keep=["x1", "x2"]))
 ```
 

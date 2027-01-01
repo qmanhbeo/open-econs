@@ -1,6 +1,6 @@
 # Tutorial: Difference-in-Differences
 
-open-econs covers static (two-way) DiD, event studies, and staggered adoption
+verimetrics covers static (two-way) DiD, event studies, and staggered adoption
 with the Callaway-Sant'Anna, Sun-Abraham and Gardner estimators. Every code
 block runs as written, in order.
 
@@ -9,7 +9,7 @@ block runs as written, in order.
 ```python
 import numpy as np
 import pandas as pd
-import open_econs as oe
+import verimetrics as vm
 
 rng = np.random.default_rng(7)
 n = 400
@@ -27,7 +27,7 @@ df = pd.DataFrame({"firm": firm, "year": year, "treat": treat,
 ## 2. Static (two-way) DiD
 
 ```python
-res = oe.did("y ~ treat*post", data=df,
+res = vm.did("y ~ treat*post", data=df,
              treatment="treat", post="post", cluster="firm")
 res.tidy()            # the treat:post row is the ATT
 ```
@@ -40,7 +40,7 @@ before adoption, by default) as the baseline.
 
 ```python
 df["treat_event_time"] = df["year"] - 2021     # 2019..2022 -> -2..1
-es = oe.event_study("y ~ 1", data=df, treatment="treat", post="post",
+es = vm.event_study("y ~ 1", data=df, treatment="treat", post="post",
                     omitted_period=-1, cluster="firm")
 es.tidy()                  # one coefficient per relative period
 es.event_coefficients      # period, estimate, conf_low, conf_high
@@ -66,7 +66,7 @@ ys = 1.0 + 0.4 * (time - 2015) + 1.5 * treated + rng.normal(size=len(sfirm))
 sdf = pd.DataFrame({"firm": sfirm, "time": time, "first": first,
                     "treat": treated, "y": ys})
 
-res_cs = oe.did_cs(sdf, outcome="y", entity="firm", time="time", cohort="first")
+res_cs = vm.did_cs(sdf, outcome="y", entity="firm", time="time", cohort="first")
 print(res_cs.summary())     # overall ATT and the event-study path
 res_cs.att                  # overall ATT
 res_cs.tidy()               # group-time ATTs: term, estimate, std_error, ...
@@ -85,7 +85,7 @@ for never treated) and the calendar period.
 
 ```python
 sdf["cohort_sa"] = sdf["first"].replace(0, np.nan)
-res_sa = oe.did_sa(
+res_sa = vm.did_sa(
     sdf, outcome="y", cohort="cohort_sa", period="time",
     ref_period=-1, entity="firm", time="time", cluster="firm",
 )
@@ -101,7 +101,7 @@ res_sa.cohort_coefs    # cohort-specific ATTs
 only, then regresses the residualised outcome on the treatment.
 
 ```python
-res_g = oe.did_gardner(
+res_g = vm.did_gardner(
     sdf, outcome="y",
     first_stage="0 + C(firm) + C(time)",
     second_stage="treat",

@@ -5,11 +5,11 @@ aliases:
   - two-step_gmm
 category: linear
 api:
-  - oe.gmm()
+  - vm.gmm()
 context_api: []
 panel_api: []
 problem: Efficient linear-in-parameters GMM estimation with one-step / two-step steps, robust (sandwich) VCE, and the Hansen J overidentification test.
-estimator: General two-step GMM on arbitrary moment conditions Z, powered by the shared core in `open_econs/models/_gmm_core.py` (also the engine behind `abond`).
+estimator: General two-step GMM on arbitrary moment conditions Z, powered by the shared core in `verimetrics/models/_gmm_core.py` (also the engine behind `abond`).
 stata_equivalent:
   - gmm (Stata 17)
   - xtabond / xtdpd (dynamic panel; apply Windmeijer)
@@ -29,7 +29,7 @@ references:
 
 ## Overview
 
-`oe.gmm()` wraps the shared solver `estimate_gmm()` with the standard IV formula grammar. It is generic GMM (identity one-step weighting = plain 2SLS; two-step uses the efficient `S⁻¹` weighting), **not** Arellano-Bond. The AB-specific conventions (`sig2_scale`, `small_sample_correction`) are kept inside `abond()` and never exposed here.
+`vm.gmm()` wraps the shared solver `estimate_gmm()` with the standard IV formula grammar. It is generic GMM (identity one-step weighting = plain 2SLS; two-step uses the efficient `S⁻¹` weighting), **not** Arellano-Bond. The AB-specific conventions (`sig2_scale`, `small_sample_correction`) are kept inside `abond()` and never exposed here.
 
 The shared core also powers `abond()`, so every convention below applies there too — `abond()` simply inherits `windmeijer=True, robust_meat="one-step"` (correct for `xtabond`/`xtdpd`).
 
@@ -110,9 +110,9 @@ Per-entity clustering of S via `eq_entity` (default: each observation its own gr
 
 ### Stata (`gmm`, Stata/MP 17)
 
-| open-econs | Stata | Notes |
+| verimetrics | Stata | Notes |
 |------------|-------|-------|
-| `oe.gmm("y ~ x1 + x2 \| z1+z2+z3+z4+z5", df, step="two-step", cov_type="robust")` | `gmm (y - {b0} - {b1}*x1 - {b2}*x2), instruments(z1 z2 z3 z4 z5)` | default = Windmeijer; ~15% larger SEs than Stata `gmm` |
+| `vm.gmm("y ~ x1 + x2 \| z1+z2+z3+z4+z5", df, step="two-step", cov_type="robust")` | `gmm (y - {b0} - {b1}*x1 - {b2}*x2), instruments(z1 z2 z3 z4 z5)` | default = Windmeijer; ~15% larger SEs than Stata `gmm` |
 | `... , windmeijer=False, robust_meat="two-step"` | same Stata `gmm` | **matches to ≤1e-6** (max gap 2.06e-08) |
 | `... , step="two-step", cov_type="cluster", cluster="cluster"` (default) | `gmm (...), instruments(z1..z5) winitial(unadjusted) twostep vce(cluster cluster)` | default = Windmeijer; coef matches Stata, SEs differ |
 | `... , cov_type="cluster", cluster="cluster", windmeijer=False, robust_meat="two-step"` | same Stata `gmm vce(cluster cluster)` | **matches to ≤1e-6** (coef `[0.9148,1.9888,1.6213]`, SE `[0.1232,0.0814,0.8269]`) |
@@ -124,12 +124,12 @@ Over-identified fixtures use `instruments()` + `winitial(unadjusted)` (standard 
 
 ### R (`gmm::gmm`, v1.9-1)
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
-| `oe.gmm(..., step="two-step", cov_type="robust")` | `gmm(g, type="twoStep", wmatrix="optimal", vcov="MDS", centeredVcov=FALSE)` | matches to machine epsilon |
-| `oe.gmm(..., robust_meat="two-step")` | — (R has no e2-meat option) | no clean R anchor; not asserted |
-| `oe.gmm(..., cov_type="HAC", lags=3, time="t")` | `gmm(g, vcov="HAC", kernel="Bartlett", bw=4, prewhite=0, centeredVcov=FALSE)` | **coefficients match** (R kernel collapses to iid weight for the coef → equals OE robust coef `[0.870,2.027,1.464]`); **SEs diverge** (R kernel in weight+VCE) |
-| `oe.gmm(..., weight="iid", windmeijer=False, robust_meat="two-step")` | `gmm(g, vcov="iid", centeredVcov=FALSE)` ← `cluster=` is a NO-OP | **matches R `vcov="iid"`** coef `[0.850,2.012,1.354]` + SE `[0.132,0.102,0.805]` to ≤1e-6 |
+| `vm.gmm(..., step="two-step", cov_type="robust")` | `gmm(g, type="twoStep", wmatrix="optimal", vcov="MDS", centeredVcov=FALSE)` | matches to machine epsilon |
+| `vm.gmm(..., robust_meat="two-step")` | — (R has no e2-meat option) | no clean R anchor; not asserted |
+| `vm.gmm(..., cov_type="HAC", lags=3, time="t")` | `gmm(g, vcov="HAC", kernel="Bartlett", bw=4, prewhite=0, centeredVcov=FALSE)` | **coefficients match** (R kernel collapses to iid weight for the coef → equals OE robust coef `[0.870,2.027,1.464]`); **SEs diverge** (R kernel in weight+VCE) |
+| `vm.gmm(..., weight="iid", windmeijer=False, robust_meat="two-step")` | `gmm(g, vcov="iid", centeredVcov=FALSE)` ← `cluster=` is a NO-OP | **matches R `vcov="iid"`** coef `[0.850,2.012,1.354]` + SE `[0.132,0.102,0.805]` to ≤1e-6 |
 
 R source evidence (`.weightFct`): `MDS` weight = `crossprod(gt)/n` from one-step residuals `gt`. This confirms R uses e1 for both bread and meat (on OE's side, not Stata's). **R's `cluster=` argument is NOT a real parameter** — it falls through `...` and is never consumed in `gmm()` / `FinRes.baseGmm.res` / `.weightFct`. R has **NO cluster VCE**; the historical "R cluster" fixture is simply R's plain `vcov="iid"` two-step GMM. The `vcov="iid"` weight is the *homoskedastic* `S = Z_iid' Z_iid / n` (Z_iid = intercept + explicit instruments), NOT the per-obs EHW S.
 
@@ -166,19 +166,19 @@ The **HAC VCE meat must be the HAC S from e2**, not the clustered S. A bug was f
 
 **Expression-form weighting matrix (the 6.8% "non-convergence" that wasn't) — CLOSED.** An earlier claim that "Stata's Gauss-Newton doesn't converge to 2SLS" was **wrong**: for linear models the GMM objective is quadratic and any Newton solver converges in one step (`e(converged)=1` in every configuration; tightening tolerances has zero effect). The 6.8% coefficient gap was a **specification difference** — Stata's *multi-equation expression form* with `winitial(identity)` minimizes `(Y−Xb)'ZZ'(Y−Xb)` (the ZZ'-weighted objective), NOT the standard 2SLS objective `g'(Z'Z)⁻¹g`. These coincide only when exactly identified (L==p). Resolution: the Stata fixture (`gmm.do`/`gmm.dta`) was regenerated using single-equation form with `instruments()` + `winitial(unadjusted)`, giving standard 2SLS; all overidentified coefficients then match OE ≤1e-7 (Stata single-eq b2=1.354058 = OE 1.354058 = Python exact 2SLS 1.354058). Rationale is in the `gmm.do` header. Do NOT switch the fixture back to multi-equation expression form.
 
-**`_hac_S` vectorization — bit-identical (provenance).** The inner per-lag/per-t `np.outer` accumulation in `_hac_S` (`open_econs/models/_gmm_core.py`) was replaced by a single batched `np.einsum("ti,tj->ij", moments[lag:], moments[:-lag])` per entity (the ragged per-entity loop is preserved). **Bit-identical** (atol=0) to the scalar loop — `sum(axis=0)` over the (T−lag, L, L) tensor equals the sequential `Gamma += np.outer(...)`; verified by `TestHacSVectorization` in `tests/non_stata_nor_r/test_gmm_core.py` (parametrized over seeds/lags, adjust flag, pooled `hac_weighting` path, no-time pooled path). Commit `897c31a`. Do NOT re-touch unless a new HAC edge case breaks bit-identicality.
+**`_hac_S` vectorization — bit-identical (provenance).** The inner per-lag/per-t `np.outer` accumulation in `_hac_S` (`verimetrics/models/_gmm_core.py`) was replaced by a single batched `np.einsum("ti,tj->ij", moments[lag:], moments[:-lag])` per entity (the ragged per-entity loop is preserved). **Bit-identical** (atol=0) to the scalar loop — `sum(axis=0)` over the (T−lag, L, L) tensor equals the sequential `Gamma += np.outer(...)`; verified by `TestHacSVectorization` in `tests/non_stata_nor_r/test_gmm_core.py` (parametrized over seeds/lags, adjust flag, pooled `hac_weighting` path, no-time pooled path). Commit `897c31a`. Do NOT re-touch unless a new HAC edge case breaks bit-identicality.
 
 ## API Examples
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 
 # Default (matches R / literature; Windmeijer on, e1-meat)
-r = oe.gmm("y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df, step="two-step", cov_type="robust")
+r = vm.gmm("y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df, step="two-step", cov_type="robust")
 print(r.std_errors)   # [0.14527, 0.10322, 0.82625]
 
 # Exact Stata gmm two-step robust parity
-r = oe.gmm("y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df, step="two-step",
+r = vm.gmm("y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df, step="two-step",
            cov_type="robust", windmeijer=False, robust_meat="two-step")
 print(r.std_errors)   # [0.1260902, 0.0986776, 0.7745471]
 ```
@@ -197,7 +197,7 @@ print(r.std_errors)   # [0.1260902, 0.0986776, 0.7745471]
 4. No one-step J asserted against Stata (model-based vs robust weighting divergence; `/sig2` convention split — see Root-Cause Knowledge, commit `a941114`).
 5. **R `cluster=` is a NO-OP — RESOLVED as R `vcov="iid"` (2026-07-17).** R's `gmm` `cluster=` argument is silently ignored (not a real parameter; falls through `...`). R has NO cluster VCE. The "R cluster" fixture is R's plain `gmm(..., vcov="iid")` two-step GMM (homoskedastic efficient weight), reproduced exactly by OE `weight="iid"` (`TestGmmROverIdentifiedIidTwoStep`, `TestGmmWeightToggleIidBread`, coef+SE ≤1e-6). The earlier "gc$w distinct aggregation" finding was chasing an ignored argument. See FUTURE_WORK GMM-RCLUSTER (now RESOLVED).
 
-## System GMM (Blundell-Bond) — `oe.abond(..., system=True)`
+## System GMM (Blundell-Bond) — `vm.abond(..., system=True)`
 
 > **Status (2026-07-19):** RESOLVED. All four collapsed system-GMM flavors (one/two-step × robust/non-robust) match Stata `xtabond2` 3.7.2 to <1e-7 on coefficients, SEs, Hansen J, and AR(1)/AR(2) tests. The weight-matrix and `sig2` conventions below are the confirmed root causes. Do NOT re-trace the W structure.
 
@@ -225,7 +225,7 @@ Construction: for stacked residuals `e = [e_diff; e_level]`, `H` couples `e_diff
 For system GMM with `gmm(L.y, lag(2 4) collapse)` (diff) and `gmm(L.y, lag(1 1) collapse)` (level):
 - **Diff-eq GMM depths = 2, 3, 4** (instruments `y_{t-3}, y_{t-4}, y_{t-5}`). The depth-4 column is ALL-ZERO for T=5 panels but **xtabond2 KEEPS it** (still counts toward `zrank`). Do NOT apply the degenerate-depth filter to the diff-eq GMM block in system mode.
 - **Level-eq GMM = 2 instruments**: `Δy_{t-1} = y_{t-1}−y_{t-2}` and `Δy_{t-2} = y_{t-2}−y_{t-3}` (i.e. `gmm(L.y, lag(1 1))` in the level equation collapses to two lagged-difference instruments). The single-`Δy_{t-1}` variant gets `b_Ly` close (0.0149) but `b_z` off; the two-instrument variant gets `b_x`, `b_z` to ~1e-3 but `b_Ly` stuck (~0.33). Earlier single-instrument attempts left b_Ly stuck (~0.33 vs target 0.0095); the two-instrument form is the correct Stata convention and now matches to <1e-7.
-- Total instrument columns `L = 11` for the controlled set: 3 diff-GMM + `D.x` + `D.z` + 2 level-GMM + `x` + `z` + `_cons`. Stata's on-screen "Number of instruments = 10" and Hansen `dof = 6` reflect that `e(j0)=11` counts the constant (Hansen dof uses 10). **Treat the open-econs `zrank` field with care** (see footgun).
+- Total instrument columns `L = 11` for the controlled set: 3 diff-GMM + `D.x` + `D.z` + 2 level-GMM + `x` + `z` + `_cons`. Stata's on-screen "Number of instruments = 10" and Hansen `dof = 6` reflect that `e(j0)=11` counts the constant (Hansen dof uses 10). **Treat the verimetrics `zrank` field with care** (see footgun).
 
 ### `sig2` normalization (RESOLVED convention)
 `xtabond2` computes the level-error variance from the **level-equation residuals only**, divided by 2 (ado line 662: `sig2 = e'e/2` for the level block). The single `sig2_scale` scalar in `_estimate_gmm` cannot encode both blocks, so bake the structure into `H` (the coupled `M'M`/`I`/`M'`/`M`) and pass `sig2_scale` consistent with how the core computes `sig2 = sig2_scale · e'e / wttot`. Do NOT use `sig2_scale=0.5` over the full stacked residual (wrong). The implemented `sig2` must match Stata `e(sig2)` (≈ 0.248590 two-step / 0.350040 one-step on the fixture).

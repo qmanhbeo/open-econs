@@ -6,7 +6,7 @@ from tests.stata.stata_runner import read_stata
 S = read_stata("sysgmm")
 df = pd.read_csv("tests/stata/fixtures/inputs/df_panel.csv")
 df["entity"] = df["entity"].astype(int)
-import open_econs as oe
+import verimetrics as vm
 
 results = {}
 for step, robust, label in [
@@ -15,7 +15,7 @@ for step, robust, label in [
     ("one-step", True, "1s_r"),
     ("two-step", True, "2s_r"),
 ]:
-    r = oe.abond(
+    r = vm.abond(
         "y ~ x + z", data=df, entity="entity", time="time",
         step=step, lags=1, exogenous=["x", "z"],
         collapse=True, robust=robust, system=True,

@@ -11,7 +11,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs._internal import pyfixest_compat as pfc
+from verimetrics._internal import pyfixest_compat as pfc
 
 pf = pytest.importorskip("pyfixest")
 

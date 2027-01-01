@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 from scipy.linalg import block_diag
 from tests.stata.stata_runner import read_stata
-from open_econs.models._gmm_core import estimate_gmm as _estimate_gmm
-from open_econs.models.linear.abond import _ar_test
+from verimetrics.models._gmm_core import estimate_gmm as _estimate_gmm
+from verimetrics.models.linear.abond import _ar_test
 
 S = read_stata("sysgmm")
 df = pd.read_csv("tests/stata/fixtures/inputs/df_panel.csv")
@@ -212,7 +212,7 @@ for label, (step, robust) in flavors.items():
                 wli[lag_val:] = e_e[: Ti - lag_val]
                 s = float(e_e @ wli)
                 if onestep:
-                    from open_econs.models.linear.abond import _build_H_ar
+                    from verimetrics.models.linear.abond import _build_H_ar
 
                     Hmat = _build_H_ar(Ti)
                     whw += float(wli @ Hmat @ wli) * s2

@@ -1,17 +1,17 @@
 # API Stability & Versioning Policy
 
 **Status:** in force as of v1.0.0, updated for v2.0.0. This document is the authoritative statement of
-what "stable" means for open-econs and supersedes looser wording in earlier
+what "stable" means for verimetrics and supersedes looser wording in earlier
 roadmap entries.
 
 ## What is the public API
 
-The public API is **exactly** the names exported from `open_econs` via
-`__all__` in `open_econs/__init__.py` (`print(open_econs.__all__)` lists
+The public API is **exactly** the names exported from `verimetrics` via
+`__all__` in `verimetrics/__init__.py` (`print(verimetrics.__all__)` lists
 them): the estimators, `etable`, `boottest`, `PanelContext`,
 `TimeSeriesContext`, the result classes and the error and warning classes.
 
-Plus the package version string `open_econs.__version__`.
+Plus the package version string `verimetrics.__version__`.
 
 Everything else is **not** public and may change without notice:
 
@@ -20,13 +20,13 @@ Everything else is **not** public and may change without notice:
 - Positional / keyword argument *ordering* of functions not in `__all__`.
 - The exact text of `summary()` / error messages (treat them as human-readable,
   not machine-parseable). The error and warning *classes* are public: code
-  may catch `oe.CollinearityError` and rely on it.
+  may catch `vm.CollinearityError` and rely on it.
 - `tests/` and `docs/` (except this policy and the tutorials, which are
   documentation, not API).
 
 ## Semantic versioning commitment
 
-open-econs follows [SemVer](https://semver.org):
+verimetrics follows [SemVer](https://semver.org):
 
 - **MAJOR** (`x.0.0`): a breaking change to the public API.
 - **MINOR** (`x.y.0`): new functionality in a backwards-compatible way.

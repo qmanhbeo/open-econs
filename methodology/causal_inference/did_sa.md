@@ -6,7 +6,7 @@ aliases:
   - Sun-Abraham estimator
 category: causal_inference
 api:
-  - oe.did_sa()
+  - vm.did_sa()
 context_api: []
 problem:
   - heterogeneous treatment timing
@@ -25,7 +25,7 @@ references:
 
 # Sun & Abraham (2021) Interaction-Weighted Difference-in-Differences (`did_sa`)
 
-> **Estimator summary**: open-econs implements the Sun & Abraham (2021)
+> **Estimator summary**: verimetrics implements the Sun & Abraham (2021)
 > interaction-weighted event-study estimator for staggered DiD settings. The
 > estimator builds period × cohort interaction dummies, partials out entity and
 > time fixed effects via Frisch-Waugh-Lovell (FWL), and runs OLS on the
@@ -173,13 +173,13 @@ coefficient index reconciles exactly with R `fixest::sunab()`'s `collvar`.
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
-| `oe.did_sa(data=df, y="y", cohort="g", period="t", ref_period=-1, entity="id", time="t", cluster="id", covariates=["x"])` | `fixest::feols(y ~ x | id + t, sunab(g, t), cluster=~id)` | Both default to cluster-robust; ATT = cohort-weighted period aggregate |
+| `vm.did_sa(data=df, y="y", cohort="g", period="t", ref_period=-1, entity="id", time="t", cluster="id", covariates=["x"])` | `fixest::feols(y ~ x | id + t, sunab(g, t), cluster=~id)` | Both default to cluster-robust; ATT = cohort-weighted period aggregate |
 
 **Parameter mapping:**
 
-| open-econs | R fixest | Notes |
+| verimetrics | R fixest | Notes |
 |------------|---------|-------|
 | `cohort` | `sunab(cohort, ...)` | Cohort (first-treatment period); `NA` for never-treated |
 | `period` | `sunab(..., period)` | Calendar time |
@@ -200,9 +200,9 @@ aggregation schemes; do not treat them as equivalent anchors.
 ### Basic Sun-Abraham DID
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 
-result = oe.did_sa(
+result = vm.did_sa(
     data=df,
     y="y",
     cohort="cohort",
@@ -221,7 +221,7 @@ print(result.att_se)
 ### Period- and Cohort-Level Aggregates
 
 ```python
-result = oe.did_sa(
+result = vm.did_sa(
     data=df,
     y="y",
     cohort="cohort",
@@ -247,7 +247,7 @@ print(result.cohort_ses)
 ### Full Coefficient Vector
 
 ```python
-r = oe.did_sa(
+r = vm.did_sa(
     data=df, y="y", cohort="cohort", period="time",
     ref_period=-1, entity="entity", time="time",
     cluster="entity", covariates=["x"],

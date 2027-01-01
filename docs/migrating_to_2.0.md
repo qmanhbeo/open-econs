@@ -1,4 +1,21 @@
-# Migrating from open-econs 1.x to 2.0
+# Migrating from open-econs 1.x to verimetrics 2.0
+
+open-econs is now called **verimetrics**. 2.0 is the first release under the
+new name, so moving to 2.0 also means switching packages:
+
+```bash
+pip uninstall open-econs
+pip install verimetrics
+```
+
+```python
+import verimetrics as vm   # was: import open_econs as oe
+```
+
+Every function keeps its name (`oe.ols` is `vm.ols`), apart from the 2.0
+changes below. The `open-econs` package stays on PyPI at 1.x and warns on
+import that the project moved.
+
 
 2.0 makes every breaking change in one release, so later versions can stay
 stable. Most code needs three edits: `cov_type=` becomes `vcov=`, options
@@ -11,15 +28,15 @@ every change; [CHANGELOG.md](../CHANGELOG.md) has the details.
    `abond`).
 2. Decide whether you want the new robust defaults. To reproduce 1.x numbers
    for a model whose default moved, pass the old value (table below).
-3. Pass every option by keyword: `oe.rdd(df, outcome="y", running="x",
-   cutoff=0.0)`, not `oe.rdd(df, "y", "x", 0.0)`.
+3. Pass every option by keyword: `vm.rdd(df, outcome="y", running="x",
+   cutoff=0.0)`, not `vm.rdd(df, "y", "x", 0.0)`.
 4. Rename `y=` to `outcome=` and `bootstrap_n=` / `bootstrap_reps=` to
    `reps=`.
 5. Replace `debiased=`, `vcov_backend=`, `se_method=` and `parity=` with
    `convention="stata"` or `convention="r"`.
 6. Update code that reads `tidy()` columns (`Coef` is now `estimate`, and so
    on).
-7. Replace removed names: `oe.Context`, `staggered_did`, `did_sun_abraham`,
+7. Replace removed names: `vm.Context`, `staggered_did`, `did_sun_abraham`,
    the `y ~ x | z` IV formula and `OLSResult.diagnostics()`.
 
 ## Standard errors: `vcov=`
@@ -80,14 +97,14 @@ Two fixes change numbers even where you set `vcov=` yourself:
 
 | 1.x | 2.0 |
 | --- | --- |
-| `oe.rdd(df, "y", "x", 0.0)` | `oe.rdd(df, outcome="y", running="x", cutoff=0.0)` |
-| `oe.did_cs(df, y="y", ...)` | `oe.did_cs(df, outcome="y", ...)` |
-| `oe.synth(df, "y", "A", donors, ...)` | `oe.synth(df, outcome="y", treated_unit="A", donor_pool=donors, ...)` |
-| `oe.iv(..., debiased=True)` | `oe.iv(..., convention="r")` |
-| `oe.poisson(..., vcov_backend="stata")` | `oe.poisson(...)` (the default) |
-| `oe.poisson(..., vcov_backend="fixest")` | `oe.poisson(..., convention="r")` |
-| `oe.quantile_reg(..., se_method=...)` | `oe.quantile_reg(..., convention="stata" / "r")` |
-| `oe.robust_reg(..., parity="r")` | `oe.robust_reg(..., convention="r")` |
+| `vm.rdd(df, "y", "x", 0.0)` | `vm.rdd(df, outcome="y", running="x", cutoff=0.0)` |
+| `vm.did_cs(df, y="y", ...)` | `vm.did_cs(df, outcome="y", ...)` |
+| `vm.synth(df, "y", "A", donors, ...)` | `vm.synth(df, outcome="y", treated_unit="A", donor_pool=donors, ...)` |
+| `vm.iv(..., debiased=True)` | `vm.iv(..., convention="r")` |
+| `vm.poisson(..., vcov_backend="stata")` | `vm.poisson(...)` (the default) |
+| `vm.poisson(..., vcov_backend="fixest")` | `vm.poisson(..., convention="r")` |
+| `vm.quantile_reg(..., se_method=...)` | `vm.quantile_reg(..., convention="stata" / "r")` |
+| `vm.robust_reg(..., parity="r")` | `vm.robust_reg(..., convention="r")` |
 
 ## `tidy()` columns
 
@@ -114,8 +131,8 @@ unexplained part's SE, and the reverse). 2.0 fixes this.
 
 ## Errors, warnings and collinear regressors
 
-- Errors are typed: `oe.SpecificationError` and `oe.DataError` (both
-  `ValueError`), `oe.CollinearityError` and `oe.ConvergenceError` (both
+- Errors are typed: `vm.SpecificationError` and `vm.DataError` (both
+  `ValueError`), `vm.CollinearityError` and `vm.ConvergenceError` (both
   `RuntimeError`). Existing `except ValueError` / `except RuntimeError`
   still work, except that "too few observations" is now a `DataError`.
 - Collinear regressors are omitted with a `CollinearityWarning`, as Stata
@@ -128,7 +145,7 @@ unexplained part's SE, and the reverse). 2.0 fixes this.
 - A clearly negative variance gives a NaN standard error and a
   `NumericalWarning`. 1.x reported a standard error of 0.
 - Fits with fewer than 30 clusters warn with `FewClustersWarning`; see
-  `oe.boottest` below.
+  `vm.boottest` below.
 - Warnings about experimental conventions (such as `did_cs(vcov="HAC")`)
   are `ConventionWarning`.
 
@@ -136,18 +153,18 @@ unexplained part's SE, and the reverse). 2.0 fixes this.
 
 | Removed | Use instead |
 | --- | --- |
-| `oe.Context` | the top-level functions, or `oe.PanelContext` / `oe.TimeSeriesContext` |
-| `PanelContext.ols`, `.logit`, `.probit` | `oe.ols`, `oe.logit`, `oe.probit` |
-| `oe.staggered_did` | `oe.did_cs` |
-| `oe.did_sun_abraham` | `oe.did_sa` |
+| `vm.Context` | the top-level functions, or `vm.PanelContext` / `vm.TimeSeriesContext` |
+| `PanelContext.ols`, `.logit`, `.probit` | `vm.ols`, `vm.logit`, `vm.probit` |
+| `vm.staggered_did` | `vm.did_cs` |
+| `vm.did_sun_abraham` | `vm.did_sa` |
 | IV formula `y ~ x \| z` | `y ~ 1 \| x ~ z` |
 | `OLSResult.diagnostics()` | `OLSResult.diagnostics_table()` |
 
 ## New in 2.0
 
-- `oe.etable()`: regression tables across models, with LaTeX, Markdown and
+- `vm.etable()`: regression tables across models, with LaTeX, Markdown and
   HTML export.
-- `oe.boottest()`: the wild cluster restricted bootstrap for few clusters,
+- `vm.boottest()`: the wild cluster restricted bootstrap for few clusters,
   matched to R `fwildclusterboot`.
 - `result.omitted`, `result.n_dropped` and `result.convention` on every
   result.

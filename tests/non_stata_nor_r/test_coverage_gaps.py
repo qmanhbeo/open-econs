@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 
 def test_nan_rows_dropped_with_warning():
@@ -14,7 +14,7 @@ def test_nan_rows_dropped_with_warning():
     })
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
-        r = oe.ols("y ~ x", data=df)
+        r = vm.ols("y ~ x", data=df)
     assert any("Dropped 2 of 4 rows" in str(m.message) and "[x, y]" in str(m.message)
                for m in w)
     assert r.nobs == 2
@@ -39,12 +39,12 @@ def df_with_gaps() -> pd.DataFrame:
 @pytest.mark.parametrize(
     "call, expected",
     [
-        (lambda d: oe.ols("y ~ x", data=d), "Dropped 10 of 200 rows due to missing values in: [x]"),
-        (lambda d: oe.iv("y ~ 1 | x ~ z", data=d), "Dropped 15 of 200 rows due to missing values in: [x, z]"),
-        (lambda d: oe.logit("yb ~ x", data=d), "missing values in: [x]"),
-        (lambda d: oe.tobit("y ~ x", data=d), "missing values in: [x]"),
-        (lambda d: oe.fe("y ~ x", data=d, entity="g"), "missing values in: [x]"),
-        (lambda d: oe.poisson("yc ~ x", data=d, entity="g"), "missing values in: [x]"),
+        (lambda d: vm.ols("y ~ x", data=d), "Dropped 10 of 200 rows due to missing values in: [x]"),
+        (lambda d: vm.iv("y ~ 1 | x ~ z", data=d), "Dropped 15 of 200 rows due to missing values in: [x, z]"),
+        (lambda d: vm.logit("yb ~ x", data=d), "missing values in: [x]"),
+        (lambda d: vm.tobit("y ~ x", data=d), "missing values in: [x]"),
+        (lambda d: vm.fe("y ~ x", data=d, entity="g"), "missing values in: [x]"),
+        (lambda d: vm.poisson("yc ~ x", data=d, entity="g"), "missing values in: [x]"),
     ],
     ids=["ols", "iv_counts_instruments", "logit", "tobit", "fe", "poisson"],
 )
@@ -63,13 +63,13 @@ def test_dropped_rows_warning_names_columns(df_with_gaps, call, expected):
         (pd.DataFrame({"y": [np.nan, np.nan], "x": [np.nan, np.nan]}),
          "y ~ x", None, ValueError, "0 rows"),
         (pd.DataFrame({"y": [5.0], "x": [2.0]}),
-         "y ~ x", None, oe.DataError, "Too few observations: 1 observation for 2 parameters"),
+         "y ~ x", None, vm.DataError, "Too few observations: 1 observation for 2 parameters"),
     ],
     ids=["all_nan", "single_observation"],
 )
 def test_degenerate_inputs_raise(df, formula, by, exc, match):
     with pytest.raises(exc, match=match):
         if by is None:
-            oe.ols(formula, data=df)
+            vm.ols(formula, data=df)
         else:
-            oe.oaxaca(formula, data=df, by=by)
+            vm.oaxaca(formula, data=df, by=by)

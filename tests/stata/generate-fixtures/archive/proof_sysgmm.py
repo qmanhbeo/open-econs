@@ -123,7 +123,7 @@ def build_coupled_H(E, k, couple=True, m0=1.0):
 
 
 def estimate(Y, X, Z, E, H, step):
-    # Proven-correct GMM form (matches open_econs _gmm_core):
+    # Proven-correct GMM form (matches verimetrics _gmm_core):
     #   ZtX = Z'X (L,p);  ZtY = Z'Y (L,)
     #   one-step : A1 = (Z'HZ)^{-1};  b1 = (ZtX' A1 ZtX)^{-1} (ZtX' A1 ZtY)
     #   two-step : S = sum_i (Z_i' e1_i)(Z_i' e1_i)';  A2 = S^{-1}; b2 likewise

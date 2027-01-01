@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 
 def _sim_rdd(tau=3.0, n=2000, cutoff=0.0, seed=0, fuzzy=False):
@@ -22,7 +22,7 @@ def _sim_rdd(tau=3.0, n=2000, cutoff=0.0, seed=0, fuzzy=False):
 
 def test_rdd_sharp_recovers_discontinuity():
     df = _sim_rdd(tau=3.0, seed=0)
-    r = oe.rdd(df, outcome="y", running="x", cutoff=0.0, bandwidth_select="ik",
+    r = vm.rdd(df, outcome="y", running="x", cutoff=0.0, bandwidth_select="ik",
                vcov="HC0")
     assert np.isclose(r.effect, 3.0, atol=0.5)
     assert r.p_value < 0.05
@@ -32,7 +32,7 @@ def test_rdd_sharp_recovers_discontinuity():
 
 def test_rdd_fuzzy_recovers_discontinuity():
     df = _sim_rdd(tau=3.0, fuzzy=True, seed=1)
-    r = oe.rdd(df, outcome="y", running="x", cutoff=0.0, treatment="treat",
+    r = vm.rdd(df, outcome="y", running="x", cutoff=0.0, treatment="treat",
                fuzzy=True, bandwidth_select="ik", vcov="HC0")
     assert np.isclose(r.effect, 3.0, atol=0.5)
     assert r.fuzzy is True
@@ -40,8 +40,8 @@ def test_rdd_fuzzy_recovers_discontinuity():
 
 def test_rdd_bandwidth_reduces_sample():
     df = _sim_rdd(tau=3.0, seed=2)
-    r_wide = oe.rdd(df, outcome="y", running="x", cutoff=0.0, bandwidth=1.5)
-    r_narrow = oe.rdd(df, outcome="y", running="x", cutoff=0.0, bandwidth=0.4)
+    r_wide = vm.rdd(df, outcome="y", running="x", cutoff=0.0, bandwidth=1.5)
+    r_narrow = vm.rdd(df, outcome="y", running="x", cutoff=0.0, bandwidth=0.4)
     assert r_narrow.n_left + r_narrow.n_right < r_wide.n_left + r_wide.n_right
     assert np.isclose(r_narrow.effect, 3.0, atol=0.3)
 
@@ -49,6 +49,6 @@ def test_rdd_bandwidth_reduces_sample():
 def test_rdd_invalid_args():
     df = _sim_rdd(seed=0)
     with pytest.raises(ValueError):
-        oe.rdd(df, outcome="y", running="x", cutoff=0.0, fuzzy=True)  # fuzzy needs treatment
+        vm.rdd(df, outcome="y", running="x", cutoff=0.0, fuzzy=True)  # fuzzy needs treatment
     with pytest.raises(ValueError):
-        oe.rdd(df, outcome="y", running="x", cutoff=0.0, kernel="epanechnikov")
+        vm.rdd(df, outcome="y", running="x", cutoff=0.0, kernel="epanechnikov")

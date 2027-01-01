@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +33,7 @@ def df_int() -> pd.DataFrame:
 
 
 def test_intercept_added_for_digit_regressors(df_int):
-    ctx = oe.PanelContext(df_int, entity="id", time="t")
+    ctx = vm.PanelContext(df_int, entity="id", time="t")
     # Buggy behavior produced coefficients ['x1', 'x2'] with no intercept.
     r = ctx.driscoll_kraay("y ~ x1 + x2")
     assert list(r.coefficients.index) == ["Intercept", "x1", "x2"]
@@ -50,7 +50,7 @@ def test_intercept_added_for_digit_regressors(df_int):
 
 
 def test_explicit_intercept_terms_respected(df_int):
-    ctx = oe.PanelContext(df_int, entity="id", time="t")
+    ctx = vm.PanelContext(df_int, entity="id", time="t")
     cases = {
         # explicit / trailing "+ 1" (previously also mis-handled) must not double it
         "y ~ 1 + x1 + x2": ["Intercept", "x1", "x2"],

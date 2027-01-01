@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy.testing as npt
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -20,7 +20,7 @@ KEYS = ["int", "x1", "x2"]
 def test_binary_choice_parity(df_logit, model):
     """Coefficients, SEs, N and average marginal effects (one fit)."""
     s = S_BASIC[model]
-    r = getattr(oe, model)("y ~ x1 + x2", data=df_logit, vcov="iid")
+    r = getattr(vm, model)("y ~ x1 + x2", data=df_logit, vcov="iid")
     npt.assert_allclose(r.coefficients.values, [s[f"b_{k}"] for k in KEYS], rtol=1e-6)
     npt.assert_allclose(r.std_errors.values, [s[f"se_{k}"] for k in KEYS], rtol=1e-6)
     assert r.nobs == int(s["N"])

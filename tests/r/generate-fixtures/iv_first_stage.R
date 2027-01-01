@@ -4,7 +4,7 @@
 #     instruments only, with the covariance function passed as vcov.
 #   * cragg_donald: from the smallest canonical correlation r between the
 #     endogenous regressors and the instruments, both net of the controls:
-#     (N - K) / L * r^2 / (1 - r^2).  A different route from open-econs, which
+#     (N - K) / L * r^2 / (1 - r^2).  A different route from verimetrics, which
 #     uses the minimum eigenvalue.
 args <- commandArgs(trailingOnly = TRUE)
 library(AER)

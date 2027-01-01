@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, r"C:\Users\manhn\Desktop\open-econs")
-import open_econs as oe
+import verimetrics as vm
 
 DO = r"C:\Users\manhn\Desktop\open-econs\tests\stata\do"
 
@@ -132,7 +132,7 @@ print(f"V from Stata matrices diag = {np.sqrt(np.diag(V))}")
 dfp = pd.read_csv(
     r"C:\Users\manhn\Desktop\open-econs\tests\stata\fixtures\df_panel.csv"
 )
-res = oe.abond(
+res = vm.abond(
     "y ~ x + z",
     data=dfp,
     entity="entity",
@@ -143,7 +143,7 @@ res = oe.abond(
     collapse=True,
     robust=False,
 )
-print("\n=== oe.abond current pipeline ===")
+print("\n=== vm.abond current pipeline ===")
 print(f"coefficients = {res.coefficients.values}")
 print(f"std_errors    = {res.std_errors.values}")
 print(f"n_obs = {res.n_obs}, n_instruments = {res.n_instruments}")

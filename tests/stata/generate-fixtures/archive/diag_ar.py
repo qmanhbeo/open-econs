@@ -2,8 +2,8 @@
 import numpy as np
 import pandas as pd
 from tests.stata.stata_runner import read_stata
-from open_econs.models._gmm_core import estimate_gmm as _estimate_gmm
-from open_econs.models.linear.abond import _ar_test
+from verimetrics.models._gmm_core import estimate_gmm as _estimate_gmm
+from verimetrics.models.linear.abond import _ar_test
 
 S = read_stata("sysgmm")
 df = pd.read_csv("tests/stata/fixtures/inputs/df_panel.csv")

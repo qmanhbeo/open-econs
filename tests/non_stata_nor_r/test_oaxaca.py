@@ -1,4 +1,4 @@
-"""API / identity tests for ``oe.oaxaca``.
+"""API / identity tests for ``vm.oaxaca``.
 
 Aggregate component values for every two-fold reference (pooled, omega,
 group1, group2) and both three-fold directions are pinned against Stata in
@@ -14,13 +14,13 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 FORMULA = "income ~ education + age + female"
 
 
 def test_two_fold_result_api(df_oaxaca, tmp_path):
-    d = oe.oaxaca(FORMULA, data=df_oaxaca, by="female")
+    d = vm.oaxaca(FORMULA, data=df_oaxaca, by="female")
     assert d.type == "two-fold"
     for v in (d.explained, d.unexplained, d.total_gap):
         assert isinstance(v, float)
@@ -51,7 +51,7 @@ def test_two_fold_result_api(df_oaxaca, tmp_path):
 
 @pytest.mark.parametrize("reverse", [False, True], ids=["default", "reverse"])
 def test_three_fold_identities(df_oaxaca, reverse):
-    d = oe.oaxaca(FORMULA, data=df_oaxaca, by="female",
+    d = vm.oaxaca(FORMULA, data=df_oaxaca, by="female",
                   decomposition_type="three-fold", reverse=reverse)
     assert d.type == "three-fold"
     assert list(d.tidy()["term"]) == ["endowment", "coefficients", "interaction", "total_gap"]
@@ -61,19 +61,19 @@ def test_three_fold_identities(df_oaxaca, reverse):
     assert abs(detail["coefficients"].sum() - d.unexplained) < 1e-12
     assert abs(detail["interaction"].sum() - d.interaction) < 1e-12
 
-    d2 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female")
+    d2 = vm.oaxaca(FORMULA, data=df_oaxaca, by="female")
     assert abs(d.total_gap - d2.total_gap) < 1e-10
     if reverse:
-        d_norm = oe.oaxaca(FORMULA, data=df_oaxaca, by="female",
+        d_norm = vm.oaxaca(FORMULA, data=df_oaxaca, by="female",
                            decomposition_type="three-fold")
-        d_g1 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", reference="group1")
+        d_g1 = vm.oaxaca(FORMULA, data=df_oaxaca, by="female", reference="group1")
         assert abs(d.interaction + d_norm.interaction) < 1e-12
         assert abs(d.explained - d_g1.explained) < 1e-12
 
 
 @pytest.mark.parametrize("ref", ["pooled", "omega", "group1", "group2", 0.3, 0.5, 0.8])
 def test_two_fold_reference_identities(df_oaxaca, ref):
-    d = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", reference=ref)
+    d = vm.oaxaca(FORMULA, data=df_oaxaca, by="female", reference=ref)
     assert abs(d.explained + d.unexplained - d.total_gap) < 1e-12
     assert abs(d.variable_detail["explained"].sum() - d.explained) < 1e-12
     assert abs(d.variable_detail["unexplained"].sum() - d.unexplained) < 1e-12
@@ -86,16 +86,16 @@ def test_two_fold_reference_identities(df_oaxaca, ref):
 ], ids=["default_is_pooled", "group1_is_1.0", "group2_is_0.0"])
 def test_reference_aliases(df_oaxaca, alias, ref):
     kw = {} if alias is None else {"reference": alias}
-    a = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", **kw)
-    b = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", reference=ref)
+    a = vm.oaxaca(FORMULA, data=df_oaxaca, by="female", **kw)
+    b = vm.oaxaca(FORMULA, data=df_oaxaca, by="female", reference=ref)
     assert abs(a.explained - b.explained) < 1e-12
     assert abs(a.unexplained - b.unexplained) < 1e-12
 
 
 def test_bootstrap_std(df_oaxaca):
-    d1 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, reps=50, seed=99)
-    d2 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, reps=50, seed=99)
-    d3 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, reps=50, seed=7)
+    d1 = vm.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, reps=50, seed=99)
+    d2 = vm.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, reps=50, seed=99)
+    d3 = vm.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, reps=50, seed=7)
     assert isinstance(d1.std, pd.Series)
     assert len(d1.std) == 2  # unexplained, explained
     npt.assert_allclose(d1.std.values, d2.std.values, rtol=1e-10)
@@ -112,7 +112,7 @@ def test_bootstrap_std(df_oaxaca):
     assert t1.loc["unexplained", "std_error"] == d1.std["Unexplained"]
     assert "Std Err" in d1.summary()
 
-    d_three = oe.oaxaca(FORMULA, data=df_oaxaca, by="female",
+    d_three = vm.oaxaca(FORMULA, data=df_oaxaca, by="female",
                         decomposition_type="three-fold", std=True, reps=50, seed=42)
     assert len(d_three.std) == 3  # endowment, coefficients, interaction
 
@@ -120,10 +120,10 @@ def test_bootstrap_std(df_oaxaca):
 def test_by_labels_and_swap(df_oaxaca):
     df = df_oaxaca.copy()
     df["female"] = np.random.default_rng(0).choice(["Male", "Female"], len(df))
-    d = oe.oaxaca(FORMULA, data=df, by="female")
+    d = vm.oaxaca(FORMULA, data=df, by="female")
     assert set(d.by_groups) == {"Male", "Female"}
 
-    d = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", swap=True)
+    d = vm.oaxaca(FORMULA, data=df_oaxaca, by="female", swap=True)
     assert d.total_gap >= 0
 
 
@@ -140,14 +140,14 @@ def _non_binary(df):
 def test_input_validation(df_oaxaca, formula, kwargs, transform, match):
     df = transform(df_oaxaca) if transform else df_oaxaca
     with pytest.raises(ValueError, match=match):
-        oe.oaxaca(formula, data=df, **kwargs)
+        vm.oaxaca(formula, data=df, **kwargs)
 
 
 def test_group_column_need_not_be_in_formula(df_oaxaca):
     """Stata's ``oaxaca y x, by(g)`` form: leaving ``by`` out of the formula
     gives exactly the result of writing it at the end."""
-    with_by = oe.oaxaca("income ~ education + age + female", data=df_oaxaca, by="female",
+    with_by = vm.oaxaca("income ~ education + age + female", data=df_oaxaca, by="female",
                         reps=20, seed=1).tidy()
-    without = oe.oaxaca("income ~ education + age", data=df_oaxaca, by="female",
+    without = vm.oaxaca("income ~ education + age", data=df_oaxaca, by="female",
                         reps=20, seed=1).tidy()
     pd.testing.assert_frame_equal(with_by, without)

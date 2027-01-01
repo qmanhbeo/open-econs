@@ -1,7 +1,7 @@
-"""Compare SEs produced by oe.abond with Stata fixtures."""
+"""Compare SEs produced by vm.abond with Stata fixtures."""
 from tests.stata.stata_runner import read_stata
 import pandas as pd
-import open_econs as oe
+import verimetrics as vm
 
 S = read_stata("sysgmm")
 df = pd.read_csv("tests/stata/fixtures/inputs/df_panel.csv")
@@ -15,7 +15,7 @@ flavors = {
 }
 
 for label, (step, robust) in flavors.items():
-    r = oe.abond(
+    r = vm.abond(
         "y ~ x + z", df, entity="entity", time="time",
         step=step, lags=1, exogenous=["x", "z"],
         collapse=True, robust=robust, system=True,

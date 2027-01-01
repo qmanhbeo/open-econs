@@ -4,7 +4,7 @@ Cell-by-cell ATT(g,t) and SE parity, plus aggregated ATT/SE parity, read live
 from Stata-generated .dta fixtures via ``read_stata``.  Every expected value is
 loaded once at module level (cached) from ``did_cs.dta`` /
 ``did_cs_unbalanced.dta``; the aggregated SE is recomputed in Stata from
-csdid's per-entity RIF using open_econs' exact aggregation formula.
+csdid's per-entity RIF using verimetrics' exact aggregation formula.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..stata_runner import INPUTS_DIR, read_stata
 
@@ -71,7 +71,7 @@ def test_csdid_dripw_with_covariates(df_panel, make_df, stata):
     pre-treatment cell's SE balanced; 0.47824472 unbalanced).  Do not compare
     against ``csdid_estat simple``.
     """
-    r = oe.did_cs(
+    r = vm.did_cs(
         make_df(df_panel), outcome="y", entity="entity", time="time", treatment="treat",
         covariates=["x", "z"], method="dripw", control_cohorts="never_treated",
     )

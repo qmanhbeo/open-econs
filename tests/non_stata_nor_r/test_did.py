@@ -3,7 +3,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 # The DiD coefficient, nobs and cluster SEs, and balance-table statistics are
 # pinned against Stata in tests/stata/tests/test_stata_did.py and
@@ -49,7 +49,7 @@ def df_did_panel() -> pd.DataFrame:
 
 
 def test_did_result_api(df_did, tmp_path):
-    r = oe.did("y ~ treated * post", data=df_did, treatment="treated", post="post")
+    r = vm.did("y ~ treated * post", data=df_did, treatment="treated", post="post")
     assert len(r.coefficients) == 4
     assert r.did_coefficient > 0
     tidy = r.tidy()
@@ -63,16 +63,16 @@ def test_did_result_api(df_did, tmp_path):
     r.export(str(path))
     assert path.exists()
 
-    cov = oe.did("y ~ treated * post + x1", data=df_did, treatment="treated", post="post")
+    cov = vm.did("y ~ treated * post + x1", data=df_did, treatment="treated", post="post")
     assert len(cov.coefficients) == 5
 
-    cl = oe.did("y ~ treated * post", data=df_did.assign(cl=np.arange(len(df_did)) % 10),
+    cl = vm.did("y ~ treated * post", data=df_did.assign(cl=np.arange(len(df_did)) % 10),
                 treatment="treated", post="post", cluster="cl")
     assert cl.cluster_var == "cl"
 
 
 def test_balance_api(df_did):
-    b = oe.balance(df_did, treatment="treated", covariates=["x1"])
+    b = vm.balance(df_did, treatment="treated", covariates=["x1"])
     assert "t-statistic" in b.columns
     assert len(b) == 1
     assert b.iloc[0]["Variable"] == "x1"
@@ -91,12 +91,12 @@ def test_did_invalid_inputs_raise(df_did_panel, kwargs, match):
     kw = {"formula": "y ~ treated * post", "treatment": "treated", **kwargs}
     formula = kw.pop("formula")
     with pytest.raises(ValueError, match=match):
-        oe.did(formula, data=df_did_panel, post="post", **kw)
+        vm.did(formula, data=df_did_panel, post="post", **kw)
 
 
 def test_balance_invalid_treatment(df_did):
     with pytest.raises(ValueError, match="exactly 2"):
-        oe.balance(df_did, treatment="x1")
+        vm.balance(df_did, treatment="x1")
 
 
 @pytest.mark.parametrize("hac_adjust", [False, True])
@@ -104,7 +104,7 @@ def test_did_hac_matches_manual_newey_west(df_did_panel, hac_adjust):
     import statsmodels.api as sm
     from formulaic import Formula
 
-    from open_econs.core.cov import _as_int_labels, newey_west_cov
+    from verimetrics.core.cov import _as_int_labels, newey_west_cov
 
     ms = Formula("y ~ treated * post").get_model_matrix(df_did_panel, na_action="drop")
     y = ms.lhs.values.ravel().astype(float)
@@ -116,13 +116,13 @@ def test_did_hac_matches_manual_newey_west(df_did_panel, hac_adjust):
 
     kw = dict(data=df_did_panel, treatment="treated", post="post", lags=2, time="time",
               hac_adjust=hac_adjust)
-    r = oe.did("y ~ treated * post", vcov="HAC", **kw)
+    r = vm.did("y ~ treated * post", vcov="HAC", **kw)
     npt.assert_allclose(r.std_errors.values, manual_se, rtol=1e-10, atol=1e-12)
     assert r.vcov_label == "HAC(2)"
 
-    r_lower = oe.did("y ~ treated * post", vcov="hac", **kw)
+    r_lower = vm.did("y ~ treated * post", vcov="hac", **kw)
     npt.assert_allclose(r.std_errors.values, r_lower.std_errors.values, rtol=1e-12)
 
-    r_nonr = oe.did("y ~ treated * post", data=df_did_panel, treatment="treated",
+    r_nonr = vm.did("y ~ treated * post", data=df_did_panel, treatment="treated",
                     post="post", vcov="iid")
     npt.assert_allclose(r.did_coefficient, r_nonr.did_coefficient, rtol=1e-12)

@@ -31,7 +31,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 from ..r_runner import R_INPUTS_DIR, read_r
 
 pytestmark = pytest.mark.r
@@ -43,7 +43,7 @@ _FORMULA = "y ~ x1 + x2"
 
 def _fit():
     df = pd.read_csv(R_INPUTS_DIR / "diag_estat_input.csv")
-    return oe.ols(_FORMULA, data=df)
+    return vm.ols(_FORMULA, data=df)
 
 
 @pytest.fixture(scope="module")

@@ -74,7 +74,7 @@ XFAIL tests (in the existing arch-identity file; the exact OE-vs-arch identity
 tests stay passing):
 
 - `tests/non_stata_nor_r/test_timeseries_dfgls.py::TestDFGLSStataLagSelectionGap::test_selected_lag_matches_stata_ngperron`
-  — asserts `oe.dfgls(...).lags == r(siclag)` (0 vs 1).
+  — asserts `vm.dfgls(...).lags == r(siclag)` (0 vs 1).
 - `...::test_statistic_matches_stata_ngperron` — asserts OE stat == Stata
   SIC/MAIC-lag stat (diff ~6.8e-2).
 

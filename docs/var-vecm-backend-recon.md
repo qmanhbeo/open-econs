@@ -285,7 +285,7 @@ Notes from source:
   none exist in `coint_johansen`/`VAR` today and must be built or documented as
   out-of-scope.
 
-*Recon performed 2026-07-15. No source files under `open_econs/` were modified
+*Recon performed 2026-07-15. No source files under `verimetrics/` were modified
 by this recon except this document.*
 
 ---

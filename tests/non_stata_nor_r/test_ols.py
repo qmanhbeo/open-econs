@@ -1,4 +1,4 @@
-"""API / validation tests for ``oe.ols``.
+"""API / validation tests for ``vm.ols``.
 
 Coefficient, SE (nonrobust / HC1 / one-way cluster / HAC), R², F, CI and
 fitted-value parity lives in ``tests/stata/tests/test_stata_ols.py``; multi-way
@@ -13,13 +13,13 @@ import pandas as pd
 import pytest
 import statsmodels.api as sm
 
-import open_econs as oe
+import verimetrics as vm
 
 FORMULA = "income ~ education + age"
 
 
 def test_ols_result_api(df_ols, tmp_path):
-    r = oe.ols(FORMULA, data=df_ols)
+    r = vm.ols(FORMULA, data=df_ols)
     assert isinstance(r.coefficients, pd.Series)
     assert list(r.coefficients.index) == ["Intercept", "education", "age"]
     assert isinstance(r.coefficients["education"], np.floating)
@@ -28,9 +28,9 @@ def test_ols_result_api(df_ols, tmp_path):
     assert r.df_resid == r.nobs - r.df_model - 1
     assert r.rhs_formula == "education + age"
     assert r.condition_number > 0
-    from open_econs._version import __version__
+    from verimetrics._version import __version__
     assert r.package_version == __version__
-    npt.assert_allclose(oe.reg(FORMULA, data=df_ols).coefficients.values,
+    npt.assert_allclose(vm.reg(FORMULA, data=df_ols).coefficients.values,
                         r.coefficients.values, rtol=0, atol=0)
 
     tidy = r.tidy()
@@ -85,8 +85,8 @@ def test_ols_result_api(df_ols, tmp_path):
 
 
 def test_cov_type_labels_and_hypothesis_tests(df_ols):
-    assert "cluster(province)" in oe.ols(FORMULA, data=df_ols, cluster="province").vcov_label
-    r = oe.ols(FORMULA, data=df_ols, vcov="iid")
+    assert "cluster(province)" in vm.ols(FORMULA, data=df_ols, cluster="province").vcov_label
+    r = vm.ols(FORMULA, data=df_ols, vcov="iid")
     assert r.vcov_label == "nonrobust"
     w = r.wald_test("education = age")
     assert hasattr(w, "pvalue") and hasattr(w, "statistic")
@@ -95,15 +95,15 @@ def test_cov_type_labels_and_hypothesis_tests(df_ols):
 
 
 def test_no_intercept_formula(df_ols):
-    r = oe.ols("income ~ education + age - 1", data=df_ols)
+    r = vm.ols("income ~ education + age - 1", data=df_ols)
     assert "Intercept" not in r.coefficients.index
     assert r.df_model == 2
-    r = oe.ols("income ~ education - 1", data=df_ols)
+    r = vm.ols("income ~ education - 1", data=df_ols)
     assert len(r.predict(df_ols[["education"]].iloc[:3])) == 3
 
 
 def test_predict_with_C_factor(df_categorical):
-    r = oe.ols("income ~ education + C(region)", data=df_categorical)
+    r = vm.ols("income ~ education + C(region)", data=df_categorical)
     pred = r.predict(df_categorical.head(5))
     assert isinstance(pred, pd.Series) and len(pred) == 5
     assert len(r.predict(df_categorical[["education", "region"]].head(3))) == 3
@@ -111,29 +111,29 @@ def test_predict_with_C_factor(df_categorical):
 
 def test_collinear_regressor_dropped_like_stata(df_collinear):
     # Stata regress / R lm keep the earlier regressor and omit the later one.
-    with pytest.warns(oe.CollinearityWarning, match=r"\[x_dup\]"):
-        r = oe.ols("y ~ x + x_dup", data=df_collinear)
+    with pytest.warns(vm.CollinearityWarning, match=r"\[x_dup\]"):
+        r = vm.ols("y ~ x + x_dup", data=df_collinear)
     assert r.omitted == ("x_dup",)
     assert list(r.coefficients.index) == ["Intercept", "x"]
-    ref = oe.ols("y ~ x", data=df_collinear)
+    ref = vm.ols("y ~ x", data=df_collinear)
     npt.assert_allclose(r.coefficients.values, ref.coefficients.values, rtol=0, atol=1e-12)
     npt.assert_allclose(r.std_errors.values, ref.std_errors.values, rtol=0, atol=1e-12)
     npt.assert_allclose(r.predict(df_collinear).values, ref.predict(df_collinear).values, atol=1e-12)
     assert ref.omitted == ()
-    with pytest.raises(oe.CollinearityError, match=r"\[x_dup\]"):
-        oe.ols("y ~ x + x_dup", data=df_collinear, collinear="raise")
+    with pytest.raises(vm.CollinearityError, match=r"\[x_dup\]"):
+        vm.ols("y ~ x + x_dup", data=df_collinear, collinear="raise")
 
 
 def test_wls_matches_statsmodels(df_ols):
     w = np.random.default_rng(0).uniform(0.5, 1.5, len(df_ols))
     X = sm.add_constant(df_ols[["education", "age"]])
     sm_r = sm.WLS(df_ols["income"], X, weights=w).fit()
-    oe_r = oe.ols(FORMULA, data=df_ols, weights=w, vcov="iid")
+    oe_r = vm.ols(FORMULA, data=df_ols, weights=w, vcov="iid")
     npt.assert_allclose(oe_r.coefficients.values, sm_r.params, rtol=1e-10)
     npt.assert_allclose(oe_r.std_errors.values, sm_r.bse, rtol=1e-8)
     # A column name is equivalent to passing that column's values.
-    r_col = oe.ols(FORMULA, data=df_ols, weights="education", vcov="iid")
-    r_arr = oe.ols(FORMULA, data=df_ols, weights=df_ols["education"].values,
+    r_col = vm.ols(FORMULA, data=df_ols, weights="education", vcov="iid")
+    r_arr = vm.ols(FORMULA, data=df_ols, weights=df_ols["education"].values,
                    vcov="iid")
     assert r_col.nobs == len(df_ols)
     npt.assert_allclose(r_col.coefficients.values, r_arr.coefficients.values, rtol=1e-12)
@@ -151,4 +151,4 @@ def test_input_validation(df_ols, formula, kwargs, match):
     if callable(kwargs):
         kwargs = kwargs(df_ols)
     with pytest.raises(ValueError, match=match):
-        oe.ols(formula, data=df_ols, **kwargs)
+        vm.ols(formula, data=df_ols, **kwargs)

@@ -1,6 +1,6 @@
 ## Roadmap
 
-open-econs exists to provide a rigorous, source-verified econometric
+verimetrics exists to provide a rigorous, source-verified econometric
 foundation for causal inference in policy and resource-allocation analysis.
 It targets Stata/R migrators and is built in two horizons: the **committed
 roadmap** (what's actually being built) and the **North Star** (long-run
@@ -12,7 +12,7 @@ vision if the project earns a community).
 
 The longer-term motivation is an RL-based resource allocation system for
 small, self-sustaining communities (50–150 people, farming + solar).
-`open-econs` provides the econometric toolkit that work and adjacent applied
+`verimetrics` provides the econometric toolkit that work and adjacent applied
 research — urban energy burden analysis, agent-based simulation — need. The
 library is also useful on its own as a Stata/R migration target, but that's
 secondary to the causal-inference-for-allocation mission.
@@ -45,7 +45,7 @@ secondary to the causal-inference-for-allocation mission.
 - [x] `wald_test()` / `f_test()` on `OLSResult`
 - [x] `ols(weights=...)` — weighted least squares
 - [x] `.plot()` implemented (matplotlib as optional extra)
-- [x] First PyPI release (`pip install open-econs`)
+- [x] First PyPI release (`pip install open-econs`, the name before 2.0)
 
 #### v0.4 — Causal Inference Core *(shipped)*
 - [x] `fe()` — one-way and two-way fixed effects (within transformation + absorbed dummies)
@@ -143,7 +143,7 @@ dependencies), not a from-scratch numerical reimplementation.**
 > wrapped function still requires the same source-verified parity discipline as
 > a from-scratch build.
 
-- **New `open_econs/models/timeseries/` module** wrapping:
+- **New `verimetrics/models/timeseries/` module** wrapping:
   - `statsmodels.tsa` — `VAR` (`.irf()`, `.fevd()`, `.test_causality()`), `VECM` + `coint_johansen` (Johansen trace/max-eigenvalue), `ARDL`/`UECM` (Pesaran-Shin-Smith 2001 `.bounds_test()`, all 5 deterministic-term cases).
   - `arch` — `unitroot` (`ADF`, `DFGLS`, `PhillipsPerron`, `KPSS`, `ZivotAndrews`); `unitroot.cointegration` (`engle_granger`, `phillips_ouliaris`); `arch_model` (full GARCH family).
 - **`TimeSeriesContext`** — the `tsset` equivalent: remembers time ordering, frequency, and lag-operator conventions.
@@ -155,7 +155,7 @@ dependencies), not a from-scratch numerical reimplementation.**
   - All three released together as the public **v1.1.0** tag (2026-07-18).
 
 ##### v1.2 — Count & limited dependent variable models *(shipped 2026-07-19)*
-New `open_econs/models/limited/` module:
+New `verimetrics/models/limited/` module:
 - `poisson()` *(shipped 2026-07-19)* — FE-backed PPML wrapping `pyfixest.fepois`, reconciled to Stata `ppmlhdfe` (2.3.3) and R `fixest::fepois` (0.14.2) to 1e-6. `vcov_backend` toggle: `"fixest"` (R parity, default) vs `"stata"` (ppmlhdfe cluster-robust parity). `CountResult` adds `.irr()`, `.margins()`, `.predict()`. Open gap: ppmlhdfe non-clustered robust SE (not iid) diverges ~4e-4 from fixest — recorded in FUTURE_WORK.md, cluster-robust SE is the validated deliverable.
 - `nbreg()` (NB1/NB2) — *shipped 2026-07-19* — hand-rolled NB1/NB2 (pyfixest has no `fenegbin`; Stata base `nbreg` has no FE absorption) inside the HDFE IRLS core (mirrors `poisson.py`). `NegBinResult` adds `.alpha()`/`.theta()`/`.irr()`/`.margins()`/`.predict()`/`.tidy()`/`.summary()`. Pooled & FE NB2 coefs/alpha/theta/LL match R `glm.nb` + `fixest::fenegbin` AND Stata `nbreg, dispersion(mean)` to 1e-6; NB1 (`dispersion="mean"`) verified internally. `vcov_backend` toggle (`"fixest"` default / `"stata"`) mirrors poisson. **OPEN gaps (documented as strict `xfail` tests, rule 22, FUTURE_WORK.md):** Stata `nbreg, dispersion(constant)` fits a different Stata-specific MLE (not reproduced); Stata non-clustered OIM SEs diverge ~4% from R/oe (cluster-robust is the validated deliverable). See `methodology/limited/nbreg.md`.
 - `ologit()` / `oprobit()` (ordered) — *shipped 2026-07-19* — wrap `statsmodels.miscmodels.ordinal_model.OrderedModel`, polished with an L-BFGS-B pass (gtol=1e-12) so point estimates, cutpoints, OIM SEs, and loglik match Stata `ologit`/`oprobit` (and R `MASS::polr` loglik/SE) to 1e-6. `OrderedResult` adds `.cutpoints`, `.predict(type="class"|"probs")`, `.margins()`. `cov_type` ∈ {nonrobust, HC0, HC1, HC2, HC3}. OPEN gaps (documented as strict `xfail` tests, rule 22): Stata-vs-R coef/cutpoint divergence ~1e-5; HC1 robust SE vs Stata `vce(robust)` ~4e-4. See `methodology/limited/ordered.md` and FUTURE_WORK.md.
@@ -219,16 +219,16 @@ with a parity test against an existing reference implementation before merge.**
   and each tutorial states its known limitations honestly. A tutorials index was
   added at `docs/tutorials/README.md`.
 
-- **`oe.placebo_space` / `oe.placebo_time` top-level exports** — the two ADH
+- **`vm.placebo_space` / `vm.placebo_time` top-level exports** — the two ADH
   permutation-inference helpers were previously only reachable via the submodule
-  path `from open_econs.models.causal.placebo import ...`. They are now added to
-  the top-level `open_econs/__init__.py` exports (and `__all__`), so
-  `oe.placebo_space` / `oe.placebo_time` work directly. The `synth_control.md`
+  path `from verimetrics.models.causal.placebo import ...`. They are now added to
+  the top-level `verimetrics/__init__.py` exports (and `__all__`), so
+  `vm.placebo_space` / `vm.placebo_time` work directly. The `synth_control.md`
   tutorial was updated to use the top-level path and drop the submodule-import
   note. No estimator logic changed. (Source-only + doc; no release.)
 
 - **v1.1.0 — Time-series econometrics line (shipped, 2026-07-18)** — the whole
-  `open_econs/models/timeseries/` module released as `1.1.0`: unit-root tests
+  `verimetrics/models/timeseries/` module released as `1.1.0`: unit-root tests
   (`adf`/`pp`/`kpss`/`dfgls`/`zivot_andrews`), `arima`/`arma`, `garch`,
   `var`/`vecm` + Johansen cointegration, and ARDL/UECM + PSS(2001) bounds
   (detailed below). Bundles the three internal sub-milestones (1.1.0/1.1.1/1.1.2
@@ -279,9 +279,9 @@ long-run shape of the project is visible, not so any individual line is a
 promise with a date on it.
 
 #### v2.0 — The Plugin Architecture: "Papers as Packages"
-- [ ] `open_econs.register_estimator()` — stable plugin API so a method can use the `BaseModel` contract without living in core.
+- [ ] `verimetrics.register_estimator()` — stable plugin API so a method can use the `BaseModel` contract without living in core.
 - [ ] **Methodology registry** — each estimator's docstring links its source paper(s) via a machine-readable citation block (`estimator.citation` → BibTeX).
-- [ ] `open-econs-contrib` PyPI namespace (mirroring scikit-learn-contrib).
+- [ ] `verimetrics-contrib` PyPI namespace (mirroring scikit-learn-contrib).
 - [ ] **New-method intake template** — parity test, edge-case tests, docstring example.
 - [ ] Versioned methodology: track which package version implements which version of a method.
 
@@ -301,13 +301,13 @@ promise with a date on it.
 - [ ] Formal governance: maintainer council, RFC process (modeled on NumFOCUS).
 - [ ] Fiscal sponsorship / foundation status for CI + docs infrastructure.
 - [ ] Annual/biennial contributor sprint.
-- [ ] open-econs becomes a citable methodological standard ("estimated using open-econs v5.x, method registry entry X").
+- [ ] verimetrics becomes a citable methodological standard ("estimated using verimetrics v5.x, method registry entry X").
 
 ---
 
 *The committed roadmap above is what's being built. The North Star is
 deliberately larger than any one contributor can promise — that's the point.
-If a piece of it excites you, [open an issue](https://github.com/qmanhbeo/open-econs/issues)
+If a piece of it excites you, [open an issue](https://github.com/qmanhbeo/verimetrics/issues)
 and help decide when it moves from "vision" to "roadmap."*
 
 ---

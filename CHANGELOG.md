@@ -1,16 +1,75 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed: `iv()` and `gmm()` misread some formulas
+
+**Affects every earlier release, including 2.0.0, mostly without an error.**
+Formulas were split on `+ - * /` and joined again with `+`, so the model that
+was fitted was not the one written. Plain `a + b` formulas were not affected.
+
+| Written | Fitted before |
+|---|---|
+| `y ~ 0 \| ...`, `- 1` | constant kept |
+| `a*b` among the controls | `a + b`, no interaction |
+| `I(a**2)` | `I(a + 2)` |
+| `a - b` | `a + b` |
+| `C(x)` as the endogenous regressor | treated as exogenous |
+| `z1*z2` as instruments, with fixed effects | `z1 + z2` |
+
+- Operators now mean the same as in `ols()`. Checked against R `AER::ivreg`.
+- With fixed effects, factors, interactions and transformed outcomes
+  (`C(g)`, `w:v`, `np.log(y)`) now work instead of raising an error.
+- **Re-run any `iv()` or `gmm()` model whose formula uses these.**
+
+### Fixed: first-stage F and Cragg-Donald in `iv()`
+
+**Affects every earlier release, including 2.0.0.**
+
+- **Fix: `iv()` overstated instrument strength when the model had controls.**
+  `first_stage_f` tested the controls together with the instruments, and by
+  default was a chi2 not divided by its degrees of freedom. It now tests the
+  excluded instruments only, using the covariance chosen with `vcov=`, and
+  matches Stata's `estat firststage` and R `AER`'s "Weak instruments"
+  diagnostic. Models with fixed effects already reported the right F.
+- **Fix: `cragg_donald_stat` is now the Cragg-Donald statistic** (minimum
+  eigenvalue, iid errors). It was the smallest first-stage F, so it was wrong
+  with several endogenous regressors and changed with `vcov=`.
+- Coefficients, standard errors and Hansen J are unchanged. **Recheck any
+  weak-instrument conclusion drawn from earlier versions.**
+
+### Documentation
+
+- **Parity page** (`docs/parity.md`): every Stata and R reference check,
+  with the command it is compared against, the number of tests and the
+  tolerances, and a list of what is not checked yet. It is generated from
+  the tests (`.github/scripts/build_parity_page.py`), and a test fails when
+  it is out of date.
+- **Quickstart for Stata users** (`docs/tutorials/quickstart_stata.md`): a
+  first regression in five minutes, with the Stata command beside each
+  call. It runs in CI with the other tutorials.
+- The quantile regression reference tests now carry the `stata` / `r`
+  markers, so `pytest -m "stata or r"` runs them.
+
 ## [2.0.0] - 2027-01-01
 
 2.0 makes every breaking change at once so the 2.x line can stay stable:
 robust standard errors by default, one `vcov=` argument, keyword-only
 options, one set of `tidy()` columns, typed errors, and Stata/R-style
-handling of collinear regressors. It adds `oe.etable()` and `oe.boottest()`.
+handling of collinear regressors. It adds `vm.etable()` and `vm.boottest()`.
 Upgrading: [docs/migrating_to_2.0.md](docs/migrating_to_2.0.md).
+
+### Renamed
+
+- **open-econs is now verimetrics.** The PyPI package is `verimetrics`, the
+  import is `import verimetrics as vm` (was `import open_econs as oe`, the
+  same alias another Python econometrics project uses), and the base error
+  is `VerimetricsError`. The `open-econs` package stays on PyPI at 1.x and
+  warns on import that the project moved.
 
 ### Added
 
-- **`oe.boottest()`: wild cluster bootstrap for few clusters.** The wild
+- **`vm.boottest()`: wild cluster bootstrap for few clusters.** The wild
   cluster restricted bootstrap p-value and confidence interval for one
   coefficient after `ols` or `fe` with one-way clustering, as Stata
   `boottest` and R `fwildclusterboot` compute them. With few clusters all
@@ -21,7 +80,7 @@ Upgrading: [docs/migrating_to_2.0.md](docs/migrating_to_2.0.md).
 - **R fixtures built on GitHub runners.** Pushing a `fixtures/*` branch runs
   the R generators and commits their output to that branch
   (`.github/workflows/r-fixtures.yml`).
-- **`oe.etable()`: regression tables for papers.** Put several results side
+- **`vm.etable()`: regression tables for papers.** Put several results side
   by side, with significance stars, standard errors in parentheses,
   observations, fixed effects, R² and the standard-error type. Print it as
   text or export it with `.to_latex()` (booktabs), `.to_markdown()`,
@@ -45,20 +104,6 @@ Upgrading: [docs/migrating_to_2.0.md](docs/migrating_to_2.0.md).
   `oaxaca y x, by(g)`. The result equals writing `g` at the end.
 - `rdd` warns when CCT bandwidths are requested but `rdrobust` is not
   installed, instead of falling back to IK silently.
-
-### 2.0: first-stage F and Cragg-Donald in `iv()`
-
-- **Fix: `iv()` overstated instrument strength when the model had controls.**
-  `first_stage_f` tested the controls together with the instruments, and by
-  default was a chi2 not divided by its degrees of freedom. It now tests the
-  excluded instruments only, using the covariance chosen with `vcov=`, and
-  matches Stata's `estat firststage` and R `AER`'s "Weak instruments"
-  diagnostic. Models with fixed effects already reported the right F.
-- **Fix: `cragg_donald_stat` is now the Cragg-Donald statistic** (minimum
-  eigenvalue, iid errors). It was the smallest first-stage F, so it was wrong
-  with several endogenous regressors and changed with `vcov=`.
-- Coefficients, standard errors and Hansen J are unchanged. **Recheck any
-  weak-instrument conclusion drawn from earlier versions.**
 
 ### 2.0 (breaking): one covariance argument, robust defaults
 
@@ -90,7 +135,7 @@ This part covers standard errors.
   Stata robust and cluster checks now pass at 1e-6 (they allowed 1e-3).
 - **Fix:** `ols(cluster=["firm"])` (a one-element list) silently used HC2;
   it now clusters on `firm`, the same as `cluster="firm"`.
-- **Removed:** `oe.Context` (use the top-level functions, or `PanelContext` /
+- **Removed:** `vm.Context` (use the top-level functions, or `PanelContext` /
   `TimeSeriesContext` for panel and time-series structure), the
   `PanelContext.ols/logit/probit` pass-throughs, and the deprecated
   `staggered_did` / `did_sun_abraham` aliases (use `did_cs` / `did_sa`).
@@ -101,8 +146,8 @@ This part covers standard errors.
   positionally and every other argument by keyword; data-first estimators
   (`did_cs`, `did_sa`, `did_gardner`, `rdd`, `density_test`, `psm`, `cem`,
   `balance`, `synth`, `ardl_fit`, `uecm_fit`, `ardl_select_order`) take
-  only `data` positionally. `oe.rdd(df, "y", "x", 0.0)` becomes
-  `oe.rdd(df, outcome="y", running="x", cutoff=0.0)`.
+  only `data` positionally. `vm.rdd(df, "y", "x", 0.0)` becomes
+  `vm.rdd(df, outcome="y", running="x", cutoff=0.0)`.
 - **One name per concept.** The outcome column is `outcome=` everywhere
   (was `y=` in `did_cs`, `did_sa`, `did_gardner`, `rdd` and the ARDL
   functions); bootstrap replications are `reps=` (was `bootstrap_n=` in
@@ -146,10 +191,10 @@ This part covers standard errors.
 
 ### 2.0 (breaking): typed errors, collinear regressors, result metadata
 
-- **Typed errors and warnings** in `oe` (and `open_econs.errors`):
+- **Typed errors and warnings** in `oe` (and `verimetrics.errors`):
   `SpecificationError` and `DataError` (both `ValueError`),
   `CollinearityError` and `ConvergenceError` (both `RuntimeError`), all
-  under `OpenEconsError`; `RowsDroppedWarning` (a `RuntimeWarning`),
+  under `VerimetricsError`; `RowsDroppedWarning` (a `RuntimeWarning`),
   `CollinearityWarning` and `ConventionWarning`. Existing `except
   ValueError` / `except RuntimeError` clauses still catch them. One
   exception moves: "Too few observations" is now a `DataError` (was a

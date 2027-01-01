@@ -1,20 +1,27 @@
-﻿# open-econs
+﻿# verimetrics
 
-[![PyPI version](https://img.shields.io/pypi/v/open-econs?color=blue)](https://pypi.org/project/open-econs/)
-[![Python versions](https://img.shields.io/pypi/pyversions/open-econs)](https://pypi.org/project/open-econs/)
-[![CI](https://github.com/qmanhbeo/open-econs/actions/workflows/ci.yml/badge.svg)](https://github.com/qmanhbeo/open-econs/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/qmanhbeo/open-econs)](https://github.com/qmanhbeo/open-econs/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/pypi/dm/open-econs)](https://pypi.org/project/open-econs/)
+[![PyPI version](https://img.shields.io/pypi/v/verimetrics?color=blue)](https://pypi.org/project/verimetrics/)
+[![Python versions](https://img.shields.io/pypi/pyversions/verimetrics)](https://pypi.org/project/verimetrics/)
+[![CI](https://github.com/qmanhbeo/verimetrics/actions/workflows/ci.yml/badge.svg)](https://github.com/qmanhbeo/verimetrics/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/qmanhbeo/verimetrics)](https://github.com/qmanhbeo/verimetrics/blob/main/LICENSE)
+[![Downloads](https://img.shields.io/pypi/dm/verimetrics)](https://pypi.org/project/verimetrics/)
 
-**open-econs is a Python library for empirical economics and causal inference
+**verimetrics is a Python library for empirical economics and causal inference
 that reproduces Stata and R results to a verified numerical tolerance — built
 for researchers migrating off Stata/R and for Python users who need causal
 inference, it is the econometrics toolkit a Stata/R researcher would reach for,
 but native in Python.**
 
-The library checks supported configurations against Stata and R reference
-fixtures in CI. The methodology notes describe which results are compared,
-the numerical tolerances, and known differences in conventions.
+verimetrics was called **open-econs** until 2.0. Coming from
+`import open_econs as oe`? See [migrating to 2.0](https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_to_2.0.md).
+
+**Start here:** [your first regression in five minutes, for Stata users](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/quickstart_stata.md)
+· [every check against Stata and R, with its tolerance](https://github.com/qmanhbeo/verimetrics/blob/main/docs/parity.md)
+
+The estimators are compared with Stata and R reference output on every push:
+the [parity page](https://github.com/qmanhbeo/verimetrics/blob/main/docs/parity.md) lists each comparison, the command it is
+checked against, the tolerance, and what is not checked yet. The methodology
+notes explain the known differences in conventions.
 
 It covers 40+ estimators in one consistent API: OLS, fixed effects, IV/2SLS,
 GMM & Arellano-Bond, logit/probit/mlogit, Oaxaca-Blinder, nonlinear least
@@ -27,10 +34,10 @@ Pesaran-Shin-Smith bounds test, unit-root & cointegration).
 ## Install
 
 ```bash
-pip install open-econs                      # core estimators
-pip install open-econs[plot]                # + matplotlib for .plot()
-pip install open-econs[nls]                 # + sympy for nls()
-pip install open-econs[dev,lint]            # + development & linting tools
+pip install verimetrics                      # core estimators
+pip install verimetrics[plot]                # + matplotlib for .plot()
+pip install verimetrics[nls]                 # + sympy for nls()
+pip install verimetrics[dev,lint]            # + development & linting tools
 ```
 Requires Python ≥ 3.10.
 
@@ -41,7 +48,7 @@ heteroskedasticity-robust standard errors. This example uses a small synthetic
 dataset.
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 import pandas as pd
 
 df = pd.DataFrame({
@@ -50,7 +57,7 @@ df = pd.DataFrame({
     "age": [42, 30, 52, 26, 45, 21, 35, 29],
 })
 
-r = oe.ols("income ~ education + age", data=df, vcov="HC1")
+r = vm.ols("income ~ education + age", data=df, vcov="HC1")
 print(r.tidy().to_string(index=False))
 r.export("coefficients.csv")
 ```
@@ -62,38 +69,38 @@ interval. Every result's `tidy()` uses these same seven columns, so tables from
 different models stack; `summary()` keeps Stata's labels. The same
 table is saved to `coefficients.csv` in your current directory.
 
-To compare models side by side, as in a paper, pass them to `oe.etable`:
+To compare models side by side, as in a paper, pass them to `vm.etable`:
 
 ```python
-m2 = oe.ols("income ~ education", data=df, vcov="HC1")
-print(oe.etable([m2, r], drop=["Intercept"]))
-print(oe.etable([m2, r]).to_latex())   # booktabs table for LaTeX
+m2 = vm.ols("income ~ education", data=df, vcov="HC1")
+print(vm.etable([m2, r], drop=["Intercept"]))
+print(vm.etable([m2, r]).to_latex())   # booktabs table for LaTeX
 ```
 
-For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.md)
-([open in Colab](https://colab.research.google.com/github/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.ipynb)),
-[difference-in-differences](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/did.md),
-[matching](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/psm.md), and
-[synthetic control](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/synth_control.md).
+For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/applied_micro_tour.md)
+([open in Colab](https://colab.research.google.com/github/qmanhbeo/verimetrics/blob/main/docs/tutorials/applied_micro_tour.ipynb)),
+[difference-in-differences](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/did.md),
+[matching](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/psm.md), and
+[synthetic control](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/synth_control.md).
 
-## Stata / R → open-econs (top mappings)
+## Stata / R → verimetrics (top mappings)
 
-| Stata / R | open-econs |
+| Stata / R | verimetrics |
 |-----------|------------|
-| `regress` (Stata) | `oe.ols()` |
-| `xtreg, fe` (Stata) | `oe.fe()` |
-| `ivregress 2sls` / `AER::ivreg` | `oe.iv()` |
-| `xtabond2` (Stata) | `oe.abond()` |
-| `csdid` (Stata) / `did` (R) | `oe.did_cs()` |
-| `eventstudyinteract` (Stata) / `fixest::sunab` (R) | `oe.did_sa()` |
-| `did2s` (Stata) / `fixest::did2s` (R) | `oe.did_gardner()` |
-| `rdrobust` (Stata) | `oe.rdd()` |
-| `teffects psmatch` (Stata) / `MatchIt` (R) | `oe.psm()` |
-| `synth_runner` (Stata) / `synth` (R) | `oe.synth()` / `oe.placebo_space()` / `oe.placebo_time()` |
+| `regress` (Stata) | `vm.ols()` |
+| `xtreg, fe` (Stata) | `vm.fe()` |
+| `ivregress 2sls` / `AER::ivreg` | `vm.iv()` |
+| `xtabond2` (Stata) | `vm.abond()` |
+| `csdid` (Stata) / `did` (R) | `vm.did_cs()` |
+| `eventstudyinteract` (Stata) / `fixest::sunab` (R) | `vm.did_sa()` |
+| `did2s` (Stata) / `fixest::did2s` (R) | `vm.did_gardner()` |
+| `rdrobust` (Stata) | `vm.rdd()` |
+| `teffects psmatch` (Stata) / `MatchIt` (R) | `vm.psm()` |
+| `synth_runner` (Stata) / `synth` (R) | `vm.synth()` / `vm.placebo_space()` / `vm.placebo_time()` |
 
-Full mapping: [docs/stata-r-mapping.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/stata-r-mapping.md). Migration
-guides: [Stata](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_stata.md) / [R](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_r.md).
-Upgrading from 1.x: [what changed in 2.0](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_to_2.0.md).
+Full mapping: [docs/stata-r-mapping.md](https://github.com/qmanhbeo/verimetrics/blob/main/docs/stata-r-mapping.md). Migration
+guides: [Stata](https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_from_stata.md) / [R](https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_from_r.md).
+Upgrading from 1.x: [what changed in 2.0](https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_to_2.0.md).
 
 ## Stata and R reference coverage
 
@@ -125,22 +132,22 @@ no parity tolerance loosened: `psm` is ~4× faster (k-NN + variance loops
 batched), `_hac_S` Newey-West accumulation is a single `einsum`, and `did_cs`
 bootstrap runs through an opt-in `parallel=` pool. GPU offload was evaluated
 and deliberately declined (BLAS is already CPU-threaded). Full detail:
-[docs/performance.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/performance.md).
+[docs/performance.md](https://github.com/qmanhbeo/verimetrics/blob/main/docs/performance.md).
 
 ## Compare
 
 Compare features with statsmodels, linearmodels, and fixest:
-[docs/comparison.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/comparison.md).
+[docs/comparison.md](https://github.com/qmanhbeo/verimetrics/blob/main/docs/comparison.md).
 
 ## Documentation
 
-- [Methodology](https://github.com/qmanhbeo/open-econs/tree/main/methodology/) — per-estimator math, assumptions, inference, and
+- [Methodology](https://github.com/qmanhbeo/verimetrics/tree/main/methodology/) — per-estimator math, assumptions, inference, and
   Stata/R equivalents.
-- [Tutorials](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/README.md) — OLS, FE, IV, DiD, RDD, PSM, synthetic
+- [Tutorials](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/README.md) — OLS, FE, IV, DiD, RDD, PSM, synthetic
   control walkthroughs.
-- [Roadmap](https://github.com/qmanhbeo/open-econs/blob/main/ROADMAP.md) · [Changelog](https://github.com/qmanhbeo/open-econs/blob/main/CHANGELOG.md) ·
-  [v1.1.0 release notes](https://github.com/qmanhbeo/open-econs/blob/main/docs/release_notes_v1.1.0.md) ·
-  [v1.0.3 release notes](https://github.com/qmanhbeo/open-econs/blob/main/docs/release_notes_v1.0.3.md)
+- [Roadmap](https://github.com/qmanhbeo/verimetrics/blob/main/ROADMAP.md) · [Changelog](https://github.com/qmanhbeo/verimetrics/blob/main/CHANGELOG.md) ·
+  [v1.1.0 release notes](https://github.com/qmanhbeo/verimetrics/blob/main/docs/release_notes_v1.1.0.md) ·
+  [v1.0.3 release notes](https://github.com/qmanhbeo/verimetrics/blob/main/docs/release_notes_v1.0.3.md)
 
 ## Development
 

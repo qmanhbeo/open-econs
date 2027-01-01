@@ -12,7 +12,7 @@ The fixture follows Stata's zero-difference convention:
 Reference
 ---------
 Stata: ``rbounds`` (Markus Gangl, v1.1.6, SSC).
-Python: ``rosenbaum_bounds()`` in ``open_econs.models.causal.sensitivity``.
+Python: ``rosenbaum_bounds()`` in ``verimetrics.models.causal.sensitivity``.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from __future__ import annotations
 import numpy.testing as npt
 import pytest
 
-from open_econs.models.causal.sensitivity import rosenbaum_bounds
+from verimetrics.models.causal.sensitivity import rosenbaum_bounds
 from ..stata_runner import read_stata
 
 pytestmark = pytest.mark.stata

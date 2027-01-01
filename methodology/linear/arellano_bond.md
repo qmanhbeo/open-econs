@@ -7,7 +7,7 @@ aliases:
   - AB GMM
 category: linear
 api:
-  - oe.abond()
+  - vm.abond()
 context_api:
   - ctx.abond()
   - PanelContext.abond()
@@ -32,7 +32,7 @@ references:
 
 # Arellano-Bond Dynamic Panel GMM (Difference GMM) in Python — Stata `xtabond2` / R `plm::pgmm` Parity
 
-> **Estimator summary**: open-econs implements the Arellano-Bond (1991) difference GMM estimator and the Blundell-Bond (1998) system GMM estimator for dynamic panel models, supporting collapsed instruments, one-step/two-step estimation, Windmeijer (2005) corrected standard errors, Hansen J overidentification tests, and Arellano-Bond AR(1)/AR(2) serial-correlation tests. All four system-GMM flavors (one/two-step × robust/non-robust) match Stata `xtabond2` 3.7.2 AR tests to < 1e-7.
+> **Estimator summary**: verimetrics implements the Arellano-Bond (1991) difference GMM estimator and the Blundell-Bond (1998) system GMM estimator for dynamic panel models, supporting collapsed instruments, one-step/two-step estimation, Windmeijer (2005) corrected standard errors, Hansen J overidentification tests, and Arellano-Bond AR(1)/AR(2) serial-correlation tests. All four system-GMM flavors (one/two-step × robust/non-robust) match Stata `xtabond2` 3.7.2 AR tests to < 1e-7.
 
 ## Overview
 
@@ -44,9 +44,9 @@ $$
 
 The presence of the individual fixed effect $\mu_i$ creates the classic **Nickell bias**: the demeaned lagged dependent variable is correlated with the demeaned error term because both contain overlapping observations of $\epsilon$. This bias shrinks with T but does not disappear in short panels (Nickell 1981).
 
-open-econs implements first-difference GMM (the original Arellano-Bond 1991 estimator), removing $\mu_i$ by first-differencing and using deeper lags of the dependent variable and predetermined regressors as GMM instruments. The estimator wraps a shared GMM core (`_gmm_core.estimate_gmm`) with the Arellano-Bond-specific first-difference weighting matrix $H = M'M$ and a `sig2_scale = 0.5` normalization.
+verimetrics implements first-difference GMM (the original Arellano-Bond 1991 estimator), removing $\mu_i$ by first-differencing and using deeper lags of the dependent variable and predetermined regressors as GMM instruments. The estimator wraps a shared GMM core (`_gmm_core.estimate_gmm`) with the Arellano-Bond-specific first-difference weighting matrix $H = M'M$ and a `sig2_scale = 0.5` normalization.
 
-**System GMM** (Arellano-Bover 1995 / Blundell-Bond 1998) **is implemented** via `oe.abond(..., system=True, collapse=True)`. It stacks the difference and level equations, using deeper lags of `y` as GMM instruments in the difference equation and lagged *differences* of `y` as GMM instruments in the level equation. The coupled one-step weighting matrix is $H = \begin{bmatrix} M'M & M' \\ M & I \end{bmatrix}$ per entity. Non-collapsed system GMM is not yet supported (raises `NotImplementedError`).
+**System GMM** (Arellano-Bover 1995 / Blundell-Bond 1998) **is implemented** via `vm.abond(..., system=True, collapse=True)`. It stacks the difference and level equations, using deeper lags of `y` as GMM instruments in the difference equation and lagged *differences* of `y` as GMM instruments in the level equation. The coupled one-step weighting matrix is $H = \begin{bmatrix} M'M & M' \\ M & I \end{bmatrix}$ per entity. Non-collapsed system GMM is not yet supported (raises `NotImplementedError`).
 
 ## Mathematical Formulation
 
@@ -75,7 +75,7 @@ This is the **Nickell bias**: the within transformation creates a mechanical cor
 
 ### First-Difference Transformation
 
-open-econs removes $\mu_i$ via first-differencing rather than within-demeaning:
+verimetrics removes $\mu_i$ via first-differencing rather than within-demeaning:
 
 $$
 \Delta y_{it} = \sum_{s=1}^{L} \alpha_s \Delta y_{i,t-s} + \Delta x_{it}'\beta + \Delta \epsilon_{it}, \quad t = L+2, \dots, T_i
@@ -136,7 +136,7 @@ H = \begin{pmatrix}
 \end{pmatrix}
 $$
 
-open-econs constructs the block-diagonal $H$ via `_build_h` (`abond.py:83-100`), returning the tridiagonal (diagonal, off-diagonal) representation. The leading unusable period $t=0$ has $H[0,0]=1$ but is excluded from the usable equation set ($j \ge \min_j$), so only the 2/-1 structure enters the moment conditions.
+verimetrics constructs the block-diagonal $H$ via `_build_h` (`abond.py:83-100`), returning the tridiagonal (diagonal, off-diagonal) representation. The leading unusable period $t=0$ has $H[0,0]=1$ but is excluded from the usable equation set ($j \ge \min_j$), so only the 2/-1 structure enters the moment conditions.
 
 The one-step weighting is $A_1 = (Z'HZ)^{-1}$, implemented in `_estimate_gmm` (`_gmm_core.py:99-105`). The `abond()` function passes $H$ explicitly as the `W` argument to `_estimate_gmm`.
 
@@ -173,7 +173,7 @@ The Windmeijer correction is **only** applied when `step="two-step"` and `robust
 
 ### Small-Sample Correction
 
-Following xtabond2's Mata source (lines 562-565), open-econs always applies the small-sample multiplier for abond:
+Following xtabond2's Mata source (lines 562-565), verimetrics always applies the small-sample multiplier for abond:
 
 | Configuration | Multiplier |
 |---|---|
@@ -186,7 +186,7 @@ The residual variance normalization is $\hat{\sigma}^2 = 0.5 \cdot e'e / N_{\tex
 
 ### Instrument Construction
 
-open-econs builds instruments using two distinct code paths chosen by the `collapse` parameter (default `True`).
+verimetrics builds instruments using two distinct code paths chosen by the `collapse` parameter (default `True`).
 
 #### Collapsed Instruments (Default)
 
@@ -210,7 +210,7 @@ Degenerate depths (where $T - \max(\min_j, d) < 2$) are dropped in collapsed mod
 
 #### Non-Collapsed Instruments (Full Staircase)
 
-When `collapse=False`, open-econs constructs the full block-diagonal "staircase" instrument matrix. For each entity $i$ and lag depth $d$, the instrument block for $y$ is a $(T_i - L - d) \times 1$ column with a single non-zero at position $j = d + L$ (`_build_noncollapsed_gmm_block`, `abond.py:12-40`).
+When `collapse=False`, verimetrics constructs the full block-diagonal "staircase" instrument matrix. For each entity $i$ and lag depth $d$, the instrument block for $y$ is a $(T_i - L - d) \times 1$ column with a single non-zero at position $j = d + L$ (`_build_noncollapsed_gmm_block`, `abond.py:12-40`).
 
 The per-entity instrument column count is:
 
@@ -334,7 +334,7 @@ denominators), and the resulting `pV_ar` over-corrects the AR denominator by
 The `abond()` function uses a standard formulaic formula with entity and time identifiers:
 
 ```python
-oe.abond("y ~ x1 + x2", data=df, entity="id", time="year")
+vm.abond("y ~ x1 + x2", data=df, entity="id", time="year")
 ```
 
 The lagged dependent variable(s) are added automatically based on the `lags` parameter (default 1). The right-hand side lists all additional regressors.
@@ -422,7 +422,7 @@ Rows with any NaN in the formula variables are dropped by formulaic's `na_action
 
 ## Technical Deviations from Stata xtabond2
 
-| Feature | open-econs | Stata `xtabond2` |
+| Feature | verimetrics | Stata `xtabond2` |
 |---------|------------|-------------------|
 | GMM type | Difference + system GMM (system requires `collapse=True`) | Difference + system GMM |
 | Default `collapse` | `True` | `False` (full instrument set) |
@@ -446,31 +446,31 @@ Rows with any NaN in the formula variables are dropped by formulaic's `na_action
 
 ### Stata
 
-| open-econs | Stata | Notes |
+| verimetrics | Stata | Notes |
 |------------|-------|-------|
-| `oe.abond("y ~ x", data=df, entity="id", time="t")` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust twostep small` | Default differs: `collapse=True`, `robust=False` |
-| `oe.abond("y ~ x", data=df, collapse=False, robust=True)` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust twostep` | Matches xtabond2 defaults |
-| `oe.abond("y ~ x", data=df, step="one-step")` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust onestep` | One-step with robust SEs |
-| `oe.abond("y ~ x", data=df, exogenous=["x"], robust=True)` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust` | Treats x as strictly exogenous |
-| `oe.abond("y ~ x", data=df, lags=2)` | `xtabond2 y L.y L2.y x, gmm(L.y) iv(x)` | Two lags of dependent variable |
-| `oe.abond("y ~ x + z", data=df, system=True, collapse=True, ...)` | `xtabond2 y L.y x z, gmm(L.y, lag(2 4) collapse) iv(x z, eq(diff)) gmm(L.y, lag(1 1) collapse) iv(x z, eq(level)) ...` | Blundell-Bond system GMM (diff + level eq) |
+| `vm.abond("y ~ x", data=df, entity="id", time="t")` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust twostep small` | Default differs: `collapse=True`, `robust=False` |
+| `vm.abond("y ~ x", data=df, collapse=False, robust=True)` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust twostep` | Matches xtabond2 defaults |
+| `vm.abond("y ~ x", data=df, step="one-step")` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust onestep` | One-step with robust SEs |
+| `vm.abond("y ~ x", data=df, exogenous=["x"], robust=True)` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust` | Treats x as strictly exogenous |
+| `vm.abond("y ~ x", data=df, lags=2)` | `xtabond2 y L.y L2.y x, gmm(L.y) iv(x)` | Two lags of dependent variable |
+| `vm.abond("y ~ x + z", data=df, system=True, collapse=True, ...)` | `xtabond2 y L.y x z, gmm(L.y, lag(2 4) collapse) iv(x z, eq(diff)) gmm(L.y, lag(1 1) collapse) iv(x z, eq(level)) ...` | Blundell-Bond system GMM (diff + level eq) |
 
-**Parameter mapping**: Stata's `gmm()` specifies variables and their lag structure as instruments; open-econs automatically instruments the lagged dependent variable(s) and all non-exogenous regressors with deeper lags. Stata's `iv()` specifies strictly exogenous instruments; open-econs uses the `exogenous` parameter. Stata defaults to non-collapsed robust two-step; open-econs defaults to collapsed non-robust two-step. Specify `collapse=False, robust=True` to match xtabond2 defaults.
+**Parameter mapping**: Stata's `gmm()` specifies variables and their lag structure as instruments; verimetrics automatically instruments the lagged dependent variable(s) and all non-exogenous regressors with deeper lags. Stata's `iv()` specifies strictly exogenous instruments; verimetrics uses the `exogenous` parameter. Stata defaults to non-collapsed robust two-step; verimetrics defaults to collapsed non-robust two-step. Specify `collapse=False, robust=True` to match xtabond2 defaults.
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
-| `oe.abond("y ~ x", data=df, entity="id", time="t")` | `plm::pgmm(y ~ lag(y, 1) + x | lag(y, 2:99), data=df, effect="individual", model="twosteps", transformation="d")` | `plm::pgmm` has different defaults and requires explicit instrument specification |
+| `vm.abond("y ~ x", data=df, entity="id", time="t")` | `plm::pgmm(y ~ lag(y, 1) + x | lag(y, 2:99), data=df, effect="individual", model="twosteps", transformation="d")` | `plm::pgmm` has different defaults and requires explicit instrument specification |
 
 ## API Examples
 
 ### Default (Two-Step, Collapsed, Non-Robust)
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 
-result = oe.abond(
+result = vm.abond(
     "y ~ x",
     data=df,
     entity="entity",
@@ -497,7 +497,7 @@ print(result.summary())
 ### Two-Step with Windmeijer Robust SEs (Matching xtabond2 Defaults)
 
 ```python
-result = oe.abond(
+result = vm.abond(
     "y ~ x", data=df, entity="entity", time="time",
     collapse=False, robust=True,
 )
@@ -506,7 +506,7 @@ result = oe.abond(
 ### One-Step Estimation
 
 ```python
-result = oe.abond(
+result = vm.abond(
     "y ~ x", data=df, entity="entity", time="time",
     step="one-step",
 )
@@ -515,7 +515,7 @@ result = oe.abond(
 ### Limiting Instrument Depth
 
 ```python
-result = oe.abond(
+result = vm.abond(
     "y ~ x", data=df, entity="entity", time="time",
     max_iv_lag=4,
 )
@@ -524,7 +524,7 @@ result = oe.abond(
 ### Strictly Exogenous Regressors
 
 ```python
-result = oe.abond(
+result = vm.abond(
     "y ~ x1 + x2", data=df, entity="entity", time="time",
     exogenous=["x2"],
 )
@@ -535,10 +535,10 @@ result = oe.abond(
 ### Context API
 
 ```python
-ctx = oe.Context(df)
+ctx = vm.Context(df)
 r1 = ctx.abond("y ~ x", entity="entity", time="time")
 
-pc = oe.PanelContext(df, entity="entity", time="time")
+pc = vm.PanelContext(df, entity="entity", time="time")
 r2 = pc.abond("y ~ x")
 ```
 

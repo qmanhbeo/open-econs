@@ -1,4 +1,4 @@
-"""oe.boottest: the closed-form WCR bootstrap against a brute-force loop.
+"""vm.boottest: the closed-form WCR bootstrap against a brute-force loop.
 
 Stata/R parity is in tests/r/tests/test_r_wildboot.py; this file checks the
 random-draw paths (Webb, Mammen) and the argument checks.
@@ -9,7 +9,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 
 @pytest.fixture(scope="module")
@@ -36,11 +36,11 @@ def _brute_t(X, y, cl, r, j):
 
 @pytest.mark.parametrize("weights", ["webb", "mammen"])
 def test_random_draws_match_brute_force(df, weights):
-    m = oe.ols("y ~ x1 + x2", data=df, cluster="g")
-    b = oe.boottest(m, "x1", data=df, r=0.1, weights=weights, reps=199, seed=3)
+    m = vm.ols("y ~ x1 + x2", data=df, cluster="g")
+    b = vm.boottest(m, "x1", data=df, r=0.1, weights=weights, reps=199, seed=3)
     assert not b.enumerated and b.reps == 199
     # Rebuild the same draws and bootstrap by brute force.
-    from open_econs.inference.wildboot import _weights
+    from verimetrics.inference.wildboot import _weights
     V, _ = _weights(6, 199, weights, 3)
     X = np.column_stack([np.ones(len(df)), df.x1, df.x2])
     y = df.y.to_numpy()
@@ -53,22 +53,22 @@ def test_random_draws_match_brute_force(df, weights):
     ts = np.array([_brute_t(X, fit + ut * v[cl], cl, 0.1, 1) for v in V])
     npt.assert_allclose(b.t_stat, t0, rtol=1e-12)
     assert b.p_value == pytest.approx(np.mean(np.abs(ts) > abs(t0) + 1e-9 * abs(t0)))
-    again = oe.boottest(m, "x1", data=df, r=0.1, weights=weights, reps=199, seed=3)
+    again = vm.boottest(m, "x1", data=df, r=0.1, weights=weights, reps=199, seed=3)
     assert again.p_value == b.p_value
 
 
 def test_argument_checks(df):
-    m = oe.ols("y ~ x1 + x2", data=df)
-    with pytest.raises(oe.SpecificationError, match="not clustered"):
-        oe.boottest(m, "x1", data=df)
-    mc = oe.ols("y ~ x1 + x2", data=df, cluster="g")
-    with pytest.raises(oe.SpecificationError, match="not a coefficient"):
-        oe.boottest(mc, "x3", data=df)
-    with pytest.raises(oe.SpecificationError, match="weights"):
-        oe.boottest(mc, "x1", data=df, weights="normal")
-    with pytest.raises(oe.SpecificationError, match="after oe.ols"):
-        oe.boottest(oe.logit("g ~ x1", data=df.assign(g=(df.g > 2).astype(int))), "x1", data=df)
-    r = oe.boottest(mc, "x1", data=df)
+    m = vm.ols("y ~ x1 + x2", data=df)
+    with pytest.raises(vm.SpecificationError, match="not clustered"):
+        vm.boottest(m, "x1", data=df)
+    mc = vm.ols("y ~ x1 + x2", data=df, cluster="g")
+    with pytest.raises(vm.SpecificationError, match="not a coefficient"):
+        vm.boottest(mc, "x3", data=df)
+    with pytest.raises(vm.SpecificationError, match="weights"):
+        vm.boottest(mc, "x1", data=df, weights="normal")
+    with pytest.raises(vm.SpecificationError, match="after vm.ols"):
+        vm.boottest(vm.logit("g ~ x1", data=df.assign(g=(df.g > 2).astype(int))), "x1", data=df)
+    r = vm.boottest(mc, "x1", data=df)
     assert r.enumerated and r.reps == 64
     assert list(r.tidy().columns) == ["term", "null", "statistic", "p_value",
                                       "conf_low", "conf_high", "reps", "n_clusters"]

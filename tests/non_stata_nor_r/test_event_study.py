@@ -7,7 +7,7 @@ import matplotlib
 
 matplotlib.use("Agg")  # headless backend: r.plot() must not open a window
 
-import open_econs as oe
+import verimetrics as vm
 
 # Event-study coefficients, N and df_r are pinned against Stata in
 # tests/stata/tests/test_stata_event_study.py.
@@ -31,7 +31,7 @@ def df_event() -> pd.DataFrame:
 
 
 def test_event_study_api(df_event):
-    r = oe.event_study(
+    r = vm.event_study(
         "y ~ treated * post + x", data=df_event,
         treatment="treated", post="post", omitted_period=-1,
     )
@@ -76,14 +76,14 @@ def df_event_panel() -> pd.DataFrame:
 def test_event_study_invalid_inputs_raise(df_event_panel, drop_event_col, kwargs, match):
     df = df_event_panel.drop(columns=["treated_event_time"]) if drop_event_col else df_event_panel
     with pytest.raises(ValueError, match=match):
-        oe.event_study("y ~ treated * post", data=df, treatment="treated", post="post", **kwargs)
+        vm.event_study("y ~ treated * post", data=df, treatment="treated", post="post", **kwargs)
 
 
 def test_event_study_hac(df_event_panel):
     kw = dict(data=df_event_panel, treatment="treated", post="post")
-    r_hac = oe.event_study("y ~ treated * post", vcov="HAC", lags=2, time="time", **kw)
-    r_lower = oe.event_study("y ~ treated * post", vcov="hac", lags=2, time="time", **kw)
-    r_nonr = oe.event_study("y ~ treated * post", vcov="iid", **kw)
+    r_hac = vm.event_study("y ~ treated * post", vcov="HAC", lags=2, time="time", **kw)
+    r_lower = vm.event_study("y ~ treated * post", vcov="hac", lags=2, time="time", **kw)
+    r_nonr = vm.event_study("y ~ treated * post", vcov="iid", **kw)
     assert r_hac.vcov_label == "HAC(2)"
     assert not np.isnan(r_hac.std_errors).any()
     npt.assert_allclose(r_hac.std_errors.values, r_lower.std_errors.values, rtol=1e-12)

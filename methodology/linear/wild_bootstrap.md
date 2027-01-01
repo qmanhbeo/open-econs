@@ -6,7 +6,7 @@ aliases:
   - WCR
 category: diagnostics
 api:
-  - oe.boottest()
+  - vm.boottest()
 context_api: []
 panel_api: []
 problem: cluster-robust t-tests over-reject when there are few clusters
@@ -23,7 +23,7 @@ references:
   - cameron2015practitioner
 ---
 
-# Wild Cluster Bootstrap — `oe.boottest`
+# Wild Cluster Bootstrap — `vm.boottest`
 
 > **Summary**: a p-value and confidence interval for one coefficient that
 > stay reliable with few clusters, matching Stata `boottest` and R
@@ -35,8 +35,8 @@ With fewer than about 30 clusters the CRV1 variance is biased down and
 cluster-robust t-tests reject too often (Cameron and Miller 2015).  The wild
 cluster *restricted* bootstrap (WCR; Cameron, Gelbach and Miller 2008)
 imposes the null, flips the sign of each cluster's restricted residuals and
-compares the original t statistic with the bootstrap ones.  `oe.boottest`
-implements it after `oe.ols` and `oe.fe` with one-way clustering.
+compares the original t statistic with the bootstrap ones.  `vm.boottest`
+implements it after `vm.ols` and `vm.fe` with one-way clustering.
 
 ## Algorithm
 
@@ -52,7 +52,7 @@ Following Roodman, MacKinnon, Nielsen and Webb (2019):
 * `t*_b = num_b / sqrt(c sum_g score_bg^2)`; the original `t` uses the
   unrestricted residuals.
 
-`M_D` is the fixed-effect projection after `oe.fe`.  Without fixed effects,
+`M_D` is the fixed-effect projection after `vm.fe`.  Without fixed effects,
 or with fixed effects nested in the clusters, `F = diag(s)`.  When the fixed
 effects cut across clusters, `M_D (1_h o u~)` spills into other clusters and
 `F` must be computed in full: the first version left this out, and the R
@@ -77,7 +77,7 @@ weights are available for random draws.
   confidence bounds to 6e-10 once R's root finder runs to `tol = 1e-10`
   (with its default 10 iterations it stops about 2e-5 short).
 * `t_stat` uses `fixef.K = "none"` (fixed effects not counted in `K`), as
-  `fwildclusterboot`'s default; it can differ from `oe.fe`'s own t
+  `fwildclusterboot`'s default; it can differ from `vm.fe`'s own t
   statistic, which follows fixest's `fixef.K = "nested"`.  The p-value does
   not depend on this factor.
 * No Stata `boottest` fixture yet.
