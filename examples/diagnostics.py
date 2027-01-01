@@ -20,7 +20,7 @@ y = 2.0 * x1 - 1.0 * x2 + rng.normal(0, 0.5, n)
 
 df = pd.DataFrame({"y": y, "x1": x1, "x2": x2})
 
-fit = oe.ols("y ~ x1 + x2", data=df, cov_type="HC1")
+fit = oe.ols("y ~ x1 + x2", data=df, vcov="HC1")
 print("=" * 70)
 print("OLS fit")
 print("=" * 70)

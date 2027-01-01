@@ -2,6 +2,43 @@
 
 ## [Unreleased]
 
+### 2.0 (breaking): one covariance argument, robust defaults
+
+2.0 makes every breaking change at once; a migration page lists them all.
+This part covers standard errors.
+
+- **`vcov=` replaces `cov_type=`** (and `vce=` in `rdd`, `robust=` in
+  `abond`) on every estimator and `PanelContext` method. One case-insensitive
+  vocabulary: `"iid"` (alias `"nonrobust"`), `"HC0"`–`"HC3"`, `"robust"`,
+  `"cluster"`, `"HAC"`. `vcov=None` (the default) picks the estimator's robust
+  default, or `"cluster"` when `cluster=` is given. `cluster=` with a
+  non-cluster `vcov` is now an error instead of being silently ignored.
+- **Robust standard errors by default.** HC1 for linear and
+  maximum-likelihood models (Stata's `vce(robust)`); clustered on the entity
+  for `fe(entity=...)`, `poisson(entity=...)`, `did_cs` and the
+  `PanelContext` estimators. Moved defaults: `ols`, `did`, `event_study`,
+  `nls` and `mlogit` HC2 -> HC1; `logit`, `probit`, `ologit`, `oprobit`,
+  `tobit` non-robust -> HC1; `fe(entity=...)` HC1 -> cluster on entity;
+  `abond` non-robust -> robust. Exceptions: `quantile_reg` (only `"iid"` is
+  available) and `PanelContext.re` (stays `"iid"` until its robust default is
+  checked against Stata). Pass `vcov="iid"` for the old Stata defaults.
+- **Results report `vcov_type`** (the canonical token, e.g. `"HC1"`,
+  `"cluster"`) and `vcov_label` (readable text, formerly `cov_type`).
+  `result.call` records `vcov`.
+- **Fix: ML robust and cluster SEs now match Stata.** `logit`, `probit` and
+  `mlogit` HC1 used statsmodels' plain sandwich (HC1 = HC0 for ML models);
+  they now apply Stata's N/(N-1) factor, and `mlogit` cluster SEs apply
+  Stata's G/(G-1) instead of statsmodels' G/(G-1)·(N-1)/(N-K). The `mlogit`
+  Stata robust and cluster checks now pass at 1e-6 (they allowed 1e-3).
+- **Fix:** `ols(cluster=["firm"])` (a one-element list) silently used HC2;
+  it now clusters on `firm`, the same as `cluster="firm"`.
+- **Removed:** `oe.Context` (use the top-level functions, or `PanelContext` /
+  `TimeSeriesContext` for panel and time-series structure), the
+  `PanelContext.ols/logit/probit` pass-throughs, and the deprecated
+  `staggered_did` / `did_sun_abraham` aliases (use `did_cs` / `did_sa`).
+
+### Dependencies
+
 Works with current pyfixest, statsmodels and arch releases. No API changes,
 and every Stata and R parity check passes at its existing tolerance on both the
 oldest and newest supported dependency versions.

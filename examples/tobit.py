@@ -1,7 +1,7 @@
 """Tobit (censored normal) regression with robust and cluster SEs.
 
 oe.tobit estimates a censored-normal MLE. Censoring limits are set with
-left= / right=. cov_type selects the robust estimator (HC0/HC1/HC2/HC3);
+left= / right=. vcov selects the robust estimator (HC0/HC1/HC2/HC3);
 cluster= requests cluster-robust CRV1 SEs. Python API only.
 """
 
@@ -25,14 +25,14 @@ df = pd.DataFrame({"y": y, "x1": x1, "x2": x2, "group": group})
 print("=" * 70)
 print("Tobit with left censoring at 0, nonrobust (OIM) SEs")
 print("=" * 70)
-tobit_oim = oe.tobit("y ~ x1 + x2", data=df, left=0, cov_type="nonrobust")
+tobit_oim = oe.tobit("y ~ x1 + x2", data=df, left=0, vcov="iid")
 print(tobit_oim.summary())
 print("sigma (scale):", tobit_oim.sigma)
 
 print("=" * 70)
 print("Tobit with HC1 (robust) SEs")
 print("=" * 70)
-tobit_hc1 = oe.tobit("y ~ x1 + x2", data=df, left=0, cov_type="HC1")
+tobit_hc1 = oe.tobit("y ~ x1 + x2", data=df, left=0, vcov="HC1")
 print(tobit_hc1.summary())
 
 print("=" * 70)

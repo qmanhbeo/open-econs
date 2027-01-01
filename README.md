@@ -50,7 +50,7 @@ df = pd.DataFrame({
     "age": [42, 30, 52, 26, 45, 21, 35, 29],
 })
 
-r = oe.ols("income ~ education + age", data=df, cov_type="HC1")
+r = oe.ols("income ~ education + age", data=df, vcov="HC1")
 print(r.tidy().to_string(index=False))
 r.export("coefficients.csv")
 ```

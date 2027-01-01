@@ -1,6 +1,6 @@
 """OLS and two-way fixed effects with robust + cluster standard errors.
 
-Demonstrates oe.ols (robust via cov_type) and oe.fe (two-way FE via
+Demonstrates oe.ols (robust by default, vcov= to choose) and oe.fe (two-way FE via
 entity=/time= or fixed_effects=) on a small synthetic panel. All computation
 is done with the open-econs Python API; no Stata/R subprocess is used.
 """
@@ -29,7 +29,7 @@ df = pd.DataFrame({"y": y, "x1": x1, "x2": x2, "firm": firm, "year": year})
 print("=" * 70)
 print("OLS with HC1 (robust) standard errors")
 print("=" * 70)
-ols_robust = oe.ols("y ~ x1 + x2", data=df, cov_type="HC1")
+ols_robust = oe.ols("y ~ x1 + x2", data=df, vcov="HC1")
 print(ols_robust.summary())
 
 print("=" * 70)
@@ -41,7 +41,7 @@ print(ols_cluster.summary())
 print("=" * 70)
 print("Two-way fixed effects (firm + year) with HC1 SEs")
 print("=" * 70)
-fe_model = oe.fe("y ~ x1 + x2", data=df, entity="firm", time="year", cov_type="HC1")
+fe_model = oe.fe("y ~ x1 + x2", data=df, entity="firm", time="year", vcov="HC1")
 print(fe_model.summary())
 
 print("=" * 70)

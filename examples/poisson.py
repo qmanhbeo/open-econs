@@ -31,7 +31,7 @@ print("=" * 70)
 print("Poisson PML (PPML) with fixed effects, robust (HC1) SEs")
 print("=" * 70)
 pois_hc1 = oe.poisson("y ~ x1 + x2", data=df,
-                     fixed_effects=["firm", "year"], cov_type="HC1")
+                     fixed_effects=["firm", "year"], vcov="HC1")
 print(pois_hc1.summary())
 
 print("=" * 70)
