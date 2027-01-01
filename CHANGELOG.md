@@ -114,6 +114,14 @@ This part covers standard errors.
   likelihood maximisation stops before converging. They used to return the
   last iterate with only statsmodels' warning, where Stata stops with
   "convergence not achieved".
+- **Few-clusters warning.** A fit with cluster-robust standard errors on
+  fewer than 30 clusters warns with `FewClustersWarning` (Cameron and
+  Miller 2015); Stata and R are silent. The numbers are unchanged.
+- **No silent zero standard errors.** A clearly negative estimated variance
+  (possible with multi-way clustering or a near-singular design) used to be
+  clamped to 0, reporting a standard error of 0; it is now NaN with a
+  `NumericalWarning` naming the coefficient. Rounding-level negatives still
+  read as 0.
 - **Result metadata:** every result has `omitted` (a tuple, empty when
   nothing was dropped), `n_dropped` (rows of `data` the fit did not use, for
   the formula estimators; `None` elsewhere) and `convention` (`"stata"` /

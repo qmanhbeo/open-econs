@@ -94,3 +94,21 @@ def test_convention_warning_category(df):
     iv_mod._WARNED.discard("iv_debiased_stata")
     with pytest.warns(oe.ConventionWarning, match="convention='r'"):
         oe.iv("y ~ 1 | x ~ z", data=d)
+
+
+def test_few_clusters_warning(df):
+    small = df[df["id"] < 12]
+    with pytest.warns(oe.FewClustersWarning, match="Only 12 clusters in 'id'"):
+        oe.ols("y ~ x", data=small, cluster="id")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", oe.FewClustersWarning)
+        oe.ols("y ~ x", data=df, cluster="id")  # 30 clusters: no warning
+        oe.ols("y ~ x", data=small)  # not clustered
+
+
+def test_negative_variance_is_nan_not_zero():
+    from open_econs._internal.errors import se_from_vcov
+    V = np.diag([4.0, -1.0, -1e-14])
+    with pytest.warns(oe.NumericalWarning, match=r"\[b\]"):
+        se = se_from_vcov(V, "ols()", names=["a", "b", "c"])
+    assert se[0] == 2.0 and np.isnan(se[1]) and se[2] == 0.0

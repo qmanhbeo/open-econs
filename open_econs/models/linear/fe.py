@@ -13,7 +13,7 @@ import warnings as _warnings
 
 from open_econs._internal.collinear import check_collinear_arg, report_omitted
 from open_econs._internal.errors import VcovTypeNotSupportedError
-from open_econs.core.meta import stamp_n_dropped, stamp_omitted
+from open_econs.core.meta import stamp_sample, stamp_omitted
 from open_econs.core.results import OLSResult
 from open_econs.core.cov_type import validate_cov_type
 from open_econs.errors import RowsDroppedWarning, SpecificationError
@@ -167,7 +167,7 @@ def fe(
         hac_adjust=hac_adjust,
         collinear=collinear,
     )
-    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
+    return stamp_sample(stamp_vcov(result, vcov_token), data)
 
 
 def _fe_fit(
@@ -560,7 +560,7 @@ def _fe_hac_path(
         X_arr, np.asarray(fitted.resid), max_lags=lags, cluster=time_labels,
         adjust=hac_adjust,
     )
-    se_arr = np.sqrt(np.maximum(np.diag(V_cov), 0.0))
+    se_arr = errors.se_from_vcov(V_cov, "fe()")
     cov_label = f"HAC({lags})"
 
     n = int(fitted.nobs)

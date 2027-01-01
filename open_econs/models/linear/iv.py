@@ -10,7 +10,7 @@ from open_econs._version import __version__
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.convention import resolve_convention, stamp_convention
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
-from open_econs.core.meta import stamp_n_dropped
+from open_econs.core.meta import stamp_sample
 from open_econs._internal import errors
 from open_econs._internal import pyfixest_compat as _pfc
 from open_econs._internal.errors import VcovTypeNotSupportedError
@@ -307,7 +307,7 @@ def iv(
         fixed_effects=fixed_effects,
         fe_robust=fe_robust,
     )
-    return stamp_n_dropped(stamp_convention(stamp_vcov(result, vcov_token), _conv), data)
+    return stamp_sample(stamp_convention(stamp_vcov(result, vcov_token), _conv), data)
 
 
 def _iv_fit(
@@ -1067,7 +1067,7 @@ def _iv_hc_sandwich(
     # Meat uses the projected regressors Xp (R's estfun.ivreg), not raw X.
     Meat = (Xp * np.sqrt(scale)[:, None]).T @ (Xp * np.sqrt(scale)[:, None])
     V = Bp_inv @ Meat @ Bp_inv
-    return np.sqrt(np.maximum(np.diag(V), 0.0))
+    return errors.se_from_vcov(V, "iv()")
 
 
 def _norm_cdf(x: np.ndarray) -> np.ndarray:

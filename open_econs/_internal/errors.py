@@ -145,3 +145,39 @@ def check_converged(fitted: Any, estimator: str) -> None:
             "too few observations for the number of parameters. Check the "
             "data, rescale or drop regressors, and refit."
         )
+
+
+def se_from_vcov(V: Any, estimator: str, names: Any = None) -> Any:
+    """Standard errors from a covariance matrix, without hiding bad variances.
+
+    A variance that is negative only by rounding (within ``1e-10`` of the
+    largest variance) is treated as 0.  A clearly negative one, which a
+    multi-way cluster or an ill-conditioned sandwich can produce, gives a NaN
+    standard error and a :class:`~open_econs.errors.NumericalWarning`, so it
+    is never reported as a misleading 0.
+    """
+    import warnings
+
+    import numpy as np
+
+    from open_econs.errors import NumericalWarning
+
+    d = np.asarray(np.diag(np.asarray(V, dtype=float)), dtype=float).copy()
+    scale = float(np.nanmax(np.abs(d))) if d.size and np.isfinite(d).any() else 0.0
+    bad = d < -1e-10 * scale
+    if bad.any():
+        if names is not None:
+            which = ", ".join(str(n) for n, b in zip(list(names), bad) if b)
+        else:
+            which = ", ".join(str(i) for i in np.flatnonzero(bad))
+        warnings.warn(
+            f"{estimator}: the estimated variance of [{which}] is negative, so "
+            "its standard error is reported as NaN. This happens with "
+            "multi-way clustering or a nearly singular design; consider "
+            "one-way clustering or dropping near-collinear regressors.",
+            NumericalWarning,
+            stacklevel=3,
+        )
+    d[bad] = np.nan
+    d[(~bad) & (d < 0)] = 0.0
+    return np.sqrt(d)

@@ -46,6 +46,7 @@ from typing import Any
 import numpy as np
 from scipy.stats import chi2 as _chi2
 from open_econs.errors import SpecificationError
+from open_econs._internal import errors
 
 
 def _hac_S(
@@ -473,7 +474,7 @@ def estimate_gmm(
     V = pV * small_mult
     sig2 = sig2 * sig2_mult
 
-    se = np.sqrt(np.maximum(np.diag(V), 0.0))
+    se = errors.se_from_vcov(V, "gmm()")
 
     # --- Hansen J (A1 for one-step, A2 for two-step) ---
     g_all = Z.T @ pe

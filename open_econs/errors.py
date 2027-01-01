@@ -20,8 +20,11 @@ Class                     Also a              Raised when
 
 Warnings: ``RowsDroppedWarning`` (a ``RuntimeWarning``) when rows with
 missing values are dropped, ``CollinearityWarning`` when collinear
-regressors are dropped, and ``ConventionWarning`` (a ``UserWarning``) when
-a result follows one software's convention where another's differs.
+regressors are dropped, ``ConventionWarning`` (a ``UserWarning``) when
+a result follows one software's convention where another's differs,
+``NumericalWarning`` when a number is reported as NaN because it could not
+be computed reliably, and ``FewClustersWarning`` when cluster-robust standard
+errors rest on few clusters.
 """
 
 from __future__ import annotations
@@ -59,12 +62,23 @@ class ConventionWarning(UserWarning):
     """A result follows one software's convention where another's differs."""
 
 
+class NumericalWarning(RuntimeWarning):
+    """A quantity could not be computed reliably (for example a negative
+    variance), so it is reported as NaN rather than a misleading number."""
+
+
+class FewClustersWarning(UserWarning):
+    """Cluster-robust inference with few clusters can over-reject."""
+
+
 __all__ = [
     "CollinearityError",
     "CollinearityWarning",
     "ConventionWarning",
     "ConvergenceError",
     "DataError",
+    "FewClustersWarning",
+    "NumericalWarning",
     "OpenEconsError",
     "RowsDroppedWarning",
     "SpecificationError",

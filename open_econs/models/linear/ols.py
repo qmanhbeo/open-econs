@@ -11,7 +11,7 @@ from open_econs.core.results import OLSResult
 from open_econs.core.cov_type import validate_cov_type
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal.collinear import check_collinear_arg, drop_collinear
-from open_econs.core.meta import stamp_n_dropped, stamp_omitted
+from open_econs.core.meta import stamp_sample, stamp_omitted
 from open_econs.errors import DataError, RowsDroppedWarning, SpecificationError
 
 
@@ -138,7 +138,7 @@ def ols(
         hac_adjust=hac_adjust,
         collinear=collinear,
     )
-    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
+    return stamp_sample(stamp_vcov(result, vcov_token), data)
 
 
 def _ols_fit(
@@ -530,7 +530,7 @@ def _ols_statsmodels_fallback(
         V = fitted_robust.cov_params()
         coef_arr = fitted_robust.params
 
-    se_arr = np.sqrt(np.maximum(np.diag(V), 0.0))
+    se_arr = errors.se_from_vcov(V, "ols()")
     t_arr = np.where(se_arr > 0, coef_arr / se_arr, np.nan)
     from scipy.stats import norm as _norm
     p_arr = 2.0 * (1.0 - _norm.cdf(np.abs(t_arr)))
@@ -631,7 +631,7 @@ def _ols_hac_path(
         time_index=time_arr, cluster=cl,
         adjust=hac_adjust,
     )
-    se_arr = np.sqrt(np.maximum(np.diag(V), 0.0))
+    se_arr = errors.se_from_vcov(V, "ols()")
     cov_label = f"HAC({lags})" + (f" cluster({cluster})" if isinstance(cluster, str) else "")
     t_arr = np.where(se_arr > 0, coef_arr / se_arr, np.nan)
     from scipy.stats import norm as _norm
@@ -717,7 +717,7 @@ def _ols_multiway_cluster_path(
 
     groups = [_as_int_labels(data.loc[XX.index, c].values) for c in clusters]
     V = multiway_cluster_cov(XX.values, fitted.resid, groups)
-    se_arr = np.sqrt(np.maximum(np.diag(V), 0.0))
+    se_arr = errors.se_from_vcov(V, "ols()")
     cov_label = "cluster(" + ", ".join(clusters) + ")"
     t_arr = np.where(se_arr > 0, coef_arr / se_arr, np.nan)
     from scipy.stats import norm as _norm

@@ -11,7 +11,7 @@ from open_econs.core.vcov import resolve_vcov, stamp_vcov
 import warnings as _warnings
 
 from open_econs._internal.collinear import check_collinear_arg, report_omitted
-from open_econs.core.meta import stamp_n_dropped, stamp_omitted
+from open_econs.core.meta import stamp_sample, stamp_omitted
 from open_econs._internal import errors
 from open_econs._internal import pyfixest_compat as _pfc
 from open_econs.core.results import CountResult
@@ -129,7 +129,7 @@ def poisson(
         separation_check=separation_check,
         collinear=collinear,
     )
-    return stamp_n_dropped(stamp_convention(stamp_vcov(result, vcov_token), _conv), data)
+    return stamp_sample(stamp_convention(stamp_vcov(result, vcov_token), _conv), data)
 
 
 def _poisson_fit(
