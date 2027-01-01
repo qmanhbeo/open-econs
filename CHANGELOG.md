@@ -22,6 +22,15 @@ was fitted was not the one written. Plain `a + b` formulas were not affected.
   (`C(g)`, `w:v`, `np.log(y)`) now work instead of raising an error.
 - **Re-run any `iv()` or `gmm()` model whose formula uses these.**
 
+### Fixed
+
+- **`fe` crashed on panels with singleton groups** (an entity observed
+  once), with "Length of values does not match length of index": pyfixest
+  drops singletons by default and the result no longer lined up with the
+  data. `fe` now keeps them, as Stata `xtreg` and R `fixest::feols` do; the
+  slopes are unchanged and `nobs`, the group count and clustered standard
+  errors follow Stata. Found by reproducing the [XT] xtreg manual example.
+
 ### Documentation
 
 - **Parity page** (`docs/parity.md`): every Stata and R reference check,
@@ -34,6 +43,11 @@ was fitted was not the one written. Plain `a + b` formulas were not affected.
   call. It runs in CI with the other tutorials.
 - The quantile regression reference tests now carry the `stata` / `r`
   markers, so `pytest -m "stata or r"` runs them.
+- **Stata checks without a Stata run.** Collinear designs are now checked
+  against live Stata fixtures of the reduced model (Stata omits the later
+  collinear regressor, [P] _rmcoll) and against the printed [XT] xtreg
+  manual example on `nlswork` (downloaded at test time). The parity page
+  labels each row by how its Stata side is checked.
 
 ## [2.0.0] - 2027-01-01
 
