@@ -57,28 +57,24 @@ def test_coefficients_and_margins(fit):
 @pytest.mark.stata
 @pytest.mark.parametrize(
     ("kwargs", "prefix"),
-    [({"vcov": "HC1"}, "se_rob"), ({"cluster": "cluster"}, "se_clu")],
+    [({}, "se_rob"), ({"cluster": "cluster"}, "se_clu")],
     ids=["robust", "cluster"],
 )
 def test_robust_and_cluster_se(kwargs, prefix):
-    """Robust (HC1) and cluster SEs vs Stata.
+    """Robust (HC1) and cluster SEs vs Stata ``mlogit, vce(robust)`` /
+    ``vce(cluster)``.
 
-    Stata vce(robust) == HC1; tiny dof discrepancy -> 1e-3 tolerance.
-    Stata vce(cluster) vs statsmodels "cluster": Stata uses a G/(G-1)
-    degrees-of-freedom adjustment on the cluster-robust covariance (G = number
-    of clusters); statsmodels uses a different (n-1 style) dof. This is a
-    *known, documented* discrepancy, NOT an unresolved bug: the two estimators
-    target the same point estimates but differ only in the cluster dof scaling.
-    Empirically the per-SE absolute difference lands in the ~1e-4-1e-3 range on
-    this fixture, so the tolerance below is intentional. Do not "fix" the
-    tolerance tighter without first replicating Stata's exact G/(G-1) cluster
-    dof correction.
+    Stata scales the ML sandwich by N/(N-1) for robust and by G/(G-1) for
+    cluster; statsmodels' own defaults (plain sandwich; G/(G-1)*(N-1)/(N-K))
+    missed by ~1e-4 and this test used to allow 1e-3.  OE now applies Stata's
+    factors (open_econs.core.vcov.statsmodels_mle_cov), so the rule-2 1e-6
+    tolerance holds.
     """
     r = oe.mlogit("y ~ x1 + x2", data=DF, base=1, **kwargs)
     diffs = [abs(r.std_errors.loc[cat, v] - S[f"{prefix}_{cat}_{_suffix(v)}"])
              for cat in [2, 3] for v in TERMS]
     maxd = max(diffs)
-    assert maxd < 1e-3, f"{prefix} max diff {maxd}"
+    assert maxd < 1e-6, f"{prefix} max diff {maxd}"
 
 
 def test_predict_and_tidy(fit):

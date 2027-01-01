@@ -4,7 +4,7 @@ import pandas as pd
 import statsmodels.api as sm
 
 from open_econs.core.call_capture import capture_call as _capture_call
-from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs.core.vcov import resolve_vcov, stamp_vcov, statsmodels_mle_cov
 from open_econs._internal import errors
 from open_econs.core.results import BinaryResult
 from open_econs.core.cov_type import validate_cov_type
@@ -118,7 +118,16 @@ def _logit_fit(
 
     _check_collinearity(XX)
 
-    fitted = sm.Logit(y_arr, X_arr).fit(disp=False, cov_type=cov_type)
+    # Stata's vce(robust) is the sandwich times N/(N-1); statsmodels' own
+    # "HC1" for ML models is the plain sandwich.  See
+    # open_econs.core.vcov.statsmodels_mle_cov.
+    sm_cov, sm_kwds = statsmodels_mle_cov(
+        {"nonrobust": "iid"}.get(cov_type, cov_type), len(y_arr),
+    )
+    fit_kwargs: dict = {"disp": False, "cov_type": sm_cov}
+    if sm_kwds:
+        fit_kwargs["cov_kwds"] = sm_kwds
+    fitted = sm.Logit(y_arr, X_arr).fit(**fit_kwargs)
 
     coef_arr = fitted.params
     se_arr = fitted.bse

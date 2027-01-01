@@ -6,7 +6,7 @@ from scipy.stats import norm as _norm
 from typing import Any
 
 from open_econs.core.call_capture import capture_call as _capture_call
-from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs.core.vcov import resolve_vcov, stamp_vcov, statsmodels_mle_cov
 from open_econs._internal import errors
 from open_econs.core.results import MultinomialResult
 from open_econs.core.cov_type import validate_cov_type
@@ -184,7 +184,13 @@ def _mlogit_fit(
 
     _check_collinearity(XX)
 
-    cov_type_eff, cov_kwds = _build_mnlogit_cov(cov_type, cluster, cluster_arr)
+    # Stata conventions: HC1 = sandwich * N/(N-1); cluster = cluster sandwich
+    # * G/(G-1).  See open_econs.core.vcov.statsmodels_mle_cov.
+    cov_type_eff, cov_kwds = statsmodels_mle_cov(
+        "cluster" if cluster is not None else
+        {"nonrobust": "iid"}.get(cov_type, cov_type),
+        int(len(y_codes)), cluster_arr,
+    )
 
     fit_kwargs = {"disp": False, "cov_type": cov_type_eff}
     if cov_kwds:
@@ -255,21 +261,3 @@ def _check_collinearity(XX: pd.DataFrame) -> None:
         raise errors.too_few_observations_error(*X_vals.shape)
     if matrix_rank(X_vals) < X_vals.shape[1]:
         raise errors.singular_matrix_error()
-
-
-def _build_mnlogit_cov(
-    cov_type: str,
-    cluster: str | None,
-    cluster_arr: np.ndarray | None,
-) -> tuple[str, dict]:
-    """Translate (cov_type, cluster) into statsmodels MNLogit.fit kwargs.
-
-    statsmodels' ``MNLogit.fit`` raises ``ValueError`` for a bare
-    ``cov_type="cluster"`` — the cluster groups must be passed through
-    ``cov_kwds={"groups": <array>}``.  When *cluster* is supplied we force
-    ``cov_type="cluster"`` and build that dict; otherwise *cov_type* is passed
-    through as-is (``nonrobust`` / ``HC0``–``HC3``).
-    """
-    if cluster is not None:
-        return "cluster", {"groups": np.asarray(cluster_arr)}
-    return cov_type, {}

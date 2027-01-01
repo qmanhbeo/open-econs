@@ -111,3 +111,13 @@ def test_fe_default_is_entity_cluster(panel):
     b = oe.fe("y ~ x + z", data=panel, entity="entity", vcov="cluster", cluster="entity")
     npt.assert_allclose(a.std_errors, b.std_errors, rtol=0, atol=1e-14)
 
+
+@pytest.mark.parametrize("model", ["logit", "probit"])
+def test_binary_hc1_is_stata_robust(panel, model):
+    # Stata vce(robust) = sandwich * N/(N-1) (the mlogit Stata fixture pins the
+    # same convention to 1e-8); HC0 is the plain sandwich.
+    hc0 = getattr(oe, model)("yb ~ x + z", data=panel, vcov="HC0")
+    hc1 = getattr(oe, model)("yb ~ x + z", data=panel)
+    n = len(panel)
+    npt.assert_allclose(hc1.std_errors ** 2, hc0.std_errors ** 2 * n / (n - 1), rtol=1e-12)
+

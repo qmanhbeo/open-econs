@@ -158,3 +158,32 @@ def stamp_vcov(result: Any, token: str) -> Any:
         call["vcov"] = token
     return result
 
+
+def statsmodels_mle_cov(
+    token: str, nobs: int, groups: Any = None,
+) -> tuple[str, dict[str, Any]]:
+    """``(cov_type, cov_kwds)`` for a statsmodels ML fit, in Stata's conventions.
+
+    statsmodels treats HC1 like HC0 for ML models and scales clustered
+    covariances by ``G/(G-1) * (N-1)/(N-K)``.  Stata's ``vce(robust)`` is the
+    sandwich times ``N/(N-1)`` and ``vce(cluster)`` is the cluster sandwich
+    times ``G/(G-1)``; both are reproduced to ~1e-8 against the
+    ``mlogit_basic`` Stata fixture.
+    """
+    if token == "iid":
+        return "nonrobust", {}
+    if token == "HC0":
+        return "HC0", {}
+    if token == "HC1":
+        return "HC0", {"scaling_factor": nobs / (nobs - 1)}
+    if token == "cluster":
+        import numpy as np
+
+        g = np.asarray(groups)
+        n_groups = len(np.unique(g))
+        return "cluster", {
+            "groups": g,
+            "use_correction": False,
+            "scaling_factor": n_groups / (n_groups - 1),
+        }
+    raise ValueError(f"unsupported vcov token for an ML model: {token!r}")
