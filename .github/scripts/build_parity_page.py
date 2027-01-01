@@ -37,9 +37,13 @@ class Row:
     r: str = ""  # R reference, "" when none
     r_files: list[str] = field(default_factory=list)
     note: str = ""
-    # A Stata fixture (.dta label) that has to be generated before the tests run.
+    # A Stata fixture (.dta label) that has to be generated before some tests
+    # run, and the test function whose cases wait for it.
     pending_stata: str = ""
+    pending_test: str = ""
     short: str = ""  # a name for the row in running text
+    # How the Stata side is checked, when not by a Stata run of the project's own .do file.
+    stata_how: str = ""
 
 
 ROWS: list[Row] = [
@@ -61,7 +65,11 @@ ROWS: list[Row] = [
         note="Also checked against statsmodels `cov_nw_groupsum`."),
     Row("Linear models", "`iv` (2SLS, fixed-effects IV)",
         "`ivregress 2sls`, `xtivreg, fe`", [STATA + "test_stata_iv.py"],
-        "`AER::ivreg` + `sandwich`", [R + "test_r_iv.py", R + "test_r_iv_formula.py", R + "test_r_iv_first_stage.py"]),
+        "`AER::ivreg` + `sandwich`", [R + "test_r_iv.py", R + "test_r_iv_formula.py", R + "test_r_iv_first_stage.py"],
+        stata_how="Stata run; Stata manual ([R] ivregress postestimation)",
+        note="The first-stage F and Cragg-Donald statistic reproduce every digit "
+             "printed in the manual. That example's data (1980 US Census, 50 "
+             "states) is included."),
     Row("Linear models", "`gmm`",
         "`gmm` (Stata 17)", [STATA + "test_stata_gmm.py"],
         "`gmm` 1.9-1", [R + "test_r_gmm.py"],
@@ -86,10 +94,24 @@ ROWS: list[Row] = [
     Row("Linear models", "`boottest` (wild cluster bootstrap)",
         "`boottest` (SSC)", [STATA + "test_stata_boottest.py"],
         "`fwildclusterboot` 0.14.3", [R + "test_r_wildboot.py"],
-        pending_stata="boottest", short="the wild cluster bootstrap"),
+        pending_stata="boottest", pending_test="test_boottest_matches_stata",
+        short="the wild cluster bootstrap",
+        stata_how="not yet: the .do file waits for a Stata run",
+        note="The R check is exact: with 8 and 12 clusters every sign vector is "
+             "enumerated. The bootstrap results printed in the boottest paper and "
+             "the Stata manual all use random draws, so they cannot be matched "
+             "to 1e-6."),
     Row("Linear models", "Collinear regressors (which one is omitted)",
-        "`regress`, `xtreg, fe`", [STATA + "test_stata_collinear.py"],
-        pending_stata="collinear", short="collinear designs"),
+        "`regress`, `xtreg, fe`", [STATA + "test_stata_collinear.py", STATA + "test_stata_published.py"],
+        pending_stata="collinear", pending_test="test_collinear_matches_stata",
+        short="collinear designs",
+        stata_how="reduced model; Stata manual ([XT] xtreg); the direct .do "
+                  "run is waiting",
+        note="Stata omits the later of two collinear regressors ([P] _rmcoll) and "
+             "then reports the reduced model, so adding a collinear column to data "
+             "with a Stata fixture must give that fixture's numbers. The [XT] xtreg "
+             "example (nlswork, grade and race omitted) matches to every printed "
+             "digit; it downloads Stata's dataset, which is not redistributed here."),
     Row("Linear models", "`oaxaca` (Blinder-Oaxaca)",
         "`oaxaca` 4.1.1 (Jann)", [STATA + "test_stata_oaxaca.py"],
         note="Point estimates only; Stata's delta-method standard errors are not compared yet."),
@@ -249,7 +271,7 @@ def _reference_tests(tree: ast.Module, marker: str) -> list[ast.AST]:
     return out
 
 
-def tolerances(path: Path, marker: str) -> list[float]:
+def tolerances(path: Path, marker: str, skip: str = "") -> list[float]:
     """Every positive tolerance used by the ``marker`` tests of a file.
 
     Module-level helper functions that those tests call are included, since
@@ -258,7 +280,7 @@ def tolerances(path: Path, marker: str) -> list[float]:
     """
     tree = ast.parse(path.read_text())
     consts = _module_constants(tree)
-    tests = _reference_tests(tree, marker)
+    tests = [f for f in _reference_tests(tree, marker) if not skip or f.name != skip]
     called = {n.func.id for t in tests for n in ast.walk(t)
               if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
     helpers = [n for n in tree.body if isinstance(n, ast.FunctionDef)
@@ -280,20 +302,23 @@ def tolerances(path: Path, marker: str) -> list[float]:
     return [t for t in found if t > 0]
 
 
-def test_counts(marker: str, files: list[str]) -> dict[str, int]:
-    """Number of collected tests with ``marker`` in each file."""
+def collected(marker: str, files: list[str]) -> list[str]:
+    """Node ids of the collected tests with ``marker`` in ``files``."""
     if not files:
-        return {}
+        return []
     out = subprocess.run(
         [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider",
          "-m", marker, *sorted(set(files))],
         cwd=ROOT, capture_output=True, text=True, check=False,
     ).stdout
+    return [line for line in out.splitlines() if "::" in line]
+
+
+def _count(ids: list[str]) -> dict[str, int]:
     counts: dict[str, int] = {}
-    for line in out.splitlines():
-        if "::" in line:
-            f = line.split("::", 1)[0]
-            counts[f] = counts.get(f, 0) + 1
+    for node in ids:
+        f = node.split("::", 1)[0]
+        counts[f] = counts.get(f, 0) + 1
     return counts
 
 
@@ -302,8 +327,8 @@ def _fmt(t: float) -> str:
     return f"{m}e{int(e)}"
 
 
-def _tol_cell(stata_files: list[str], r_files: list[str]) -> str:
-    tols = [t for f in stata_files for t in tolerances(ROOT / f, "stata")]
+def _tol_cell(stata_files: list[str], r_files: list[str], skip: str = "") -> str:
+    tols = [t for f in stata_files for t in tolerances(ROOT / f, "stata", skip)]
     tols += [t for f in r_files for t in tolerances(ROOT / f, "r")]
     if not tols:
         return "exact"
@@ -312,24 +337,26 @@ def _tol_cell(stata_files: list[str], r_files: list[str]) -> str:
 
 
 def build() -> str:
-    stata_counts = test_counts("stata", [f for r in ROWS for f in r.stata_files])
-    r_counts = test_counts("r", [f for r in ROWS for f in r.r_files])
+    stata_ids = collected("stata", [f for r in ROWS for f in r.stata_files])
+    r_ids = collected("r", [f for r in ROWS for f in r.r_files])
+    pending = [r for r in ROWS if r.pending_stata and not (STATA_EXPECTED / f"{r.pending_stata}.dta").exists()]
+    waiting = {i for r in pending for i in stata_ids
+               if any(i.startswith(f + "::") for f in r.stata_files) and f"::{r.pending_test}" in i}
+    stata_counts = _count([i for i in stata_ids if i not in waiting])
+    r_counts = _count(r_ids)
     n_stata = sum(stata_counts.values())
     n_r = sum(r_counts.values())
-    pending = [r for r in ROWS if r.pending_stata and not (STATA_EXPECTED / f"{r.pending_stata}.dta").exists()]
-    n_pending = sum(stata_counts.get(f, 0) for r in pending for f in r.stata_files)
+    n_pending = len(waiting)
 
     lines = [
         "# Parity with Stata and R",
         "",
-        "verimetrics is checked against the output of Stata and R on every push.",
-        "The reference numbers were produced by running the Stata and R commands",
-        "below on the same data; they are committed to the repository, and the",
-        "tests compare verimetrics with them in CI on Python 3.10 and 3.13 and",
-        "on the oldest supported dependency versions.",
+        "verimetrics is checked against the output of Stata and R on every push,",
+        "in CI on Python 3.10 and 3.13 and on the oldest supported dependency",
+        "versions.",
         "",
-        f"**{n_stata - n_pending + n_r} reference tests run in CI:** "
-        f"{n_stata - n_pending} against Stata and {n_r} against R.",
+        f"**{n_stata + n_r} reference tests run in CI:** "
+        f"{n_stata} against Stata and {n_r} against R.",
         "Most quantities are compared at an absolute or relative tolerance of",
         "1e-6 or tighter. Where a comparison is looser, the notes say which",
         "quantity and why.",
@@ -341,12 +368,27 @@ def build() -> str:
         "in the test files for that row, including checks of secondary",
         "quantities.",
         "",
+        "## How each side is checked",
+        "",
+        "- **Stata run:** the `.do` file in `tests/stata/generate-fixtures/` was run in",
+        "  Stata (17, MP) and its output is committed; the test reads that output.",
+        "- **R run:** the same for the R script in `tests/r/generate-fixtures/`; some",
+        "  R output is produced on GitHub's runners by `.github/workflows/r-fixtures.yml`.",
+        "- **Stata manual:** the test reproduces a worked example printed in a Stata",
+        "  manual, on Stata's own example data (downloaded from stata-press.com at",
+        "  test time, not redistributed), and checks every printed digit.",
+        "- **Reduced model:** Stata omits a collinear regressor and then reports the",
+        "  model without it, so the test adds a collinear column to data that has a",
+        "  Stata run and expects that run's numbers.",
+        "",
+        "The *Stata check* column says which applies to each row.",
+        "",
     ]
     if pending:
         names = " and ".join(r.short or r.estimator for r in pending)
         lines += [
             f"{n_pending} more Stata tests ({names}) are written but skip until",
-            "their Stata output is generated, so they are not counted above.",
+            "their `.do` files are run in Stata, so they are not counted above.",
             "",
         ]
     area = None
@@ -354,17 +396,15 @@ def build() -> str:
         if row.area != area:
             area = row.area
             lines += [f"## {area}", "",
-                      "| Estimator | Stata | R | Tests (Stata / R) | Tolerance | Notes |",
-                      "| --- | --- | --- | --- | --- | --- |"]
+                      "| Estimator | Stata | Stata check | R | Tests (Stata / R) | Tolerance | Notes |",
+                      "| --- | --- | --- | --- | --- | --- | --- |"]
         ns = sum(stata_counts.get(f, 0) for f in row.stata_files)
         nr = sum(r_counts.get(f, 0) for f in row.r_files)
-        stata = row.stata or "none"
-        note = row.note
-        if row in pending:
-            stata += " (waiting for a Stata run)"
-        cells = [row.estimator, stata, row.r or "none",
+        how = (row.stata_how or "Stata run") if row.stata else "-"
+        skip = row.pending_test if row in pending else ""
+        cells = [row.estimator, row.stata or "none", how, row.r or "none",
                  f"{ns if row.stata else '-'} / {nr if row.r else '-'}",
-                 _tol_cell(row.stata_files, row.r_files), note]
+                 _tol_cell(row.stata_files, row.r_files, skip), row.note]
         lines.append("| " + " | ".join(cells) + " |")
         if row is ROWS[-1] or ROWS[ROWS.index(row) + 1].area != area:
             lines.append("")
