@@ -24,5 +24,5 @@ def test_binary_choice_parity(df_logit, model):
     npt.assert_allclose(r.coefficients.values, [s[f"b_{k}"] for k in KEYS], rtol=1e-6)
     npt.assert_allclose(r.std_errors.values, [s[f"se_{k}"] for k in KEYS], rtol=1e-6)
     assert r.nobs == int(s["N"])
-    npt.assert_allclose(r.margins()["dy/dx"].values,
+    npt.assert_allclose(r.margins()["estimate"].values,
                         [S_MARGINS[model]["me_x1"], S_MARGINS[model]["me_x2"]], rtol=1e-6)

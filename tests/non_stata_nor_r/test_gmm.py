@@ -119,9 +119,9 @@ def test_result_interface(exactly_identified, tmp_path):
 
     t = r.tidy()
     assert list(t.columns) == [
-        "Variable", "Coef", "Std Err", "z", "P>|z|", "0.025", "0.975",
+        "term", "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high",
     ]
-    assert list(t["Variable"]) == ["Intercept", "x"]
+    assert list(t["term"]) == ["Intercept", "x"]
     assert "Hansen J" in r.summary()
 
     v = r.vcov()

@@ -30,7 +30,7 @@ def test_binary_result_api(df_binary, model):
     assert list(r.coefficients.index) == ["Intercept", "x1", "x2"]
     assert r.model_type == model
     assert model.upper() in r.summary()
-    assert set(r.tidy().columns) == {"Variable", "Coef", "Std Err", "z", "P>|z|", "0.025", "0.975"}
+    assert set(r.tidy().columns) == {"term", "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high"}
     assert r.rhs_formula == "x1 + x2"
     assert r.nobs == len(df_binary)
     assert r.df_resid == r.nobs - r.df_model - 1
@@ -40,7 +40,7 @@ def test_binary_result_api(df_binary, model):
     assert (r.conf_int["lower"] < r.conf_int["upper"]).all()
 
     m = r.margins()
-    assert "dy/dx" in m.columns
+    assert list(m.columns) == ["term", "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high"]
     assert len(m) == 2  # margins exclude intercept
 
     proba = r.predict(proba=True)

@@ -40,7 +40,7 @@ def main() -> None:
 
     # Stata: ivregress 2sls y (x = z)
     df["z"] = df["x"] + np.random.normal(size=len(df))
-    print(oe.iv("y ~ x | z", data=df).summary())
+    print(oe.iv("y ~ 1 | x ~ z", data=df).summary())
 
     # Stata: xtabond / xtdpdsys style dynamic panel (Arellano-Bond)
     print(oe.abond("y ~ x", data=df, entity="firm", time="year").summary())

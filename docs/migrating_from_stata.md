@@ -16,7 +16,7 @@ every estimator, so the mental model you build once transfers across methods.
 | `xtset firm year` + `xtreg y x, fe` | `oe.PanelContext(df, "firm", "year").fe("y ~ x", vcov="iid")` |
 | `xtreg y x, re` | `.re("y ~ x")` |
 | `xtreg y x, be` | `.fe("y ~ x")` after mean-centering, or pooled OLS |
-| `ivregress 2sls y (x = z)` | `oe.iv("y ~ x | z", data=df)` |
+| `ivregress 2sls y (x = z)` | `oe.iv("y ~ 1 | x ~ z", data=df)` |
 | `xtabond / xtdpdsys` (dynamic panel) | `oe.abond("y ~ x", data=df, entity="firm", time="year")` |
 | `logit y x` / `probit y x` | `oe.logit("y ~ x", data=df, vcov="iid")` / `oe.probit(..., vcov="iid")` |
 | `did` (two-period) | `oe.did("y ~ treat*post", data=df, treatment="treat", post="post")` |

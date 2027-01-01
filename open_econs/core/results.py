@@ -21,6 +21,7 @@ from open_econs.core.diagnostics import dfbetas as _dfbetas
 from open_econs.core.diagnostics import leverage as _leverage
 from open_econs.core.diagnostics import ljung_box as _ljung_box
 from open_econs.core.diagnostics import white_heteroskedasticity as _white
+from open_econs.core.tidy import stata_table
 
 if TYPE_CHECKING:
     from open_econs.models.causal.placebo import PlaceboSpaceResult, PlaceboTimeResult
@@ -122,13 +123,13 @@ class OLSResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "t": self.t_stats.values,
-            "P>|t|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.t_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -155,7 +156,7 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
             f"BIC:                         {bic_str}\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "t").to_string(index=False)
         diag = self._diagnostics_dict()
         diag_lines = []
         try:
@@ -219,21 +220,11 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
         results["ramsey_reset"] = (float(reset_stat), float(reset_p))
         return results
 
-    def diagnostics(self) -> dict[str, tuple[float, float]]:
-        """Post-estimation diagnostics summary (legacy dict form).
-
-        Returns a dict mapping test name to ``(stat, pvalue)``. Covers
-        Jarque-Bera, Breusch-Pagan, Durbin-Watson, and Ramsey RESET. For the
-        full DataFrame summary (incl. White, Breusch-Godfrey, Ljung-Box,
-        condition number) use :meth:`diagnostics_table`.
-        """
-        return self._diagnostics_dict()
-
     def diagnostics_table(self) -> pd.DataFrame:
         """Summary table of post-estimation diagnostics.
 
         Returns a ``pd.DataFrame`` with one row per diagnostic and columns
-        ``stat`` / ``pvalue`` / ``df`` where applicable. Covers Jarque-Bera,
+        ``statistic`` / ``p_value`` / ``df`` where applicable. Covers Jarque-Bera,
         Breusch-Pagan, White, Breusch-Godfrey, Ramsey RESET, Durbin-Watson,
         Ljung-Box, and the condition number.
         """
@@ -243,27 +234,27 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
 
         rows: list[dict[str, Any]] = []
         jb_stat, jb_p = _jb(res)
-        rows.append({"test": "jarque_bera", "stat": float(jb_stat), "pvalue": float(jb_p), "df": float("nan")})
+        rows.append({"test": "jarque_bera", "statistic": float(jb_stat), "p_value": float(jb_p), "df": float("nan")})
         if self._X is not None and len(self._X) == len(res):
             X_vals = self._X.values.astype(float)
             bp_stat, bp_p, _, _ = _het_breuschpagan(res, X_vals)
-            rows.append({"test": "breusch_pagan", "stat": float(bp_stat), "pvalue": float(bp_p), "df": float("nan")})
+            rows.append({"test": "breusch_pagan", "statistic": float(bp_stat), "p_value": float(bp_p), "df": float("nan")})
             white = _white(res, X_vals, interaction=True)
-            rows.append({"test": "white", "stat": white["white_stat"], "pvalue": white["white_pvalue"], "df": white["df"]})
+            rows.append({"test": "white", "statistic": white["white_stat"], "p_value": white["white_pvalue"], "df": white["df"]})
             bg = _breusch_godfrey(res, X_vals, lags=1)
-            rows.append({"test": "bgodfrey", "stat": bg["lm_stat"], "pvalue": bg["lm_pvalue"], "df": bg["df"]})
+            rows.append({"test": "bgodfrey", "statistic": bg["lm_stat"], "p_value": bg["lm_pvalue"], "df": bg["df"]})
         else:
-            rows.append({"test": "breusch_pagan", "stat": float("nan"), "pvalue": float("nan"), "df": float("nan")})
-            rows.append({"test": "white", "stat": float("nan"), "pvalue": float("nan"), "df": float("nan")})
-            rows.append({"test": "bgodfrey", "stat": float("nan"), "pvalue": float("nan"), "df": float("nan")})
+            rows.append({"test": "breusch_pagan", "statistic": float("nan"), "p_value": float("nan"), "df": float("nan")})
+            rows.append({"test": "white", "statistic": float("nan"), "p_value": float("nan"), "df": float("nan")})
+            rows.append({"test": "bgodfrey", "statistic": float("nan"), "p_value": float("nan"), "df": float("nan")})
         reset_stat, reset_p = _ramsey_reset(fitted, res, power=3)
-        rows.append({"test": "ramsey_reset", "stat": float(reset_stat), "pvalue": float(reset_p), "df": float("nan")})
+        rows.append({"test": "ramsey_reset", "statistic": float(reset_stat), "p_value": float(reset_p), "df": float("nan")})
         dw = _durbin_watson(res)
-        rows.append({"test": "durbin_watson", "stat": float(dw), "pvalue": float("nan"), "df": float("nan")})
+        rows.append({"test": "durbin_watson", "statistic": float(dw), "p_value": float("nan"), "df": float("nan")})
         lb = _ljung_box(res, lags=1, box_pierce=False)
-        rows.append({"test": "ljung_box", "stat": lb["lb_stat"], "pvalue": lb["lb_pvalue"], "df": float("nan")})
-        rows.append({"test": "condition_number", "stat": float(self.condition_number), "pvalue": float("nan"), "df": float("nan")})
-        return pd.DataFrame(rows, columns=["test", "stat", "pvalue", "df"])
+        rows.append({"test": "ljung_box", "statistic": lb["lb_stat"], "p_value": lb["lb_pvalue"], "df": float("nan")})
+        rows.append({"test": "condition_number", "statistic": float(self.condition_number), "p_value": float("nan"), "df": float("nan")})
+        return pd.DataFrame(rows, columns=["test", "statistic", "p_value", "df"])
 
     def bg_test(self, lags: int = 1) -> dict[str, float]:
         """Breusch-Godfrey LM test for autocorrelation in residuals.
@@ -557,7 +548,7 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
             "OLSResult.plot() is deprecated in v0.8 and will be removed in v0.9. "
             "This method is a generic R plot(lm) replica that does not use OE's "
             "own diagnostics (Jarque-Bera, Breusch-Pagan, Durbin-Watson, Ramsey "
-            "RESET). Use self.diagnostics() for the actual test statistics and "
+            "RESET). Use self.diagnostics_table() for the actual test statistics and "
             "matplotlib (via pip install open-econs[plot]) for residual visuals.",
             DeprecationWarning,
             stacklevel=2,
@@ -655,13 +646,13 @@ class BinaryResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "z": self.z_stats.values,
-            "P>|z|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.z_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -684,7 +675,7 @@ class BinaryResult(BaseModel):
             f"BIC:                         {bic_str}\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False)
         return (
             header + tbl +
             "\n======================================================================\n"
@@ -699,13 +690,13 @@ class BinaryResult(BaseModel):
         margeff = self._fit.get_margeff(at="overall")
         non_const_vars = [c for c in self.coefficients.index if c != "Intercept"]
         df = pd.DataFrame({
-            "Variable": non_const_vars,
-            "dy/dx": margeff.margeff,
-            "Std Err": margeff.margeff_se,
-            "z": margeff.tvalues,
-            "P>|z|": margeff.pvalues,
-            "0.025": margeff.conf_int()[:, 0],
-            "0.975": margeff.conf_int()[:, 1],
+            "term": non_const_vars,
+            "estimate": margeff.margeff,
+            "std_error": margeff.margeff_se,
+            "statistic": margeff.tvalues,
+            "p_value": margeff.pvalues,
+            "conf_low": margeff.conf_int()[:, 0],
+            "conf_high": margeff.conf_int()[:, 1],
         })
         df.index.name = None
         return df
@@ -822,13 +813,13 @@ class CountResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "z": self.z_stats.values,
-            "P>|z|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.z_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -845,13 +836,13 @@ class CountResult(BaseModel):
         irr = np.exp(beta)
         irr_se = irr * se
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "IRR": irr,
-            "Std Err": irr_se,
-            "z": self.z_stats.values,
-            "P>|z|": self.p_values.values,
-            "0.025": np.exp(self.conf_int["lower"].values),
-            "0.975": np.exp(self.conf_int["upper"].values),
+            "term": self.coefficients.index,
+            "estimate": irr,
+            "std_error": irr_se,
+            "statistic": self.z_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": np.exp(self.conf_int["lower"].values),
+            "conf_high": np.exp(self.conf_int["upper"].values),
         })
         df.index.name = None
         return df
@@ -875,7 +866,7 @@ class CountResult(BaseModel):
             f"Log-pseudolikelihood:        {llf_str}\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False)
         return (
             header + tbl +
             "\n======================================================================\n"
@@ -898,13 +889,13 @@ class CountResult(BaseModel):
         p = 2.0 * _stats.norm.sf(np.abs(z))
         crit = _stats.norm.ppf(0.975)
         df = pd.DataFrame({
-            "Variable": beta.index,
-            "dy/dx": ame,
-            "Std Err": ame_se,
-            "z": z,
-            "P>|z|": p,
-            "0.025": ame - crit * ame_se,
-            "0.975": ame + crit * ame_se,
+            "term": beta.index,
+            "estimate": ame,
+            "std_error": ame_se,
+            "statistic": z,
+            "p_value": p,
+            "conf_low": ame - crit * ame_se,
+            "conf_high": ame + crit * ame_se,
         })
         df.index.name = None
         return df
@@ -1012,13 +1003,13 @@ class OrderedResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "z": self.z_stats.values,
-            "P>|z|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.z_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -1038,7 +1029,7 @@ class OrderedResult(BaseModel):
             f"Log-Likelihood:              {llf_str}\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False)
         cut_tbl = "\nCutpoints (thresholds):\n" + self.cutpoints.to_string()
         return (
             header + tbl + cut_tbl +
@@ -1092,9 +1083,9 @@ class OrderedResult(BaseModel):
         for ki, name in enumerate(self.coefficients.index):
             for j, cval in enumerate(cats):
                 rows.append({
-                    "Variable": name,
+                    "term": name,
                     "Category": cval,
-                    "dy/dx": ame[ki, j],
+                    "estimate": ame[ki, j],
                 })
         return pd.DataFrame(rows)
 
@@ -1270,13 +1261,13 @@ class NegBinResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "z": self.z_stats.values,
-            "P>|z|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.z_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -1292,13 +1283,13 @@ class NegBinResult(BaseModel):
         irr = np.exp(beta)
         irr_se = irr * se
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "IRR": irr,
-            "Std Err": irr_se,
-            "z": self.z_stats.values,
-            "P>|z|": self.p_values.values,
-            "0.025": np.exp(self.conf_int["lower"].values),
-            "0.975": np.exp(self.conf_int["upper"].values),
+            "term": self.coefficients.index,
+            "estimate": irr,
+            "std_error": irr_se,
+            "statistic": self.z_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": np.exp(self.conf_int["lower"].values),
+            "conf_high": np.exp(self.conf_int["upper"].values),
         })
         df.index.name = None
         return df
@@ -1327,7 +1318,7 @@ class NegBinResult(BaseModel):
             f"Log-likelihood:              {llf_str}\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False)
         return (
             header + tbl +
             "\n======================================================================\n"
@@ -1349,13 +1340,13 @@ class NegBinResult(BaseModel):
         p = 2.0 * _stats.norm.sf(np.abs(z))
         crit = _stats.norm.ppf(0.975)
         df = pd.DataFrame({
-            "Variable": beta.index,
-            "dy/dx": ame,
-            "Std Err": ame_se,
-            "z": z,
-            "P>|z|": p,
-            "0.025": ame - crit * ame_se,
-            "0.975": ame + crit * ame_se,
+            "term": beta.index,
+            "estimate": ame,
+            "std_error": ame_se,
+            "statistic": z,
+            "p_value": p,
+            "conf_low": ame - crit * ame_se,
+            "conf_high": ame + crit * ame_se,
         })
         df.index.name = None
         return df
@@ -1482,13 +1473,13 @@ class TobitResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "z": self.z_stats.values,
-            "P>|z|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.z_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -1515,7 +1506,7 @@ class TobitResult(BaseModel):
             f"sigma:                       {self.sigma:.6f}\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False)
         return (
             header + tbl +
             "\n======================================================================\n"
@@ -1544,13 +1535,13 @@ class TobitResult(BaseModel):
         p = 2.0 * _stats.norm.sf(np.abs(z))
         crit = _stats.norm.ppf(0.975)
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "dy/dx": ame,
-            "Std Err": ame_se,
-            "z": z,
-            "P>|z|": p,
-            "0.025": ame - crit * ame_se,
-            "0.975": ame + crit * ame_se,
+            "term": self.coefficients.index,
+            "estimate": ame,
+            "std_error": ame_se,
+            "statistic": z,
+            "p_value": p,
+            "conf_low": ame - crit * ame_se,
+            "conf_high": ame + crit * ame_se,
         })
         df.index.name = None
         return df
@@ -1708,23 +1699,43 @@ class OaxacaResult(BaseModel):
         self._freeze()
 
     def tidy(self, detail: bool = False) -> pd.DataFrame:
+        """Decomposition table in the standard tidy columns.
+
+        ``term`` names the component (``explained``, ``unexplained``, ...,
+        ``total_gap``).  ``std_error`` and the columns built from it are
+        filled when the decomposition was bootstrapped (``reps=``) and are
+        NaN otherwise.  ``detail=True`` returns the per-variable
+        contributions, one row per regressor.
+        """
         if detail and not self.variable_detail.empty:
             return self.variable_detail
         if self.type == "two-fold":
-            data = {
-                "Component": ["Explained", "Unexplained", "Total Gap"],
-                "Effect": [self.explained, self.unexplained, self.total_gap],
-            }
+            terms = ["explained", "unexplained", "total_gap"]
+            est = [self.explained, self.unexplained, self.total_gap]
         else:
-            data = {
-                "Component": ["Endowment", "Coefficients", "Interaction", "Total Gap"],
-                "Effect": [self.explained, self.unexplained, self.interaction, self.total_gap],
-            }
-        df = pd.DataFrame(data)
+            terms = ["endowment", "coefficients", "interaction", "total_gap"]
+            est = [self.explained, self.unexplained, self.interaction, self.total_gap]
+        est_arr = np.asarray(est, dtype=float)
+        se_arr = np.full(len(terms), np.nan)
         if self.std is not None:
-            std_vals = list(self.std) + [float("nan")]
-            df["Std Err"] = std_vals[: len(df)]
-        return df
+            # Match by label: statsmodels returns the two-fold SEs as
+            # [unexplained, explained], the reverse of the table order.
+            by_label = {str(k).lower(): float(v) for k, v in pd.Series(self.std).items()}
+            for i, name in enumerate(terms):
+                if name in by_label:
+                    se_arr[i] = by_label[name]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            stat = est_arr / se_arr
+        z = float(_stats.norm.ppf(0.975))
+        return pd.DataFrame({
+            "term": terms,
+            "estimate": est_arr,
+            "std_error": se_arr,
+            "statistic": stat,
+            "p_value": 2 * _stats.norm.sf(np.abs(stat)),
+            "conf_low": est_arr - z * se_arr,
+            "conf_high": est_arr + z * se_arr,
+        })
 
     def summary(self) -> str:
         header = (
@@ -1736,7 +1747,17 @@ class OaxacaResult(BaseModel):
             f"Type:                       {self.type}\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        labels = {
+            "explained": "Explained", "unexplained": "Unexplained",
+            "endowment": "Endowment", "coefficients": "Coefficients",
+            "interaction": "Interaction", "total_gap": "Total Gap",
+        }
+        tab = self.tidy()[["term", "estimate", "std_error"]].copy()
+        tab["term"] = tab["term"].map(labels)
+        tab = tab.rename(columns={"term": "Component", "estimate": "Effect", "std_error": "Std Err"})
+        if self.std is None:
+            tab = tab.drop(columns="Std Err")
+        tbl = tab.to_string(index=False)
         return header + tbl + "\n======================================================================\n"
 
 
@@ -1840,14 +1861,14 @@ class MultinomialResult(BaseModel):
             for var in coef.columns:
                 rows.append(
                     {
-                        "Outcome": cat,
-                        "Variable": var,
-                        "Coef": coef.loc[cat, var],
-                        "Std Err": se.loc[cat, var],
-                        "z": z.loc[cat, var],
-                        "P>|z|": p.loc[cat, var],
-                        "0.025": ci.loc[(cat, var), "lower"],
-                        "0.975": ci.loc[(cat, var), "upper"],
+                        "outcome": cat,
+                        "term": var,
+                        "estimate": coef.loc[cat, var],
+                        "std_error": se.loc[cat, var],
+                        "statistic": z.loc[cat, var],
+                        "p_value": p.loc[cat, var],
+                        "conf_low": ci.loc[(cat, var), "lower"],
+                        "conf_high": ci.loc[(cat, var), "upper"],
                     }
                 )
         df = pd.DataFrame(rows)
@@ -1883,7 +1904,7 @@ class MultinomialResult(BaseModel):
             f"Covariance Type:             {self.vcov_label}\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False)
         return header + tbl + "\n======================================================================\n"
 
     # ── optional stubs (reused) ──────────────────────────────────────
@@ -1988,13 +2009,13 @@ class MultinomialResult(BaseModel):
             for j, v in enumerate(reg_names):
                 rows.append(
                     {
-                        "Variable": v,
-                        "dy/dx": float(margeff[j, k]),
-                        "Std Err": float(margeff_se[j, k]),
-                        "z": float(margeff_t[j, k]),
-                        "P>|z|": float(margeff_p[j, k]),
-                        "0.025": float(margeff_ci[j, 0, k]),
-                        "0.975": float(margeff_ci[j, 1, k]),
+                        "term": v,
+                        "estimate": float(margeff[j, k]),
+                        "std_error": float(margeff_se[j, k]),
+                        "statistic": float(margeff_t[j, k]),
+                        "p_value": float(margeff_p[j, k]),
+                        "conf_low": float(margeff_ci[j, 0, k]),
+                        "conf_high": float(margeff_ci[j, 1, k]),
                     }
                 )
             result[cat] = pd.DataFrame(rows)
@@ -2118,8 +2139,8 @@ class SynthResult(BaseModel):
     def tidy(self) -> pd.DataFrame:
         """Donor weights table, one row per donor unit (R-broom style)."""
         df = pd.DataFrame({
-            "Donor": self.weights.index,
-            "Weight": self.weights.values,
+            "donor": self.weights.index,
+            "weight": self.weights.values,
         })
         df.index.name = None
         return df

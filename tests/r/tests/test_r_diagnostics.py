@@ -91,13 +91,13 @@ class TestRDiagnostics:
 
     def test_diagnostics_table(self, res):
         tbl = res.diagnostics_table()
-        assert list(tbl.columns) == ["test", "stat", "pvalue", "df"]
+        assert list(tbl.columns) == ["test", "statistic", "p_value", "df"]
         expected_rows = {
             "jarque_bera", "breusch_pagan", "white", "bgodfrey",
             "ramsey_reset", "durbin_watson", "ljung_box", "condition_number",
         }
         assert expected_rows.issubset(set(tbl["test"]))
-        stat = tbl.set_index("test")["stat"]
+        stat = tbl.set_index("test")["statistic"]
         npt.assert_allclose(
             [stat["white"], stat["bgodfrey"], stat["ljung_box"]],
             [R["white"]["white_stat"], R["bg"]["order1"]["lm_stat"],

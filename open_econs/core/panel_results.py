@@ -9,6 +9,7 @@ from scipy.stats import f as _f
 from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.results import OLSResult
+from open_econs.core.tidy import stata_table
 
 
 class RandomEffectsResult(BaseModel):
@@ -102,13 +103,13 @@ class RandomEffectsResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "z": self.z_stats.values,
-            "P>|z|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.z_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -137,7 +138,7 @@ class RandomEffectsResult(BaseModel):
             f"BIC:                         {bic_str}\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False)
         return header + tbl + "\n======================================================================\n"
 
     def vcov(self) -> pd.DataFrame:
@@ -217,17 +218,13 @@ class HausmanResult(BaseModel):
         return bool(self.statistic > crit)
 
     def tidy(self) -> pd.DataFrame:
-        df = pd.DataFrame({
-            "term": ["statistic", "p_value", "df", "rejected"],
-            "value": [
-                self.statistic,
-                self.p_value,
-                self.df,
-                self.rejected_at(),
-            ],
-        })
-        df.index.name = None
-        return df
+        return pd.DataFrame([{
+            "test": "hausman",
+            "statistic": self.statistic,
+            "df": self.df,
+            "p_value": self.p_value,
+            "rejected": self.rejected_at(),
+        }])
 
     def summary(self) -> str:
         decision = "REJECT H0 (RE inconsistent)" if self.rejected_at() else "fail to reject H0 (RE consistent)"
@@ -326,13 +323,13 @@ class ArellanoBondResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "z": self.z_stats.values,
-            "P>|z|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.z_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -352,7 +349,7 @@ class ArellanoBondResult(BaseModel):
             f"AR(2) test:                  {self.ar2_stat:.4f} (p={self.ar2_pvalue:.4f})\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False)
         return header + tbl + "\n======================================================================\n"
 
     def to_dict(self) -> dict[str, Any]:

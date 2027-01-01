@@ -42,6 +42,7 @@ from open_econs._internal import errors
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.convention import resolve_convention
+from open_econs.core.tidy import stata_table
 
 
 def _psi_bisquare(u: np.ndarray, c: float = 4.685) -> np.ndarray:
@@ -718,13 +719,13 @@ class RobustRegResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "t": self.t_stats.values,
-            "P>|t|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.t_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -744,7 +745,7 @@ class RobustRegResult(BaseModel):
             f"Residual SS:                 {self.rss:.6f}\n"
             f"==================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "t").to_string(index=False)
         return (
             header + tbl +
             "\n==================================================================\n"

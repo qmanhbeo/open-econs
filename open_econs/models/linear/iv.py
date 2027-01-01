@@ -17,6 +17,7 @@ from open_econs.core.base import BaseModel
 from open_econs.core.cov_type import validate_cov_type
 
 import warnings as _warnings
+from open_econs.core.tidy import stata_table
 
 # One-time footgun warnings (rule 18): fired at most once per process so they
 # inform without nagging.
@@ -86,13 +87,13 @@ class IVResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "z": self.z_stats.values,
-            "P>|z|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.z_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -127,7 +128,7 @@ class IVResult(BaseModel):
             f"Hansen J p-value:            {self.hansen_j_p_value:.6e}\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False)
         return (
             header + tbl +
             "\n======================================================================\n"
@@ -181,9 +182,8 @@ def iv(
         where variables left of ``~`` inside the RHS block are endogenous,
         and variables left of ``|`` but outside the ``~`` block are exogenous.
 
-        Alternatively, the simpler ``y ~ x1 + w1 + w2 | z1 + z2`` form
-        is accepted where **all** non-LHS variables are treated as endogenous
-        (legacy, not recommended for applied use).
+        The old ``y ~ x1 + w1 | z1 + z2`` form, which treated every
+        regressor as endogenous, was removed in 2.0 and raises ``ValueError``.
 
         Best practice: ``y ~ w1 + w2 | x1 ~ z1 + z2`` where ``w1, w2`` are
         exogenous controls, ``x1`` is the endogenous regressor, and
@@ -395,21 +395,10 @@ def _iv_fit(
             data = data.sort_values(time)
 
     parsed = _parse_iv_formula(formula, data)
-    has_inner_endog = parsed["has_inner_endog"]
     endog_vars = parsed["endog_vars"]
     exog_idx = parsed["exog_idx"]
     exog_vars_in_formula = [parsed["coef_names"][i] for i in exog_idx
                             if parsed["coef_names"][i] != "Intercept"]
-
-    if not has_inner_endog:
-        import warnings as _w
-        _w.warn(
-            "The legacy IV syntax 'y ~ rhs | instruments' treats ALL RHS variables "
-            "as endogenous. This is almost certainly wrong if you have exogenous "
-            "controls. Use the new syntax: 'y ~ exog | endog ~ instruments'. "
-            "See the iv() docstring for details.",
-            FutureWarning, stacklevel=3,
-        )
 
     # Determine FE columns
     fe_parts: list[str] = []
@@ -1145,12 +1134,17 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
         full_rhs_formula = " + ".join(all_rhs_vars)
         y_formula = f"{dep_var} ~ {full_rhs_formula}"
     else:
-        all_rhs_vars = _extract_vars(rhs_expr)
-        endog_vars = all_rhs_vars
-        exog_vars = []
-        instr_expr = instr_part
-        full_rhs_formula = " + ".join(all_rhs_vars)
-        y_formula = f"{dep_var} ~ {full_rhs_formula}"
+        # 'y ~ rhs | instruments' treated every regressor as endogenous,
+        # which is wrong whenever there are exogenous controls.  It warned
+        # from 1.x and was removed in 2.0.
+        raise ValueError(
+            f"The formula {formula!r} uses the 'y ~ rhs | instruments' form, "
+            "which was removed in open-econs 2.0 because it treated every "
+            "regressor as endogenous. Name the endogenous regressors inside "
+            "the instrument block: 'y ~ exog | endog ~ instruments', for "
+            "example 'y ~ w | x ~ z1 + z2', or 'y ~ 1 | x ~ z' with no "
+            "exogenous controls."
+        )
 
     from formulaic import Formula
 

@@ -112,8 +112,8 @@ print(rb.summary())
 rb.critical_gamma          # smallest Gamma where the upper-bound p > 0.05
 ```
 
-`RosenbaumBoundsResult` reports `Gamma`, the lower/upper bound p-values per
-`Gamma` (`.tidy()`), and `.critical_gamma` — the smallest `Γ` at which the
+`RosenbaumBoundsResult` reports the lower and upper bound p-values for each
+`Γ` (`.tidy()` columns `gamma`, `lower_bound_p`, `upper_bound_p`), and `.critical_gamma` — the smallest `Γ` at which the
 upper-bound p-value rises above 0.05. A larger `critical_gamma` means the
 finding is more robust to unobserved confounding. `oe.rosenbaum_bounds`
 implements the Wilcoxon signed-rank bounds (Rosenbaum 2002), validated against

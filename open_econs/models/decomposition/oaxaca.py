@@ -258,9 +258,9 @@ def oaxaca(
         endow_vec = (f_mean - s_mean) * ref_params
         unexpl_vec = f_mean * (f_params - ref_params) + s_mean * (ref_params - s_params)
         var_detail = pd.DataFrame({
-            "Variable": var_names,
-            "Explained": endow_vec[:len(var_names)],
-            "Unexplained": unexpl_vec[:len(var_names)],
+            "term": var_names,
+            "explained": endow_vec[:len(var_names)],
+            "unexplained": unexpl_vec[:len(var_names)],
         })
     else:
         if reverse:
@@ -272,10 +272,10 @@ def oaxaca(
             coeff_vec = s_mean * (f_params - s_params)
             inter_vec = (f_mean - s_mean) * (f_params - s_params)
         var_detail = pd.DataFrame({
-            "Variable": var_names,
-            "Endowment": endow_vec[:len(var_names)],
-            "Coefficients": coeff_vec[:len(var_names)],
-            "Interaction": inter_vec[:len(var_names)],
+            "term": var_names,
+            "endowment": endow_vec[:len(var_names)],
+            "coefficients": coeff_vec[:len(var_names)],
+            "interaction": inter_vec[:len(var_names)],
         })
 
     unique_vals_sorted = sorted(data[by].dropna().unique(), key=str)

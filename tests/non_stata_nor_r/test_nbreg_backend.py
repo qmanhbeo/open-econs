@@ -81,12 +81,12 @@ def test_irr_margins_predict(df_nb):
     r = nbreg("y ~ x1 + x2", data=df_nb, dispersion="const")
     irr = r.irr()
     npt.assert_allclose(
-        irr.loc[irr["Variable"] == "x1", "IRR"].iloc[0],
+        irr.loc[irr["term"] == "x1", "estimate"].iloc[0],
         np.exp(r.coefficients["x1"]), rtol=0, atol=1e-12)
 
     mar = r.margins()
     npt.assert_allclose(
-        mar.loc[mar["Variable"] == "x1", "dy/dx"].iloc[0],
+        mar.loc[mar["term"] == "x1", "estimate"].iloc[0],
         r.coefficients["x1"] * r.fitted_values.mean(), rtol=0, atol=1e-9)
 
     mu = r.predict()

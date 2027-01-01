@@ -60,4 +60,4 @@ def test_result_api(df_ordered):
 
     mg = r.margins()
     for v in ["x1", "x2", "x3"]:
-        npt.assert_allclose(mg.loc[mg["Variable"] == v, "dy/dx"].sum(), 0.0, atol=1e-9)
+        npt.assert_allclose(mg.loc[mg["term"] == v, "estimate"].sum(), 0.0, atol=1e-9)

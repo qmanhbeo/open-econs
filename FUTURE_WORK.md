@@ -734,3 +734,21 @@ fixed as part of the trim; each needs its own change.
   id). Generate that fixture, confirm the small-sample factor, then switch the
   default.
 
+
+## oaxaca standard errors: no Stata parity yet
+
+- **What:** `oaxaca(std=True)` takes its standard errors from statsmodels'
+  bootstrap, which reports the standard deviation of the middle `conf_level`
+  share of the draws (a trimmed bootstrap). Stata's `oaxaca` (Jann 2008)
+  reports delta-method standard errors by default. The Stata fixtures
+  (`oaxaca_two_fold.do`, `oaxaca_three_fold.do`) save only `e(b)`, so no
+  standard error is checked against Stata today.
+- **2.0 fix already made:** the two-fold SEs were paired with the wrong rows
+  in `tidy()` (statsmodels returns `[unexplained, explained]`); they are now
+  matched by name and pinned in `test_oaxaca.py::test_bootstrap_std`.
+- **Path:** (1) extend both `.do` files to save `e(V)` next to `e(b)` and
+  re-run them in Stata; (2) implement Jann's delta-method variance (the
+  group means' sampling variance times the coefficients plus the
+  coefficients' covariance times the means, his eqs. 9–12) as the default
+  `std` method, keeping the bootstrap as `std="bootstrap"`; (3) check it
+  against the new fixtures at 1e-6.

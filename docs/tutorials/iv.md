@@ -36,9 +36,8 @@ You can include exogenous controls and multiple instruments:
 res2 = oe.iv("y ~ 1 + w | x ~ z1 + z2", data=df)   # w exogenous, x endogenous, z1/z2 instruments
 ```
 
-> Note: the legacy two-part syntax `y ~ x | z` (treating every RHS variable as
-> endogenous) still runs but emits a `FutureWarning`; prefer the explicit three-part
-> form above.
+> Note: the old two-part syntax `y ~ x | z`, which treated every regressor as
+> endogenous, was removed in 2.0 and now raises an error. Write `y ~ 1 | x ~ z`.
 
 `oe.iv` shares `ols()`'s formula grammar. With exactly-identified systems the
 estimate equals `oe.ols("y ~ x", data=df).coefficients` on the instrumented `x`.

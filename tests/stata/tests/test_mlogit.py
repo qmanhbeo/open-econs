@@ -43,13 +43,13 @@ def test_coefficients_and_margins(fit):
     me = fit.margins()
     assert set(me.keys()) == {1, 2, 3}
     for cat in [1, 2, 3]:
-        dfm = me[cat].set_index("Variable")
-        npt.assert_allclose([dfm.loc["x1", "dy/dx"], dfm.loc["x2", "dy/dx"]],
+        dfm = me[cat].set_index("term")
+        npt.assert_allclose([dfm.loc["x1", "estimate"], dfm.loc["x2", "estimate"]],
                             [S[f"me_{cat}_x1"], S[f"me_{cat}_x2"]], rtol=1e-6, atol=1e-8)
 
     # baseline AME == -sum(non-baseline AMEs); AMEs sum to zero per regressor.
-    base = me[fit.base_category].set_index("Variable")["dy/dx"]
-    nonbase = sum(me[c].set_index("Variable")["dy/dx"] for c in fit.non_base_categories)
+    base = me[fit.base_category].set_index("term")["estimate"]
+    nonbase = sum(me[c].set_index("term")["estimate"] for c in fit.non_base_categories)
     resid = (base + nonbase).abs().max()
     assert resid < 1e-8, f"baseline AME identity residual too large: {resid}"
 
@@ -84,7 +84,7 @@ def test_predict_and_tidy(fit):
     assert pr.shape == (len(DF), 3)
     assert list(pr.columns) == ["1", "2", "3"]
     npt.assert_allclose(pr.sum(axis=1).to_numpy(), 1.0, rtol=1e-9)
-    assert set(fit.tidy()["Outcome"]) == {2, 3}
+    assert set(fit.tidy()["outcome"]) == {2, 3}
 
 
 @pytest.mark.r

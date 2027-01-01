@@ -59,7 +59,7 @@ class UnitRootResult(BaseModel):
         row = {
             "test": self.test_name,
             "statistic": self.stat,
-            "pvalue": self.pvalue,
+            "p_value": self.pvalue,
             "lags": self.lags,
             "trend": self.trend,
             "nobs": self.nobs,
@@ -143,8 +143,8 @@ class GARCHResult(BaseModel):
                 "std_error": self.std_errors.values,
                 "statistic": self.t_stats.values,
                 "p_value": self.p_values.values,
-                "ci_lower": self.conf_int.iloc[:, 0].values,
-                "ci_upper": self.conf_int.iloc[:, 1].values,
+                "conf_low": self.conf_int.iloc[:, 0].values,
+                "conf_high": self.conf_int.iloc[:, 1].values,
             }
         )
         return df
@@ -212,8 +212,8 @@ class ARIMAResult(BaseModel):
                 "std_error": self.std_errors.values,
                 "statistic": self.t_stats.values,
                 "p_value": self.p_values.values,
-                "ci_lower": self.conf_int.iloc[:, 0].values,
-                "ci_upper": self.conf_int.iloc[:, 1].values,
+                "conf_low": self.conf_int.iloc[:, 0].values,
+                "conf_high": self.conf_int.iloc[:, 1].values,
             }
         )
         return df
@@ -508,7 +508,7 @@ class GrangerResult(BaseModel):
             "method": self.method,
             "statistic": self.test_statistic,
             "df": str(self.df),
-            "pvalue": self.pvalue,
+            "p_value": self.pvalue,
             "causing": ", ".join(self.causing),
             "caused": ", ".join(self.caused),
             "conclusion": self.conclusion,
@@ -682,8 +682,8 @@ class ARDLResult(BaseModel):
                 "std_error": self.std_errors.values,
                 "statistic": self.t_stats.values,
                 "p_value": self.p_values.values,
-                "ci_lower": self.conf_int.iloc[:, 0].values,
-                "ci_upper": self.conf_int.iloc[:, 1].values,
+                "conf_low": self.conf_int.iloc[:, 0].values,
+                "conf_high": self.conf_int.iloc[:, 1].values,
             }
         )
 

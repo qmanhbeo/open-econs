@@ -52,6 +52,7 @@ from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs.core.cov import white_cov
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.core.tidy import stata_table
 
 
 class NLSResult(BaseModel):
@@ -141,13 +142,13 @@ class NLSResult(BaseModel):
     def tidy(self) -> pd.DataFrame:
         """R-broom-style coefficient table (Variable, Coef, Std Err, t, P>|t|, CI)."""
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "t": self.t_stats.values,
-            "P>|t|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.t_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -170,7 +171,7 @@ class NLSResult(BaseModel):
             f"Status:                      {self.status} ({self.message.strip()})\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "t").to_string(index=False)
         return header + tbl + "\n======================================================================\n"
 
     def vcov(self) -> pd.DataFrame:

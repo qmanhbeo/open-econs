@@ -66,19 +66,19 @@ def test_multiway_cluster(df_poisson):
 def test_irr_margins_predict(df_poisson):
     r = poisson("y ~ x1 + x2", data=df_poisson, fixed_effects=["firm", "year"])
     irr = r.irr()
-    row = irr["Variable"] == "x1"
+    row = irr["term"] == "x1"
     b, se = r.coefficients["x1"], r.std_errors["x1"]
-    npt.assert_allclose(irr.loc[row, "IRR"].iloc[0], np.exp(b), rtol=0, atol=1e-12)
+    npt.assert_allclose(irr.loc[row, "estimate"].iloc[0], np.exp(b), rtol=0, atol=1e-12)
     # delta-method SE: irr_se = irr * se
-    npt.assert_allclose(irr.loc[row, "Std Err"].iloc[0], np.exp(b) * se, rtol=0, atol=1e-12)
+    npt.assert_allclose(irr.loc[row, "std_error"].iloc[0], np.exp(b) * se, rtol=0, atol=1e-12)
     # CI is the exponentiated coefficient CI
-    npt.assert_allclose(irr.loc[row, "0.025"].iloc[0],
+    npt.assert_allclose(irr.loc[row, "conf_low"].iloc[0],
                         np.exp(r.conf_int.loc["x1", "lower"]), rtol=0, atol=1e-10)
-    npt.assert_allclose(irr.loc[row, "0.975"].iloc[0],
+    npt.assert_allclose(irr.loc[row, "conf_high"].iloc[0],
                         np.exp(r.conf_int.loc["x1", "upper"]), rtol=0, atol=1e-10)
 
     mar = r.margins()
-    npt.assert_allclose(mar.loc[mar["Variable"] == "x1", "dy/dx"].iloc[0],
+    npt.assert_allclose(mar.loc[mar["term"] == "x1", "estimate"].iloc[0],
                         r.coefficients["x1"] * r.fitted_values.mean(), rtol=0, atol=1e-9)
 
     mu = r.predict()

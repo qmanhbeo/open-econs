@@ -52,10 +52,10 @@ S = read_stata("gmm")
 
 # Exactly-identified: Z = [intercept, z1, z2] (3 instruments = 3 params);
 # expression form with winitial(identity) = 2SLS, matches OE to <=1e-7.
-EID = "y ~ x1 + x2 | z1 + z2"
+EID = "y ~ 1 | x1 + x2 ~ z1 + z2"
 # Over-identified: Z = [intercept, z1..z5] (6 instruments, 3 params, 3 df);
 # instruments()+winitial(unadjusted) = standard 2SLS one-step.
-OID = "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5"
+OID = "y ~ 1 | x1 + x2 ~ z1 + z2 + z3 + z4 + z5"
 
 
 def _b(sfx):

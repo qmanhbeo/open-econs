@@ -52,7 +52,7 @@ def test_fixest_backend_cluster():
         [r.coefficients["x1"], r.coefficients["x2"],
          r.std_errors["x1"], r.std_errors["x2"],
          r.deviance, r.llf, r.pseudo_r2,
-         irr.loc[irr["Variable"] == "x1", "IRR"].iloc[0]],
+         irr.loc[irr["term"] == "x1", "estimate"].iloc[0]],
         [R["b_x1"], R["b_x2"], R["se_x1_fixest"], R["se_x2_fixest"],
          R["deviance"], R["loglik"], R["pseudo_r2"], float(np.exp(R["b_x1"]))],
         rtol=0, atol=1e-6,

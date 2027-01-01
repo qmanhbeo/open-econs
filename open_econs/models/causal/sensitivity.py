@@ -71,7 +71,7 @@ class RosenbaumBoundsResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         return pd.DataFrame({
-            "Gamma": self._gamma,
+            "gamma": self._gamma,
             "lower_bound_p": self._p_lower,
             "upper_bound_p": self._p_upper,
         })
@@ -86,7 +86,7 @@ class RosenbaumBoundsResult(BaseModel):
             f"Critical Gamma (p_up > 0.05):  {cg_str}\n"
             f"================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = self.tidy().rename(columns={"gamma": "Gamma"}).to_string(index=False)
         return header + tbl + "\n================================================================\n"
 
 

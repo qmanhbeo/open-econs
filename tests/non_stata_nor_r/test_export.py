@@ -19,7 +19,7 @@ def test_latex_html_run_on_all_result_types():
     z = x + rng.normal(size=n * T)
     df["z"] = z
     ols_r = oe.ols("y ~ x", data=df)
-    iv_r = oe.iv("y ~ x | z", data=df)
+    iv_r = oe.iv("y ~ 1 | x ~ z", data=df)
 
     pc = oe.PanelContext(df, entity="firm", time="year")
     fe_r = pc.fe("y ~ x")

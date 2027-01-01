@@ -192,9 +192,9 @@ class TestNLSResultInterface:
 
         t = r.tidy()
         assert list(t.columns) == [
-            "Variable", "Coef", "Std Err", "t", "P>|t|", "0.025", "0.975",
+            "term", "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high",
         ]
-        assert list(t["Variable"]) == ["a", "b", "c"]
+        assert list(t["term"]) == ["a", "b", "c"]
         assert "Nonlinear Least Squares" in r.summary()
 
         v = r.vcov()

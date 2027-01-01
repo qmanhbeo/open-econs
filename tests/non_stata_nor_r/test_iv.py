@@ -43,13 +43,14 @@ def df_hac() -> pd.DataFrame:
 
 
 def test_iv_result_api(df_iv, tmp_path):
-    with pytest.warns(FutureWarning, match="legacy IV syntax"):
-        r = oe.iv("y ~ x | z1 + z2", data=df_iv)
+    with pytest.raises(ValueError, match="removed in open-econs 2.0"):
+        oe.iv("y ~ x | z1 + z2", data=df_iv)
+    r = oe.iv("y ~ 1 | x ~ z1 + z2", data=df_iv)
     assert list(r.coefficients.index) == ["Intercept", "x"]
     assert r.nobs == len(df_iv)
     tidy = r.tidy()
-    assert set(tidy.columns) == {"Variable", "Coef", "Std Err", "z", "P>|z|", "0.025", "0.975"}
-    assert list(tidy["Variable"]) == ["Intercept", "x"]
+    assert set(tidy.columns) == {"term", "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high"}
+    assert list(tidy["term"]) == ["Intercept", "x"]
     assert "IV-2SLS" in r.summary()
     assert (r.conf_int["lower"] < r.conf_int["upper"]).all()
     assert r.vcov().shape == (2, 2)
@@ -89,7 +90,7 @@ def test_iv_labels_coefficients_by_variable_name(df_iv, kwargs):
     r = oe.iv("y ~ w | x ~ z1 + z2", data=df_iv, **kwargs)
     expected = ["w", "x"] if "entity" in kwargs else ["Intercept", "w", "x"]
     for labels in (r.coefficients.index, r.std_errors.index, r.conf_int.index,
-                   r.vcov().index, r.tidy()["Variable"]):
+                   r.vcov().index, r.tidy()["term"]):
         assert list(labels) == expected
     assert list(r.first_stage_f.index) == ["x"]
 
@@ -98,7 +99,7 @@ def test_iv_labels_coefficients_by_variable_name(df_iv, kwargs):
     "formula, kwargs, exc, match",
     [
         ("y ~ x", {}, ValueError, "three-part"),
-        ("y ~ nonexistent | z1 + z2", {}, ValueError, "Column.*not found"),
+        ("y ~ 1 | nonexistent ~ z1 + z2", {}, ValueError, "Column.*not found"),
         ("y ~ w | x ~ z1", {"vcov": "cluster"}, ValueError, "cluster"),
         ("y ~ w | x ~ z1", {"cluster": "nope"}, ValueError, "not found"),
         ("y ~ w | x ~ z1", {"cluster": ["firm", "w"]}, NotImplementedError, "multi-way"),

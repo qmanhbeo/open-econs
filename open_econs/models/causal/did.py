@@ -12,6 +12,7 @@ from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs.core.base import BaseModel
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.core.tidy import stata_table
 
 
 class DiDResult(BaseModel):
@@ -78,13 +79,13 @@ class DiDResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "t": self.t_stats.values,
-            "P>|t|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.t_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -112,7 +113,7 @@ class DiDResult(BaseModel):
             f"{di_str}"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "t").to_string(index=False)
         return (
             header + tbl +
             "\n======================================================================\n"
@@ -426,13 +427,13 @@ class EventStudyResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "t": self.t_stats.values,
-            "P>|t|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.t_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -447,7 +448,7 @@ class EventStudyResult(BaseModel):
             f"Adj. R-squared:              {self.adj_r_squared:.6f}\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "t").to_string(index=False)
         return (
             header + tbl +
             "\n======================================================================\n"
@@ -466,12 +467,12 @@ class EventStudyResult(BaseModel):
         ax.axhline(0, color="gray", linestyle="--", linewidth=1)
         ax.axvline(-0.5, color="gray", linestyle=":", linewidth=1, alpha=0.5)
         ax.errorbar(
-            ev["period"], ev["coef"],
-            yerr=ev["ci_upper"] - ev["coef"],
+            ev["period"], ev["estimate"],
+            yerr=ev["conf_high"] - ev["estimate"],
             fmt="o-", capsize=3, capthick=1, markersize=5,
         )
         ax.fill_between(
-            ev["period"], ev["ci_lower"], ev["ci_upper"],
+            ev["period"], ev["conf_low"], ev["conf_high"],
             alpha=0.15,
         )
         ax.set_xlabel("Event time")
@@ -753,9 +754,9 @@ def _event_study_fit(
 
     ev_df = pd.DataFrame({
         "period": event_periods,
-        "coef": event_coefs,
-        "ci_lower": event_lower,
-        "ci_upper": event_upper,
+        "estimate": event_coefs,
+        "conf_low": event_lower,
+        "conf_high": event_upper,
     }).sort_values("period").reset_index(drop=True)
 
     return EventStudyResult(

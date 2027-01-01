@@ -16,6 +16,7 @@ from statsmodels.discrete.discrete_model import Logit as _Logit
 from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.tidy import stata_table
 
 
 class PSMResult(BaseModel):
@@ -124,12 +125,12 @@ class PSMResult(BaseModel):
     def tidy(self) -> pd.DataFrame:
         return pd.DataFrame({
             "term": ["ATE"],
-            "coef": [self.effect],
-            "std_err": [self.se],
-            "z": [self.z_stat],
-            "P>|z|": [self.p_value],
-            "0.025": [self.conf_int_lower],
-            "0.975": [self.conf_int_upper],
+            "estimate": [self.effect],
+            "std_error": [self.se],
+            "statistic": [self.z_stat],
+            "p_value": [self.p_value],
+            "conf_low": [self.conf_int_lower],
+            "conf_high": [self.conf_int_upper],
         })
 
     def summary(self) -> str:
@@ -143,7 +144,7 @@ class PSMResult(BaseModel):
             f"Control:                     {self.n_control}\n"
             f"================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False)
         return header + tbl + "\n================================================================\n"
 
     def balance(

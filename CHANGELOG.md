@@ -62,6 +62,30 @@ This part covers standard errors.
 - **`seed=` takes an int or a `numpy.random.Generator`** (`did_cs`,
   `oaxaca`, `quantile_reg`). An int gives the same draws as in 1.x.
 
+### 2.0 (breaking): machine-readable tables
+
+- **One set of `tidy()` columns.** Every coefficient or effect table,
+  including `margins()`, `irr()`, `event_coefficients` and the `did_cs`
+  ATT tables, uses `term`, `estimate`, `std_error`, `statistic`,
+  `p_value`, `conf_low`, `conf_high` (was `Variable`, `Coef`, `Std Err`,
+  `t`/`z`, `P>|t|`/`P>|z|`, `0.025`, `0.975`, with variants such as
+  `dy/dx`, `IRR`, `coef`/`std_err`, `ci_lower`/`ci_upper`). Identifying
+  columns come first (`outcome` in `mlogit`) or after the seven (`cohort`,
+  `time`, `lead` in `did_cs`). `summary()` still prints Stata's labels.
+  Test results use `statistic` / `p_value` (was `pvalue`); `hausman().tidy()`
+  is one row; `rdd().tidy()` and `density_test().tidy()` add a normal 95%
+  interval; other tables use snake_case (`gamma`, `donor`, `weight`).
+  `diagnostics_table()` columns are `statistic` / `p_value` (was `stat` /
+  `pvalue`).
+- **Fix: `oaxaca` two-fold standard errors were swapped.** statsmodels
+  returns them as `[unexplained, explained]`, and `tidy()` paired them with
+  the rows in table order, so the explained part showed the unexplained
+  part's SE and the reverse. `tidy()` now matches them by name.
+- **Removed:** the two-part IV formula `y ~ x | z` (in `iv` and `gmm`),
+  which treated every regressor as endogenous and warned since 1.x; write
+  `y ~ 1 | x ~ z`. The dict-returning `OLSResult.diagnostics()`; use
+  `diagnostics_table()`.
+
 ### Dependencies
 
 Works with current pyfixest, statsmodels and arch releases. No API changes,

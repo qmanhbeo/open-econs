@@ -34,7 +34,7 @@ def test_ols_result_api(df_ols, tmp_path):
                         r.coefficients.values, rtol=0, atol=0)
 
     tidy = r.tidy()
-    assert set(tidy.columns) == {"Variable", "Coef", "Std Err", "t", "P>|t|", "0.025", "0.975"}
+    assert set(tidy.columns) == {"term", "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high"}
     assert len(tidy) == 3
     assert list(r.conf_int.columns) == ["lower", "upper"]
     assert (r.conf_int["lower"] < r.conf_int["upper"]).all()
@@ -45,11 +45,13 @@ def test_ols_result_api(df_ols, tmp_path):
                   "Condition No.", "Jarque-Bera", "Durbin-Watson", "Ramsey RESET"):
         assert token in s, token
     assert "N/A" not in s.split("Log-Likelihood:")[1].split("\n")[0]
-    diag = r.diagnostics()
+    diag = r.diagnostics_table().set_index("test")
+    assert list(diag.columns) == ["statistic", "p_value", "df"]
     for key in ("jarque_bera", "durbin_watson", "breusch_pagan", "ramsey_reset"):
-        stat, pval = diag[key]
-        assert isinstance(stat, float)
+        assert np.isfinite(diag.loc[key, "statistic"])
+        pval = diag.loc[key, "p_value"]
         assert pval >= 0 or np.isnan(pval)
+    assert not hasattr(r, "diagnostics")
 
     assert len(r.predict()) == r.nobs
     pred = r.predict(df_ols.head(10))
@@ -64,7 +66,7 @@ def test_ols_result_api(df_ols, tmp_path):
     data = json.loads(path.read_text())
     assert "formula" in data and "results" in data
     r.export(str(tmp_path / "test.csv"))
-    assert "Coef" in pd.read_csv(tmp_path / "test.csv").columns
+    assert "estimate" in pd.read_csv(tmp_path / "test.csv").columns
     with pytest.raises(NotImplementedError, match="Only .json"):
         r.export(str(tmp_path / "result.md"))
     with pytest.raises(NotImplementedError, match="export"):

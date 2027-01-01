@@ -57,7 +57,7 @@ res.tidy()                 # donor weights W
 ```
 
 ```
-  Donor  Weight
+  donor  weight
 0    d0    0.40
 1    d1    0.35
 2    d2    0.25

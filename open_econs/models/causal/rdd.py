@@ -24,6 +24,8 @@ from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 
+_Z975 = float(_norm.ppf(0.975))
+
 try:
     from rdrobust import rdrobust as _rdrobust
 
@@ -79,10 +81,12 @@ class RDResult(BaseModel):
     def tidy(self) -> pd.DataFrame:
         return pd.DataFrame({
             "term": ["discontinuity"],
-            "coef": [self.effect],
-            "std_err": [self.se],
-            "z": [self.z_stat],
-            "P>|z|": [self.p_value],
+            "estimate": [self.effect],
+            "std_error": [self.se],
+            "statistic": [self.z_stat],
+            "p_value": [self.p_value],
+            "conf_low": [self.effect - _Z975 * self.se],
+            "conf_high": [self.effect + _Z975 * self.se],
         })
 
     def summary(self) -> str:
@@ -710,18 +714,22 @@ class DensityTestResult(BaseModel):
         self._freeze()
 
     def tidy(self) -> pd.DataFrame:
-        return pd.DataFrame({
-            "term": [
-                "theta (fhat_r - fhat_l)", "se", "z", "P>|z|",
-                "fhat_left", "fhat_right", "h_left", "h_right",
-                "n_left", "n_right", "backend",
-            ],
-            "value": [
-                self.theta, self.se, self.z_stat, self.p_value,
-                self.fhat_left, self.fhat_right, self.h_left, self.h_right,
-                self.n_left, self.n_right, self.backend,
-            ],
-        })
+        return pd.DataFrame([{
+            "term": "theta",
+            "estimate": self.theta,
+            "std_error": self.se,
+            "statistic": self.z_stat,
+            "p_value": self.p_value,
+            "conf_low": self.theta - _Z975 * self.se,
+            "conf_high": self.theta + _Z975 * self.se,
+            "fhat_left": self.fhat_left,
+            "fhat_right": self.fhat_right,
+            "h_left": self.h_left,
+            "h_right": self.h_right,
+            "n_left": self.n_left,
+            "n_right": self.n_right,
+            "backend": self.backend,
+        }])
 
     def summary(self) -> str:
         return (
