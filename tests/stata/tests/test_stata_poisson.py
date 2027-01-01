@@ -63,6 +63,6 @@ def test_poisson_nonclustered_se_matches_ppmlhdfe():
     methodology/limited/poisson.md §2.4.
     """
     r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"],
-                cov_type="nonrobust", vcov_backend="stata")
+                vcov="iid", vcov_backend="stata")
     npt.assert_allclose([r.std_errors["x1"], r.std_errors["x2"]],
                         [STATA["se_x1_iid"], STATA["se_x2_iid"]], rtol=0, atol=1e-6)

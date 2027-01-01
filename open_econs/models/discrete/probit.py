@@ -4,6 +4,7 @@ import pandas as pd
 import statsmodels.api as sm
 
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs.core.results import BinaryResult
 from open_econs.core.cov_type import validate_cov_type
@@ -12,7 +13,7 @@ from open_econs.core.cov_type import validate_cov_type
 def probit(
     formula: str,
     data: pd.DataFrame,
-    cov_type: str = "nonrobust",
+    vcov: str | None = None,
 ) -> BinaryResult:
     """Estimate a binary probit model.
 
@@ -22,8 +23,12 @@ def probit(
         Two-sided formula string, e.g. ``"y ~ x1 + x2"``.
     data : pd.DataFrame
         Data containing all variables referenced in *formula*.
-    cov_type : str, default "nonrobust"
-        Covariance estimator type. Use ``"HC0"`` for robust SEs.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): HC1, the sandwich times N/(N-1) that Stata
+        ``probit, vce(robust)`` reports.  Also ``"iid"`` (OIM, Stata's
+        default), ``"HC0"`` (plain sandwich), ``"HC1"``.
 
     Returns
     -------
@@ -37,6 +42,23 @@ def probit(
     >>> r.tidy()
     >>> r.margins()
     """
+    vcov_token = resolve_vcov(
+        vcov, estimator="probit()", accepted={"iid", "HC0", "HC1"},
+    )
+    _internal_cov = {"iid": "nonrobust"}.get(vcov_token, vcov_token)
+    result = _probit_fit(
+        formula=formula,
+        data=data,
+        cov_type=_internal_cov,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _probit_fit(
+    formula: str,
+    data: pd.DataFrame,
+    cov_type: str = "nonrobust",
+) -> BinaryResult:
     call = _capture_call(formula=formula, cov_type=cov_type, model_type="probit")
 
     cov_type = validate_cov_type(

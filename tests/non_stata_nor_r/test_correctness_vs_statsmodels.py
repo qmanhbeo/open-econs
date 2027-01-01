@@ -17,7 +17,7 @@ import open_econs as oe
 def test_ols_t_stats_and_p_values_match_statsmodels(df_ols):
     X = sm.add_constant(df_ols[["education", "age"]])
     sm_r = sm.OLS(df_ols["income"], X).fit(cov_type="nonrobust")
-    oe_r = oe.ols("income ~ education + age", data=df_ols, cov_type="nonrobust")
+    oe_r = oe.ols("income ~ education + age", data=df_ols, vcov="iid")
     npt.assert_allclose(oe_r.t_stats.values, sm_r.tvalues, rtol=1e-8)
     npt.assert_allclose(oe_r.p_values.values, sm_r.pvalues, rtol=1e-6)
 

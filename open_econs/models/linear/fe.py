@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs._internal import pyfixest_compat as _pfc
 from open_econs._internal.errors import VcovTypeNotSupportedError
@@ -20,7 +21,7 @@ def fe(
     time: str | None = None,
     fixed_effects: list[str] | None = None,
     cluster: str | list[str] | None = None,
-    cov_type: str = "HC1",
+    vcov: str | None = None,
     lags: int | None = None,
     hac_adjust: bool = False,
 ) -> OLSResult:
@@ -58,22 +59,20 @@ def fe(
         Internally this maps to ``pyfixest``'s ``| f1 + f2 + ...`` syntax.
     cluster : str or list of str, optional
         Column name(s) for cluster-robust standard errors. Takes precedence
-        over ``cov_type="HAC"`` (cluster-robust is used when both are given).
+        over ``vcov="HAC"`` (cluster-robust is used when both are given).
         Passing a *list* requests multi-way clustering (e.g.
         ``["firm", "year"]``).
-    cov_type : str, default "HC1"
-        Covariance estimator type. Used when *cluster* is not set. Common
-        choices: ``"HC1"`` (default, matching Stata ``xtreg, fe``),
-        ``"HC0"``, ``"nonrobust"``. Set ``cov_type="HAC"`` to use Newey-West
-        (1987) panel-HAC standard errors.
-
-        .. note::
-           HC2 and HC3 are **not supported** for models with absorbed fixed
-           effects (the leverage adjustments are invalid once FEs are absorbed).
-           Use ``cov_type="HC1"`` instead.  This matches ``pyfixest``'s
-           behaviour and is statistically correct.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): cluster-robust on *entity* when it is given (Stata
+        ``xtreg, fe vce(robust)``), HC1 with ``fixed_effects=`` only, or
+        cluster-robust on *cluster* when given.  Also ``"iid"``, ``"HC0"``,
+        ``"HC1"``, ``"cluster"``, ``"HAC"``.  HC2/HC3 raise
+        ``VcovTypeNotSupportedError`` because leverage is undefined once fixed
+        effects are absorbed.
     lags : int, optional
-        Number of lags for Newey-West HAC (required when ``cov_type="HAC"``).
+        Number of lags for Newey-West HAC (required when ``vcov="HAC"``).
     hac_adjust : bool, default False
         Degrees-of-freedom correction for Newey-West HAC standard errors.
 
@@ -116,11 +115,11 @@ def fe(
     retains the original ``statsmodels``-based implementation.
 
     Arbitrary N-way FE (3+) are only supported on the pyfixest path (non-HAC).
-    Passing ``cov_type="HAC"`` with more than two fixed-effect columns raises
+    Passing ``vcov="HAC"`` with more than two fixed-effect columns raises
     ``ValueError``.
 
     **Breaking changes** (v1.1):
-    - The default ``cov_type`` changed from ``"HC2"`` to ``"HC1"``.  HC2/HC3
+    - The default ``vcov`` changed from ``"HC2"`` to ``"HC1"``.  HC2/HC3
       are now forbidden for FE models because the leverage adjustments in
       HC2/HC3 are invalid once fixed effects are absorbed.  This matches
       ``pyfixest``'s convention.
@@ -137,6 +136,43 @@ def fe(
     >>> # 3-way fixed effects
     >>> r = oe.fe("y ~ x1", data=df, fixed_effects=["firm", "year", "industry"])
     """
+    _cluster_eff = cluster
+    if (
+        cluster is None and entity is not None
+        and (vcov is None or vcov.strip().lower() in ("cluster", "clustered", "crv1"))
+    ):
+        # Panel default: cluster on the entity, as Stata's xtreg, fe vce(robust).
+        _cluster_eff = entity
+    vcov_token = resolve_vcov(
+        vcov, estimator="fe()", cluster=_cluster_eff,
+        accepted={"iid", "HC0", "HC1", "HC2", "HC3", "cluster", "HAC"},
+    )
+    _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
+    result = _fe_fit(
+        formula=formula,
+        data=data,
+        entity=entity,
+        time=time,
+        fixed_effects=fixed_effects,
+        cluster=_cluster_eff,
+        cov_type=_internal_cov,
+        lags=lags,
+        hac_adjust=hac_adjust,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _fe_fit(
+    formula: str,
+    data: pd.DataFrame,
+    entity: str | None = None,
+    time: str | None = None,
+    fixed_effects: list[str] | None = None,
+    cluster: str | list[str] | None = None,
+    cov_type: str = "HC1",
+    lags: int | None = None,
+    hac_adjust: bool = False,
+) -> OLSResult:
     call = _capture_call(
         formula=formula, entity=entity, time=time, fixed_effects=fixed_effects,
         cluster=cluster, cov_type=cov_type,

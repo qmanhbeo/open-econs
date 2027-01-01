@@ -91,7 +91,7 @@ class TestCurveFitParity:
     def test_exponential_decay(self, exp_data):
         df = exp_data
         r = oe.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
-                   cov_type="nonrobust")
+                   vcov="iid")
 
         popt, pcov = curve_fit(
             lambda x, a, b, c: a * np.exp(-b * x) + c,
@@ -152,7 +152,7 @@ class TestRnlsParity:
         rdata = read_r("nls_iid")
 
         r_oe = oe.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
-                      cov_type="nonrobust")
+                      vcov="iid")
         for name in ("a", "b", "c"):
             d_coef = abs(rdata["coef"][name] - float(r_oe.coefficients[name]))
             d_se = abs(rdata["se"][name] - float(r_oe.std_errors[name]))
@@ -162,7 +162,7 @@ class TestRnlsParity:
         # HC1 (Stata `nl vce(robust)`) has no committed fixture: only assert
         # the robust SE is finite and positive.
         r_hc1 = oe.nls("y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
-                       cov_type="HC1")
+                       vcov="HC1")
         assert np.all(np.isfinite(r_hc1.std_errors.values))
         assert np.all(r_hc1.std_errors.values > 0)
 
@@ -172,9 +172,9 @@ class TestRnlsParity:
 class TestClusterVsRobust:
     def test_cluster_se_larger_than_robust(self, clustered):
         df = clustered
-        robust = oe.nls("y ~ a*x+c", df, {"a": 1.0, "c": 0.0}, cov_type="HC2")
+        robust = oe.nls("y ~ a*x+c", df, {"a": 1.0, "c": 0.0}, vcov="HC2")
         cluster = oe.nls(
-            "y ~ a*x+c", df, {"a": 1.0, "c": 0.0}, cov_type="cluster", cluster="cid"
+            "y ~ a*x+c", df, {"a": 1.0, "c": 0.0}, vcov="cluster", cluster="cid"
         )
         assert np.allclose(
             cluster.coefficients.values, robust.coefficients.values, atol=1e-10
@@ -220,10 +220,10 @@ class TestNLSResultInterface:
         df["t"] = np.arange(len(df))
         r = oe.nls(
             "y ~ a*exp(-b*x)+c", df, {"a": 1.0, "b": 1.0, "c": 0.0},
-            cov_type="HAC", max_lags=2, time="t",
+            vcov="HAC", max_lags=2, time="t",
         )
         assert r.call["time"] == "t"
-        assert "HAC" in r.cov_type
+        assert "HAC" in r.vcov_label
 
 
 # ── 6. error cases ────────────────────────────────────────────────────────
@@ -239,9 +239,9 @@ class TestErrorCases:
         # on set iteration order, i.e. PYTHONHASHSEED.)
         (_EXP, {"a": 1.0, "b": 1.0, "c": 0.0, "x": 0.0}, {}, "both a parameter"),
         ("y ~ a*exp(-b*zz)+c", _ABC, {}, "neither a key"),
-        (_EXP, _ABC, {"cov_type": "cluster"}, "cluster= must be provided"),
-        (_EXP, _ABC, {"cov_type": "HAC"}, "max_lags= must be provided"),
-        (_EXP, _ABC, {"cov_type": "HAC", "max_lags": 2, "time": "nonexistent"},
+        (_EXP, _ABC, {"vcov": "cluster"}, "needs cluster="),
+        (_EXP, _ABC, {"vcov": "HAC"}, "max_lags= must be provided"),
+        (_EXP, _ABC, {"vcov": "HAC", "max_lags": 2, "time": "nonexistent"},
          "not found"),
     ], ids=["param-data-collision", "typo", "cluster-required",
             "hac-max-lags", "time-not-column"])

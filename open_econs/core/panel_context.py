@@ -13,7 +13,7 @@ from open_econs.core.panel_results import (
     _re_result_from_fit,
 )
 from open_econs.core.results import OLSResult
-from open_econs.core.cov_type import validate_cov_type
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 
 
 _UNSET = object()  # sentinel to distinguish "not passed" from explicit None
@@ -122,58 +122,41 @@ class PanelContext:
     def pooled(
         self,
         formula: str,
-        cov_type: str = "unadjusted",
+        vcov: str | None = None,
         cluster: str | None = None,
         entity: str | None = None,
         time: str | None = None,
     ) -> Any:
         """Pooled OLS (constant coefficients across entities and time).
 
-        When the panel ``entity`` is known (either from the context or via the
-        ``entity`` argument) standard errors default to panel-robust
-        cluster-by-entity inference, matching Stata's ``xtreg, vce(cluster)``
-        for a pooled specification.  Pass ``cluster`` to override, or
-        ``cov_type="nonrobust"`` with ``cluster=None`` for iid errors.
+        Standard errors default to clustering on the panel entity when it is
+        known (from the context or the ``entity`` argument), matching Stata's
+        ``regress, vce(cluster id)`` for a pooled specification, and to HC1
+        otherwise.  ``vcov`` takes the shared vocabulary of :func:`oe.ols`
+        (``"iid"``, ``"HC0"``–``"HC3"``, ``"cluster"``); pass another
+        ``cluster`` column to cluster on it instead.
         """
-        cov_type = validate_cov_type(
-            cov_type,
-            accepted={"unadjusted", "nonrobust", "HC0", "HC1", "HC2", "HC3"},
-            estimator="PanelContext.pooled()",
-        )
-
         from open_econs.models.linear.ols import ols as _ols
 
         ent = entity if entity is not None else self._entity
-        # linearmodels uses "unadjusted"; statsmodels uses "nonrobust".
-        sm_cov = "nonrobust" if cov_type == "unadjusted" else cov_type
-        # Pooled OLS defaults to panel-robust (cluster-by-entity) inference when
-        # the panel entity is known, matching Stata's xtreg, vce(cluster) for a
-        # pooled model.  Pass cov_type="nonrobust" (with cluster=None) for iid
-        # errors, or an explicit cluster column to override.
-        if cluster is not None:
-            use_cluster = cluster
-        elif ent is not None and cov_type != "nonrobust":
-            use_cluster = ent
-        else:
-            use_cluster = None
-        return _ols(
-            formula=formula, data=self._data, cov_type=sm_cov, cluster=use_cluster,
-        )
+        if cluster is None and ent is not None and (
+            vcov is None or vcov.strip().lower() in ("cluster", "clustered", "crv1")
+        ):
+            cluster = ent
+        return _ols(formula=formula, data=self._data, vcov=vcov, cluster=cluster)
 
     def driscoll_kraay(
         self,
         formula: str,
-        cov_type: str = "kernel",
+        vcov: str | None = None,
         lags: int | None = None,
         kernel: str | None = None,
     ) -> Any:
         """Pooled OLS with Driscoll-Kraay (panel HAC / Newey-West) SEs.
 
-        ``cov_type`` accepts ``"kernel"`` (the historical linearmodels name) or
-        ``"HAC"`` (this project's preferred name, matching ``ols``/``fe``/``nls``).
-        Both spellings invoke the same linearmodels Driscoll-Kraay estimator and
-        therefore produce identical results. ``"HAC"`` is the recommended spelling
-        going forward; ``"kernel"`` is retained for backward compatibility.
+        Driscoll-Kraay is a panel HAC estimator, so ``vcov`` accepts only
+        ``None`` or ``"HAC"`` (aliases ``"kernel"``, ``"driscoll-kraay"``);
+        results report ``vcov_type == "HAC"``.
 
         The Driscoll-Kraay estimator is a period-aggregation (Arellano /
         Driscoll-Kraay) Bartlett-kernel Newey-West long-run variance: the score
@@ -187,8 +170,8 @@ class PanelContext:
 
         Parameters
         ----------
-        cov_type : {"kernel", "HAC"}, default "kernel"
-            Which name to use for the panel-HAC estimator. Both are aliases.
+        vcov : {None, "HAC"}, default None
+            Only the Driscoll-Kraay panel HAC is available here.
         lags : int, optional
             HAC bandwidth (maximum lag). Maps to linearmodels' ``bandwidth``.
             If omitted, linearmodels' rule-of-thumb ``floor(4 * (T / 100) ** (2 / 9))``
@@ -202,17 +185,17 @@ class PanelContext:
         """
         from linearmodels.panel import PooledOLS
 
-        cov_type = validate_cov_type(
-            cov_type,
-            accepted={"kernel", "HAC"},
-            estimator="PanelContext.driscoll_kraay()",
+        vcov_token = resolve_vcov(
+            vcov, estimator="PanelContext.driscoll_kraay()", robust=None,
+            default="HAC", accepted={"HAC"},
+            extra={"kernel": "HAC", "driscoll-kraay": "HAC"},
         )
         pdf = self._panel_index(require=True)
         re_formula = self._ensure_intercept(formula)
         call = self._capture(
             formula=formula, method="driscoll_kraay",
             entity=self._entity, time=self._time,
-            cov_type=cov_type, lags=lags, kernel=kernel,
+            vcov=vcov_token, lags=lags, kernel=kernel,
         )
         cov_config: dict[str, Any] = {"cov_type": "kernel"}
         if lags is not None:
@@ -220,19 +203,23 @@ class PanelContext:
         if kernel is not None:
             cov_config["kernel"] = kernel
         fit = PooledOLS.from_formula(re_formula, pdf).fit(**cov_config)
-        return _panel_ols_result(
+        return stamp_vcov(_panel_ols_result(
             OLSResult, formula, self._rhs(re_formula), fit, "driscoll-kraay", call,
-        )
+        ), vcov_token)
 
     def fe(
         self,
         formula: str,
-        cov_type: str = "HC1",
+        vcov: str | None = None,
         cluster: str | None = None,
         entity: str | object = _UNSET,
         time: str | object | None = _UNSET,
     ) -> Any:
-        """Fixed-effects (within) estimator using absorbed entity/time dummies."""
+        """Fixed-effects (within) estimator using absorbed entity/time dummies.
+
+        Same ``vcov`` vocabulary and defaults as :func:`oe.fe`: clustered on
+        the entity when it is known, HC1 otherwise.
+        """
         from open_econs.models.linear.fe import fe as _fe
         from typing import cast
 
@@ -244,30 +231,47 @@ class PanelContext:
             )
         return _fe(
             formula=formula, data=self._data, entity=ent, time=tm,
-            cov_type=cov_type, cluster=cluster,
+            vcov=vcov, cluster=cluster,
         )
 
     def re(
         self,
         formula: str,
-        cov_type: str = "unadjusted",
+        vcov: str | None = None,
     ) -> RandomEffectsResult:
-        """Random-effects (GLS) estimator with Swamy-Arora variance components."""
-        cov_type = validate_cov_type(
-            cov_type,
-            accepted={"unadjusted", "robust", "kernel", "clustered"},
-            estimator="PanelContext.re()",
+        """Random-effects (GLS) estimator with Swamy-Arora variance components.
+
+        ``vcov`` defaults to ``"iid"`` (Stata ``xtreg, re``), the one panel
+        estimator whose robust default is not yet checked against Stata; see
+        FUTURE_WORK.  Also ``"robust"``, ``"cluster"`` (on the entity) and
+        ``"HAC"`` (linearmodels' kernel estimator).
+        """
+        wants_cluster = vcov is not None and vcov.strip().lower() in (
+            "cluster", "clustered", "crv1",
         )
+        vcov_token = resolve_vcov(
+            vcov, estimator="PanelContext.re()", robust="robust", default="iid",
+            accepted={"iid", "robust", "cluster", "HAC"},
+            cluster=self._entity if wants_cluster else None,
+        )
+        lm_cov = {"iid": "unadjusted", "robust": "robust", "cluster": "clustered",
+                  "HAC": "kernel"}[vcov_token]
         from linearmodels.panel import RandomEffects
 
         pdf = self._panel_index(require=True)
         re_formula = self._ensure_intercept(formula)
         call = self._capture(
             formula=formula, method="random_effects",
-            entity=self._entity, time=self._time, cov_type=cov_type,
+            entity=self._entity, time=self._time, vcov=vcov_token,
         )
-        fit = RandomEffects.from_formula(re_formula, pdf).fit(cov_type=cov_type)
-        return _re_result_from_fit(formula, self._rhs(re_formula), fit, cov_type, call)
+        fit_kwargs: dict[str, Any] = {"cov_type": lm_cov}
+        if lm_cov == "clustered":
+            fit_kwargs["cluster_entity"] = True
+        fit = RandomEffects.from_formula(re_formula, pdf).fit(**fit_kwargs)
+        return stamp_vcov(
+            _re_result_from_fit(formula, self._rhs(re_formula), fit, lm_cov, call),
+            vcov_token,
+        )
 
     def diff(self, formula: str) -> FirstDifferenceResult:
         """First-difference estimator (removes time-invariant unobserved effects)."""
@@ -319,74 +323,63 @@ class PanelContext:
 
     # ── delegation to the cross-sectional estimators ───────────────
 
-    def ols(self, formula: str, cluster: str | None = None, cov_type: str = "HC2") -> Any:
-        """Fit OLS on the wrapped data. Delegates to :func:`open_econs.ols`; see that function for full argument meaning."""
-        from open_econs.models.linear.ols import ols as _ols
-
-        return _ols(formula=formula, data=self._data, cluster=cluster, cov_type=cov_type)
+    def _entity_cluster(self, vcov: str | None, cluster: str | None) -> str | None:
+        """Cluster on the context's entity unless told otherwise."""
+        if cluster is None and self._entity is not None and (
+            vcov is None or vcov.strip().lower() in ("cluster", "clustered", "crv1")
+        ):
+            return self._entity
+        return cluster
 
     def gmm(
         self,
         formula: str,
         *,
         step: str = "two-step",
-        cov_type: str | None = None,
+        vcov: str | None = None,
         cluster: str | None = None,
         **kwargs: Any,
     ) -> Any:
-        """Linear GMM (cross-sectional delegate).
+        """Linear GMM on the panel, clustered on the entity by default.
 
-        Thin wrapper around the top-level :func:`gmm` that forwards the
-        context's data (``self._data``).  When the caller does not supply
-        them, ``cluster`` defaults to the context's entity column and
-        ``cov_type`` defaults to ``"cluster"`` -- mirroring the default-context
-        injection convention of :meth:`pooled`; explicit ``cluster=`` /
-        ``cov_type=`` always win and are forwarded unchanged.  The top-level
-        estimator rejects a cluster with a non-cluster ``cov_type``, so no
-        entity cluster is injected in that case.
-
-        For dynamic panel models with lagged dependent variables and
-        instrument construction from the panel structure, see :meth:`abond`;
-        this method provides plain linear GMM with entity-clustering
-        convenience only.
+        Forwards to :func:`open_econs.gmm` with the context's data.  Unless
+        ``cluster=`` or a non-cluster ``vcov=`` is given, the standard errors
+        cluster on the context's entity.  For dynamic panels with lagged
+        dependent variables see :meth:`abond`.
         """
         from open_econs.models.linear.gmm import gmm as _gmm
 
-        use_cov = "cluster" if cov_type is None else cov_type
-        # Mirror PanelContext.pooled(): inject the entity cluster only when the
-        # covariance type is (or defaults to) clustering.
-        use_cluster = self._entity if (use_cov == "cluster" and cluster is None) else cluster
         return _gmm(
             formula=formula, data=self._data, step=step,
-            cov_type=use_cov, cluster=use_cluster, **kwargs,
+            vcov=vcov, cluster=self._entity_cluster(vcov, cluster), **kwargs,
         )
 
-    def logit(self, formula: str, cov_type: str = "nonrobust") -> Any:
-        """Fit logistic regression on the wrapped data. Delegates to :func:`open_econs.logit`."""
-        from open_econs.models.discrete.logit import logit as _logit
+    def did(
+        self, formula: str, treatment: str, post: str,
+        cluster: str | None = None, vcov: str | None = None,
+    ) -> Any:
+        """Two-way (static) DiD, clustered on the entity by default.
 
-        return _logit(formula=formula, data=self._data, cov_type=cov_type)
-
-    def probit(self, formula: str, cov_type: str = "nonrobust") -> Any:
-        """Fit probit regression on the wrapped data. Delegates to :func:`open_econs.probit`."""
-        from open_econs.models.discrete.probit import probit as _probit
-
-        return _probit(formula=formula, data=self._data, cov_type=cov_type)
-
-    def did(self, formula: str, treatment: str, post: str, cluster: str | None = None, cov_type: str = "HC2") -> Any:
-        """Two-way (static) DiD on the wrapped data. Delegates to :func:`open_econs.did`."""
+        Forwards to :func:`open_econs.did` with the context's data.
+        """
         from open_econs.models.causal.did import did as _did
 
         return _did(formula=formula, data=self._data, treatment=treatment, post=post,
-                    cluster=cluster, cov_type=cov_type)
+                    cluster=self._entity_cluster(vcov, cluster), vcov=vcov)
 
-    def event_study(self, formula: str, treatment: str, post: str, cluster: str | None = None,
-                    cov_type: str = "HC2", omitted_period: int = -1) -> Any:
-        """Event-study (leads/lags) DiD on the wrapped data. Delegates to :func:`open_econs.event_study`."""
+    def event_study(
+        self, formula: str, treatment: str, post: str,
+        cluster: str | None = None, vcov: str | None = None, omitted_period: int = -1,
+    ) -> Any:
+        """Event-study (leads/lags) DiD, clustered on the entity by default.
+
+        Forwards to :func:`open_econs.event_study` with the context's data.
+        """
         from open_econs.models.causal.did import event_study as _event_study
 
         return _event_study(formula=formula, data=self._data, treatment=treatment, post=post,
-                            cluster=cluster, cov_type=cov_type, omitted_period=omitted_period)
+                            cluster=self._entity_cluster(vcov, cluster), vcov=vcov,
+                            omitted_period=omitted_period)
 
     def balance(self, treatment: str, covariates: list[str] | None = None) -> pd.DataFrame:
         """Covariate balance table for ``treatment`` on the panel data. Delegates to :func:`open_econs.balance`."""

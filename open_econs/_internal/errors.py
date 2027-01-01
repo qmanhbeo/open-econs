@@ -105,18 +105,17 @@ class VcovTypeNotSupportedError(ValueError):
     degrees of freedom in a way that HC2/HC3's pointwise leverage adjustment
     does not account for.
 
-    Use ``cov_type="HC1"`` instead, which applies the simpler ``N/(N-K)``
+    Use ``vcov="HC1"`` instead, which applies the simpler ``N/(N-K)``
     correction and is valid post-absorption.  For clustered standard errors, use
     ``cluster=...`` instead.
     """
 
-    def __init__(self, cov_type: str) -> None:
+    def __init__(self, vcov: str) -> None:
         msg = (
-            f"cov_type={cov_type!r} is not supported for models with absorbed "
+            f"vcov={vcov!r} is not supported for models with absorbed "
             f"fixed effects. The leverage adjustments in HC2/HC3 are invalid "
-            f"once fixed effects are absorbed. Use cov_type='HC1' instead "
-            f"(or cov_type='CRV1' / cluster=... for clustered SEs). "
-            f"See CHANGELOG for details."
+            f"once fixed effects are absorbed. Use vcov='HC1' instead "
+            f"(or cluster=... for clustered SEs)."
         )
         super().__init__(msg)
-        self.cov_type = cov_type
+        self.vcov = vcov

@@ -43,7 +43,7 @@ CUTS = ["cut1", "cut2", "cut3"]
 @pytest.mark.parametrize("model", ["ologit", "oprobit"])
 def test_ordered_oim_parity(model):
     """Coefficients, cutpoints, log-likelihood and OIM SEs (one fit)."""
-    r = getattr(oe, model)(FORMULA, data=DF)
+    r = getattr(oe, model)(FORMULA, data=DF, vcov="iid")
     actual = [
         *r.coefficients[XS],
         *r.cutpoints[CUTS],
@@ -68,7 +68,7 @@ def test_ologit_robust_se():
     cumulative-cutpoint parameterization) and Stata's ``n/(n-1)`` small-sample
     factor. The OIM (nonrobust) SE is asserted in ``test_ordered_oim_parity``.
     """
-    r = oe.ologit(FORMULA, data=DF, cov_type="HC1")
+    r = oe.ologit(FORMULA, data=DF, vcov="HC1")
     npt.assert_allclose(
         r.std_errors[XS], [STATA[f"ologit_ser_{x}"] for x in XS], rtol=0, atol=1e-6
     )

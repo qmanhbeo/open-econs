@@ -22,11 +22,11 @@ S_IV_FE = read_stata("iv_fe")
     ("data", "formula", "kwargs", "stata", "exog"),
     [
         # Nonrobust just-identified IV-2SLS vs ``ivregress 2sls``.
-        ("df_iv", "y ~ x2 | x ~ z", {"cov_type": "nonrobust"}, S_IV, "x2"),
+        ("df_iv", "y ~ x2 | x ~ z", {"vcov": "iid"}, S_IV, "x2"),
         # Single-way cluster-robust vs ``ivregress, vce(cluster)``.
         ("df_iv_cluster", "y ~ w | x ~ z", {"cluster": "firm"}, S_IV_CLUSTER, "w"),
         # HC1 robust, overidentified vs ``ivregress, vce(robust)``.
-        ("df_iv_panel", "y ~ w | x ~ z1 + z2", {"cov_type": "robust"}, S_IV_ROBUST, "w"),
+        ("df_iv_panel", "y ~ w | x ~ z1 + z2", {"vcov": "robust"}, S_IV_ROBUST, "w"),
         # Cluster-robust, overidentified vs ``ivregress, vce(cluster id)``.
         ("df_iv_panel", "y ~ w | x ~ z1 + z2", {"cluster": "id"}, S_IV_CLUSTER_PANEL, "w"),
     ],
@@ -42,8 +42,8 @@ def test_iv_2sls(request, data, formula, kwargs, stata, exog):
         assert r.nobs == int(stata["N"])
 
 
-@pytest.mark.parametrize(("cov_type", "sfx"), [("nonrobust", "n"), ("robust", "r")])
-def test_iv_fe_xtivreg(df_iv_panel, cov_type, sfx):
+@pytest.mark.parametrize(("vcov", "sfx"), [("iid", "n"), ("robust", "r")])
+def test_iv_fe_xtivreg(df_iv_panel, vcov, sfx):
     """FE IV-2SLS (pyfixest within-path) matches Stata ``xtivreg, fe``.
 
     The within transform sweeps the intercept, so coefficients/SEs are the
@@ -53,7 +53,7 @@ def test_iv_fe_xtivreg(df_iv_panel, cov_type, sfx):
     cluster(id)``) -- NOT a heteroskedastic HC estimator.  OE reproduces this
     exactly via the ``fe_robust="xtivreg"`` toggle (default for FE).
     """
-    r = oe.iv("y ~ w | x ~ z1 + z2", data=df_iv_panel, entity="id", cov_type=cov_type)
+    r = oe.iv("y ~ w | x ~ z1 + z2", data=df_iv_panel, entity="id", vcov=vcov)
     npt.assert_allclose([r.coefficients["w"], r.coefficients["x"]],
                         [S_IV_FE[f"bw_{sfx}"], S_IV_FE[f"bx_{sfx}"]], rtol=1e-6)
     npt.assert_allclose([r.std_errors["w"], r.std_errors["x"]],

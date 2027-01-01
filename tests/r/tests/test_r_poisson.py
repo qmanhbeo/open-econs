@@ -60,7 +60,7 @@ def test_fixest_backend_cluster():
 
 
 @pytest.mark.parametrize("kwargs, suffix", [
-    ({"cov_type": "nonrobust"}, "iid"),
+    ({"vcov": "iid"}, "iid"),
     # fepois ssc(fixef.K=none, adj=FALSE, cluster.adj=TRUE) == Stata ppmlhdfe
     ({"cluster": "firm", "vcov_backend": "stata"}, "stata"),
 ], ids=["fixest-iid", "stata-backend-cluster"])

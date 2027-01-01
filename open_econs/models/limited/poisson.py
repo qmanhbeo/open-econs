@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs._internal import pyfixest_compat as _pfc
 from open_econs.core.results import CountResult
@@ -18,7 +19,7 @@ def poisson(
     entity: str | None = None,
     time: str | None = None,
     cluster: str | list[str] | None = None,
-    cov_type: str = "HC1",
+    vcov: str | None = None,
     vcov_backend: str = "fixest",
     offset: str | None = None,
     weights: str | None = None,
@@ -50,11 +51,13 @@ def poisson(
         Convenience two-way FE shorthand (mapped to ``fixed_effects``).
     cluster : str or list of str, optional
         Column(s) for cluster-robust (CRV1) standard errors; a list requests
-        multi-way clustering. Takes precedence over *cov_type*.
-    cov_type : str, default "HC1"
-        Heteroskedasticity-robust estimator used when *cluster* is not set.
-        One of ``"nonrobust"``, ``"HC1"``. (Poisson PML is robust; ``"HC1"`` is
-        the sandwich/robust meat, matching ``ppmlhdfe`` / ``fepois`` defaults.)
+        multi-way clustering. Takes precedence over *vcov*.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): cluster-robust on *entity* when it is given, HC1
+        otherwise, or cluster-robust on *cluster* when given.  Also ``"iid"``,
+        ``"HC1"``, ``"cluster"``.
     vcov_backend : {"fixest", "stata"}, default "fixest"
         Small-sample convention for the reported variance (rule-15 toggle).
         Only rescales the cluster/robust variance — point estimates, deviance,
@@ -90,6 +93,47 @@ def poisson(
     >>> r_stata = oe.poisson("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
     ...                      cluster="firm", vcov_backend="stata")
     """
+    _cluster_eff = cluster
+    if (
+        cluster is None and entity is not None
+        and (vcov is None or vcov.strip().lower() in ("cluster", "clustered", "crv1"))
+    ):
+        # Panel default: cluster on the entity.
+        _cluster_eff = entity
+    vcov_token = resolve_vcov(
+        vcov, estimator="poisson()", cluster=_cluster_eff,
+        accepted={"iid", "HC1", "cluster"},
+    )
+    _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
+    result = _poisson_fit(
+        formula=formula,
+        data=data,
+        fixed_effects=fixed_effects,
+        entity=entity,
+        time=time,
+        cluster=_cluster_eff,
+        cov_type=_internal_cov,
+        vcov_backend=vcov_backend,
+        offset=offset,
+        weights=weights,
+        separation_check=separation_check,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _poisson_fit(
+    formula: str,
+    data: pd.DataFrame,
+    fixed_effects: list[str] | None = None,
+    entity: str | None = None,
+    time: str | None = None,
+    cluster: str | list[str] | None = None,
+    cov_type: str = "HC1",
+    vcov_backend: str = "fixest",
+    offset: str | None = None,
+    weights: str | None = None,
+    separation_check: list[str] | None = None,
+) -> CountResult:
     call = _capture_call(
         formula=formula, fixed_effects=fixed_effects, entity=entity, time=time,
         cluster=cluster, cov_type=cov_type, vcov_backend=vcov_backend,

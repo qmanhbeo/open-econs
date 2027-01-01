@@ -49,9 +49,7 @@ def test_abond_recovery_dimensions_and_wrappers():
     assert r2.ar2_pvalue > 0.05
 
     pc = oe.PanelContext(df, entity="entity", time="time").abond("y ~ x")
-    ctx = oe.Context(df).abond("y ~ x", entity="entity", time="time")
     assert np.allclose(pc.coefficients.values, r.coefficients.values)
-    assert np.allclose(ctx.coefficients.values, r.coefficients.values)
 
 
 @pytest.mark.parametrize(

@@ -19,7 +19,8 @@ class BaseModel(ABC):
 
     formula: str = ""
     data_shape: tuple[int, int] = (0, 0)
-    cov_type: str = ""
+    vcov_label: str = ""
+    vcov_type: str = ""
     call: dict[str, Any] = {}
     timestamp: datetime = datetime.fromtimestamp(0)
     package_version: str = ""
@@ -115,7 +116,7 @@ class BaseModel(ABC):
     def to_dict(self) -> dict[str, Any]:
         """Return a JSON-serialisable dict of the result.
 
-        Includes ``formula``, ``nobs``, ``cov_type``, the captured ``call``,
+        Includes ``formula``, ``nobs``, ``vcov_type``, ``vcov_label``, the captured ``call``,
         ``timestamp``, ``package_version``, and the ``results`` rows built
         from ``.tidy()``.
         """
@@ -123,7 +124,8 @@ class BaseModel(ABC):
         return {
             "formula": self.formula,
             "nobs": self.data_shape[0],
-            "cov_type": self.cov_type,
+            "vcov_type": self.vcov_type,
+            "vcov_label": self.vcov_label,
             "call": {k: (str(v) if not isinstance(v, (str, int, float, bool, type(None))) else v) for k, v in self.call.items()},
             "timestamp": str(self.timestamp),
             "package_version": self.package_version,

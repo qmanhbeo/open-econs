@@ -47,7 +47,7 @@ def test_event_study_parity(df_es, prefix, formula, extra):
     differs, no downstream comparison is meaningful.
     """
     s = S_ES
-    r = oe.event_study(formula, data=df_es, treatment="treated", post="post")
+    r = oe.event_study(formula, data=df_es, treatment="treated", post="post", vcov="HC2")
 
     assert r.nobs == int(s[f"{prefix}N"])
     npt.assert_equal(r.nobs - len(r.coefficients), int(s[f"{prefix}df_r"]))

@@ -36,6 +36,7 @@ import pandas as pd
 from scipy.optimize import minimize, minimize_scalar
 
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs.core.results import NegBinResult
 from open_econs.core.cov_type import validate_cov_type
@@ -46,7 +47,7 @@ def nbreg(
     data: pd.DataFrame,
     fixed_effects: list[str] | None = None,
     cluster: str | list[str] | None = None,
-    cov_type: str = "HC1",
+    vcov: str | None = None,
     dispersion: str = "const",
     vcov_backend: str = "fixest",
     offset: str | None = None,
@@ -71,10 +72,12 @@ def nbreg(
         (no FE) is estimated, matching Stata ``nbreg`` / R ``glm.nb``.
     cluster : str or list of str, optional
         Column(s) for cluster-robust (CRV1) standard errors; a list requests
-        multi-way clustering. Takes precedence over *cov_type*.
-    cov_type : str, default "HC1"
-        Heteroskedasticity-robust estimator used when *cluster* is not set.
-        One of ``"nonrobust"``, ``"HC0"``, ``"HC1"``, ``"HC2"``, ``"HC3"``.
+        multi-way clustering. Takes precedence over *vcov*.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): HC1, or cluster-robust when *cluster* is given.
+        Also ``"iid"``, ``"HC0"``–``"HC3"``, ``"cluster"``.
     dispersion : {"const", "mean", "const_stata"}, default "const"
         Overdispersion structure (Stata ``nbreg, dispersion(...))`` naming).
 
@@ -116,6 +119,37 @@ def nbreg(
     >>> r = oe.nbreg("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
     ...              cluster="firm")                              # NB2 with FE
     """
+    _cluster_eff = cluster
+    vcov_token = resolve_vcov(
+        vcov, estimator="nbreg()", cluster=cluster,
+        accepted={"iid", "HC0", "HC1", "HC2", "HC3", "cluster"},
+    )
+    _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
+    result = _nbreg_fit(
+        formula=formula,
+        data=data,
+        fixed_effects=fixed_effects,
+        cluster=_cluster_eff,
+        cov_type=_internal_cov,
+        dispersion=dispersion,
+        vcov_backend=vcov_backend,
+        offset=offset,
+        weights=weights,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _nbreg_fit(
+    formula: str,
+    data: pd.DataFrame,
+    fixed_effects: list[str] | None = None,
+    cluster: str | list[str] | None = None,
+    cov_type: str = "HC1",
+    dispersion: str = "const",
+    vcov_backend: str = "fixest",
+    offset: str | None = None,
+    weights: str | None = None,
+) -> NegBinResult:
     call = _capture_call(
         formula=formula, fixed_effects=fixed_effects, cluster=cluster,
         cov_type=cov_type, dispersion=dispersion, vcov_backend=vcov_backend,

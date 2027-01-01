@@ -53,9 +53,6 @@ def test_binary_result_api(df_binary, model):
     with pytest.raises(AttributeError, match="immutable"):
         r.new_attr = 42
 
-    ctx = getattr(oe.Context(df_binary), model)("y ~ x1 + x2")
-    np.testing.assert_allclose(ctx.coefficients.values, r.coefficients.values)
-
 
 def test_logit_no_intercept_and_missing_column(df_binary):
     r = oe.logit("y ~ x1 + x2 - 1", data=df_binary)

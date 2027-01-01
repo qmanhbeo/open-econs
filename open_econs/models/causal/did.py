@@ -8,6 +8,7 @@ import pandas as pd
 
 from open_econs._version import __version__
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs.core.base import BaseModel
 from open_econs.core.cov_type import validate_cov_type
@@ -49,7 +50,7 @@ class DiDResult(BaseModel):
     ) -> None:
         self.formula = formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -105,7 +106,7 @@ class DiDResult(BaseModel):
             f"No. Observations:            {self.nobs}\n"
             f"R-squared:                   {self.r_squared:.6f}\n"
             f"Adj. R-squared:              {self.adj_r_squared:.6f}\n"
-            f"Covariance Type:             {self.cov_type}\n"
+            f"Covariance Type:             {self.vcov_label}\n"
             f"======================================================================\n"
             f"DiD coefficient ({self.treatment_var}#{self.post_var}):\n"
             f"{di_str}"
@@ -134,7 +135,7 @@ def did(
     treatment: str,
     post: str,
     cluster: str | None = None,
-    cov_type: str = "HC2",
+    vcov: str | None = None,
     lags: int | None = None,
     time: str | None = None,
     hac_adjust: bool = False,
@@ -160,16 +161,16 @@ def did(
         Name of the binary post-treatment indicator (1 = post period).
     cluster : str, optional
         Column to cluster standard errors by (e.g. unit or group id).
-    cov_type : str, default "HC2"
-        Covariance type: ``"nonrobust"``, ``"HC0"``, ``"HC1"``, ``"HC2"``,
-        ``"HC3"``, or ``"HAC"``.  ``"robust"`` aliases to ``"HC2"`` and
-        ``"hac"`` (any case) aliases to ``"HAC"``.  Ignored when ``cluster``
-        is given.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): HC1, or cluster-robust when *cluster* is given.
+        Also ``"iid"``, ``"HC0"``–``"HC3"``, ``"cluster"``, ``"HAC"``.
     lags : int, optional
-        Number of Newey-West lags (required when ``cov_type="HAC"``).
+        Number of Newey-West lags (required when ``vcov="HAC"``).
     time : str, optional
         Column name for the time-period index used by HAC period-aggregation.
-        Required when ``cov_type="HAC"``.
+        Required when ``vcov="HAC"``.
     hac_adjust : bool, default False
         Apply the ``N / (N - K)`` finite-sample correction to HAC variances.
 
@@ -178,6 +179,37 @@ def did(
     DiDResult
         Immutable result with ``.tidy()``, ``.summary()``, ``.export()``.
     """
+    _cluster_eff = cluster
+    vcov_token = resolve_vcov(
+        vcov, estimator="did()", cluster=cluster,
+        accepted={"iid", "HC0", "HC1", "HC2", "HC3", "cluster", "HAC"},
+    )
+    _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
+    result = _did_fit(
+        formula=formula,
+        data=data,
+        treatment=treatment,
+        post=post,
+        cluster=_cluster_eff,
+        cov_type=_internal_cov,
+        lags=lags,
+        time=time,
+        hac_adjust=hac_adjust,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _did_fit(
+    formula: str,
+    data: pd.DataFrame,
+    treatment: str,
+    post: str,
+    cluster: str | None = None,
+    cov_type: str = "HC2",
+    lags: int | None = None,
+    time: str | None = None,
+    hac_adjust: bool = False,
+) -> DiDResult:
     call = _capture_call(
         formula=formula,
         treatment=treatment,
@@ -370,7 +402,7 @@ class EventStudyResult(BaseModel):
     ) -> None:
         self.formula = formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -464,7 +496,7 @@ def event_study(
     treatment: str,
     post: str,
     cluster: str | None = None,
-    cov_type: str = "HC2",
+    vcov: str | None = None,
     omitted_period: int = -1,
     lags: int | None = None,
     time: str | None = None,
@@ -492,18 +524,18 @@ def event_study(
         Name of the post-treatment indicator (used only for diagnostics).
     cluster : str, optional
         Column to cluster standard errors by.
-    cov_type : str, default "HC2"
-        Covariance type: ``"nonrobust"``, ``"HC0"``, ``"HC1"``, ``"HC2"``,
-        ``"HC3"``, or ``"HAC"``.  ``"robust"`` aliases to ``"HC2"`` and
-        ``"hac"`` (any case) aliases to ``"HAC"``.  Ignored when ``cluster``
-        is given.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): HC1, or cluster-robust when *cluster* is given.
+        Also ``"iid"``, ``"HC0"``–``"HC3"``, ``"cluster"``, ``"HAC"``.
     omitted_period : int, default -1
         Relative period held out as the baseline in the event-study graph.
     lags : int, optional
-        Number of Newey-West lags (required when ``cov_type="HAC"``).
+        Number of Newey-West lags (required when ``vcov="HAC"``).
     time : str, optional
         Column name for the time-period index used by HAC period-aggregation.
-        Required when ``cov_type="HAC"``.
+        Required when ``vcov="HAC"``.
     hac_adjust : bool, default False
         Apply the ``N / (N - K)`` finite-sample correction to HAC variances.
 
@@ -513,6 +545,39 @@ def event_study(
         Immutable result; ``.tidy()`` shows each relative-period coefficient,
         ``.plot()`` renders the event-study path if matplotlib is available.
     """
+    _cluster_eff = cluster
+    vcov_token = resolve_vcov(
+        vcov, estimator="event_study()", cluster=cluster,
+        accepted={"iid", "HC0", "HC1", "HC2", "HC3", "cluster", "HAC"},
+    )
+    _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
+    result = _event_study_fit(
+        formula=formula,
+        data=data,
+        treatment=treatment,
+        post=post,
+        cluster=_cluster_eff,
+        cov_type=_internal_cov,
+        omitted_period=omitted_period,
+        lags=lags,
+        time=time,
+        hac_adjust=hac_adjust,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _event_study_fit(
+    formula: str,
+    data: pd.DataFrame,
+    treatment: str,
+    post: str,
+    cluster: str | None = None,
+    cov_type: str = "HC2",
+    omitted_period: int = -1,
+    lags: int | None = None,
+    time: str | None = None,
+    hac_adjust: bool = False,
+) -> EventStudyResult:
     call = _capture_call(
         formula=formula,
         treatment=treatment,

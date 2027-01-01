@@ -48,7 +48,7 @@ def test_hac_matches_statsmodels(hac_adjust: bool) -> None:
     X = sm.add_constant(df[["x1", "x2"]])
     for lags in (1, 3, 5):
         oe_r = oe.ols(
-            "y ~ x1 + x2", data=df, cov_type="HAC", lags=lags,
+            "y ~ x1 + x2", data=df, vcov="HAC", lags=lags,
             time="time", hac_adjust=hac_adjust,
         )
         sm_r = sm.OLS(df["y"].values, X).fit(
@@ -62,4 +62,4 @@ def test_hac_requires_lags() -> None:
     """Newey-West HAC must error without an explicit lag (Stata-style)."""
     df = _ar1_data()
     with pytest.raises(ValueError):
-        oe.ols("y ~ x1 + x2", data=df, cov_type="HAC", time="time")
+        oe.ols("y ~ x1 + x2", data=df, vcov="HAC", time="time")

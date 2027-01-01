@@ -6,6 +6,7 @@ from scipy.stats import norm as _norm
 from typing import Any
 
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs.core.results import MultinomialResult
 from open_econs.core.cov_type import validate_cov_type
@@ -16,7 +17,7 @@ def mlogit(
     data: pd.DataFrame,
     *,
     base: object = None,
-    cov_type: str = "HC2",
+    vcov: str | None = None,
     cluster: str | None = None,
     **kwargs: Any,
 ) -> MultinomialResult:
@@ -44,14 +45,17 @@ def mlogit(
            Stata's ``baseoutcome()``) so the two agree — otherwise coefficients
            and marginal effects will differ purely because of the baseline
            convention, not the estimation.
-    cov_type : str, default "HC2"
-        Covariance estimator type.  One of ``"nonrobust"``, ``"HC0"``–``"HC3"``.
-        Ignored when *cluster* is supplied (see below).
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): HC1, as Stata ``mlogit, vce(robust)``;
+        cluster-robust (Stata ``vce(cluster)``, G/(G-1)) when *cluster* is
+        given.  Also ``"iid"``, ``"HC0"``, ``"HC1"``, ``"cluster"``.
     cluster : str, default None
         Name of a column in *data* identifying clusters.  When given,
-        ``mlogit`` fits with ``cov_type="cluster"`` and passes the cluster labels
+        ``mlogit`` fits with ``vcov="cluster"`` and passes the cluster labels
         to statsmodels via ``cov_kwds={"groups": <array>}``.  (A bare
-        ``cov_type="cluster"`` string raises ``ValueError`` in statsmodels'
+        ``vcov="cluster"`` string raises ``ValueError`` in statsmodels'
         ``MNLogit.fit`` — the cluster groups must be supplied this way.)
 
     Returns
@@ -70,6 +74,32 @@ def mlogit(
     >>> r.margins()[2]          # AMEs for outcome 2
     >>> r.predict()             # (n, K) probability DataFrame
     """
+    _cluster_eff = cluster
+    vcov_token = resolve_vcov(
+        vcov, estimator="mlogit()", cluster=cluster,
+        accepted={"iid", "HC0", "HC1", "cluster"},
+    )
+    _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
+    result = _mlogit_fit(
+        formula=formula,
+        data=data,
+        base=base,
+        cov_type=_internal_cov,
+        cluster=_cluster_eff,
+        **kwargs,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _mlogit_fit(
+    formula: str,
+    data: pd.DataFrame,
+    *,
+    base: object = None,
+    cov_type: str = "HC2",
+    cluster: str | None = None,
+    **kwargs: Any,
+) -> MultinomialResult:
     call = _capture_call(
         formula=formula, base=base, cov_type=cov_type,
         cluster=cluster, model_type="mlogit",
@@ -218,6 +248,15 @@ def mlogit(
     )
 
 
+def _check_collinearity(XX: pd.DataFrame) -> None:
+    from numpy.linalg import matrix_rank
+    X_vals = XX.values
+    if X_vals.shape[0] < X_vals.shape[1]:
+        raise errors.too_few_observations_error(*X_vals.shape)
+    if matrix_rank(X_vals) < X_vals.shape[1]:
+        raise errors.singular_matrix_error()
+
+
 def _build_mnlogit_cov(
     cov_type: str,
     cluster: str | None,
@@ -234,12 +273,3 @@ def _build_mnlogit_cov(
     if cluster is not None:
         return "cluster", {"groups": np.asarray(cluster_arr)}
     return cov_type, {}
-
-
-def _check_collinearity(XX: pd.DataFrame) -> None:
-    from numpy.linalg import matrix_rank
-    X_vals = XX.values
-    if X_vals.shape[0] < X_vals.shape[1]:
-        raise errors.too_few_observations_error(*X_vals.shape)
-    if matrix_rank(X_vals) < X_vals.shape[1]:
-        raise errors.singular_matrix_error()

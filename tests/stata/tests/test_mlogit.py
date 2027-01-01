@@ -57,7 +57,7 @@ def test_coefficients_and_margins(fit):
 @pytest.mark.stata
 @pytest.mark.parametrize(
     ("kwargs", "prefix"),
-    [({"cov_type": "HC1"}, "se_rob"), ({"cluster": "cluster"}, "se_clu")],
+    [({"vcov": "HC1"}, "se_rob"), ({"cluster": "cluster"}, "se_clu")],
     ids=["robust", "cluster"],
 )
 def test_robust_and_cluster_se(kwargs, prefix):

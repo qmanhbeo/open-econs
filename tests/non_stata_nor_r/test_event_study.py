@@ -68,8 +68,8 @@ def df_event_panel() -> pd.DataFrame:
     "drop_event_col, kwargs, match",
     [
         (True, {}, None),
-        (False, {"cov_type": "HAC", "lags": None, "time": "time"}, "lags"),
-        (False, {"cov_type": "HAC", "lags": 2, "time": None}, "time"),
+        (False, {"vcov": "HAC", "lags": None, "time": "time"}, "lags"),
+        (False, {"vcov": "HAC", "lags": 2, "time": None}, "time"),
     ],
     ids=["missing_event_column", "hac_requires_lags", "hac_requires_time"],
 )
@@ -81,10 +81,10 @@ def test_event_study_invalid_inputs_raise(df_event_panel, drop_event_col, kwargs
 
 def test_event_study_hac(df_event_panel):
     kw = dict(data=df_event_panel, treatment="treated", post="post")
-    r_hac = oe.event_study("y ~ treated * post", cov_type="HAC", lags=2, time="time", **kw)
-    r_lower = oe.event_study("y ~ treated * post", cov_type="hac", lags=2, time="time", **kw)
-    r_nonr = oe.event_study("y ~ treated * post", cov_type="nonrobust", **kw)
-    assert r_hac.cov_type == "HAC(2)"
+    r_hac = oe.event_study("y ~ treated * post", vcov="HAC", lags=2, time="time", **kw)
+    r_lower = oe.event_study("y ~ treated * post", vcov="hac", lags=2, time="time", **kw)
+    r_nonr = oe.event_study("y ~ treated * post", vcov="iid", **kw)
+    assert r_hac.vcov_label == "HAC(2)"
     assert not np.isnan(r_hac.std_errors).any()
     npt.assert_allclose(r_hac.std_errors.values, r_lower.std_errors.values, rtol=1e-12)
     assert not np.allclose(r_hac.std_errors, r_nonr.std_errors, rtol=1e-10)

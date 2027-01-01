@@ -28,6 +28,7 @@ from open_econs._internal import errors
 from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 
 
 def quantile_reg(
@@ -38,7 +39,7 @@ def quantile_reg(
     reps: int = 20,
     seed: int | None = None,
     se_method: str = "stata",
-    cov_type: str = "nonrobust",
+    vcov: str | None = None,
 ) -> "QuantileResult":
     """Estimate a quantile (including median) regression.
 
@@ -90,10 +91,13 @@ def quantile_reg(
           Reproduces R to <=1e-6.
 
         Ignored for the bootstrap methods.
-    cov_type : {"nonrobust"}, default "nonrobust"
-        Reserved for API symmetry with other estimators.  Only ``"nonrobust"``
-        is currently supported (the sparsity/kernel sandwich and the bootstrap
-        already provide the heteroskedasticity-appropriate VCE).
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): ``"iid"``: quantile regression has no
+        heteroskedasticity-robust option here; the sparsity/kernel estimate
+        (*se_method*) and the bootstrap (*method*) set the VCE.  Also
+        ``"iid"`` only.
 
     Returns
     -------
@@ -109,6 +113,33 @@ def quantile_reg(
     >>> r_q25 = oe.quantile_reg("y ~ x1 + x2", data=df, tau=0.25)
     >>> r_bs = oe.quantile_reg("y ~ x1 + x2", data=df, method="bsqreg", seed=1)
     """
+    vcov_token = resolve_vcov(
+        vcov, estimator="quantile_reg()", accepted={"iid"}, robust=None,
+    )
+    _internal_cov = "nonrobust"
+    result = _quantile_reg_fit(
+        formula=formula,
+        data=data,
+        tau=tau,
+        method=method,
+        reps=reps,
+        seed=seed,
+        se_method=se_method,
+        cov_type=_internal_cov,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _quantile_reg_fit(
+    formula: str,
+    data: pd.DataFrame,
+    tau: float = 0.5,
+    method: str = "qreg",
+    reps: int = 20,
+    seed: int | None = None,
+    se_method: str = "stata",
+    cov_type: str = "nonrobust",
+) -> "QuantileResult":
     call = _capture_call(
         formula=formula, tau=tau, method=method, reps=reps, seed=seed,
         se_method=se_method, cov_type=cov_type,
@@ -379,7 +410,7 @@ class QuantileResult(BaseModel):
         self.formula = formula
         self.rhs_formula = rhs_formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -436,7 +467,7 @@ class QuantileResult(BaseModel):
             f"No. Observations:            {self.nobs}\n"
             f"Df Residuals:                {self.df_resid}\n"
             f"Df Model:                    {self.df_model}\n"
-            f"Std. Errors:                 {self.cov_type}\n"
+            f"Std. Errors:                 {self.vcov_label}\n"
             f"======================================================================\n"
         )
         tbl = self.tidy().to_string(index=False)

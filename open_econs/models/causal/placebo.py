@@ -148,7 +148,7 @@ class PlaceboSpaceResult(BaseModel):
     ) -> None:
         self.formula = f"placebo_space({treated_unit!r})"
         self.data_shape = (len(ratios) + 1, 1)
-        self.cov_type = "synth placebo (space)"
+        self.vcov_label = "synth placebo (space)"
         self.call = call
         self.timestamp = __import__("datetime").datetime.now()
         self.package_version = __version__
@@ -261,7 +261,7 @@ class PlaceboTimeResult(BaseModel):
     ) -> None:
         self.formula = f"placebo_time({treated_unit!r})"
         self.data_shape = (len(ratios) + 1, 1)
-        self.cov_type = "synth placebo (time)"
+        self.vcov_label = "synth placebo (time)"
         self.call = call
         self.timestamp = __import__("datetime").datetime.now()
         self.package_version = __version__

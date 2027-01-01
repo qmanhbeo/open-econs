@@ -41,11 +41,11 @@ _FORMULA = "y ~ w | x ~ z1 + z2"
 # (``_iv_hc_sandwich``, instrument-projected regressors) because linearmodels
 # collapses HC0 to HC1.
 _CASES = [
-    ("nonrobust", {"cov_type": "nonrobust"}),
-    ("hc0", {"cov_type": "HC0"}),
-    ("hc1", {"cov_type": "HC1"}),
-    ("hc2", {"cov_type": "HC2"}),
-    ("hc3", {"cov_type": "HC3"}),
+    ("nonrobust", {"vcov": "iid"}),
+    ("hc0", {"vcov": "HC0"}),
+    ("hc1", {"vcov": "HC1"}),
+    ("hc2", {"vcov": "HC2"}),
+    ("hc3", {"vcov": "HC3"}),
     ("cluster", {"cluster": "id"}),
 ]
 

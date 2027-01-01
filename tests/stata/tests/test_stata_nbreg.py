@@ -56,7 +56,7 @@ def test_nbreg_stata_vcov_backend_se():
     bread so oe matches Stata ``nbreg, dispersion(mean)`` SEs to 1e-6 (rule 15
     toggle).  The default ``vcov_backend="fixest"`` keeps R glm.nb OIM parity
     (see the R parity suite)."""
-    r = nbreg("y ~ x1 + x2", data=DF, dispersion="const", cov_type="nonrobust",
+    r = nbreg("y ~ x1 + x2", data=DF, dispersion="const", vcov="iid",
               vcov_backend="stata")
     npt.assert_allclose([r.std_errors["x1"], r.std_errors["x2"]],
                         [STATA["se_x1"], STATA["se_x2"]], rtol=0, atol=1e-6)

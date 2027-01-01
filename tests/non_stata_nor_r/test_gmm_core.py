@@ -90,8 +90,8 @@ class TestGmmCoreIdentityWeight:
         assert np.allclose(out_default["b"], out_identity["b"], atol=1e-10)
         assert np.allclose(out_default["se"], out_identity["se"], atol=1e-10)
 
-        iv_nr = oe.iv("y ~ 1 | x ~ z", data=df, cov_type="nonrobust")
-        iv_r = oe.iv("y ~ 1 | x ~ z", data=df, cov_type="robust")
+        iv_nr = oe.iv("y ~ 1 | x ~ z", data=df, vcov="iid")
+        iv_r = oe.iv("y ~ 1 | x ~ z", data=df, vcov="robust")
         assert np.allclose(out_default["se"], iv_nr.std_errors.values, rtol=1e-8, atol=1e-10)
         for step in ("one-step", "two-step"):
             for robust in (False, True):
@@ -113,8 +113,8 @@ class TestGmmCoreIdentityWeight:
         k = X.shape[1]
         nonrobust_factor = (1.0 / np.sqrt(2.0)) * np.sqrt(n / (n - k))
         robust_factor = np.sqrt(n / (n - k))
-        iv_nr = oe.iv("y ~ 1 | x ~ z", data=df, cov_type="nonrobust")
-        iv_r = oe.iv("y ~ 1 | x ~ z", data=df, cov_type="robust")
+        iv_nr = oe.iv("y ~ 1 | x ~ z", data=df, vcov="iid")
+        iv_r = oe.iv("y ~ 1 | x ~ z", data=df, vcov="robust")
         gmm_nr = estimate_gmm(
             Y, X, Z, eq, "one-step", False, None,
             sig2_scale=0.5, small_sample_correction=True,

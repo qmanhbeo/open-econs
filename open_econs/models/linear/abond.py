@@ -6,6 +6,7 @@ from formulaic import Formula
 from scipy.stats import norm as _norm
 
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs.models._gmm_core import estimate_gmm as _estimate_gmm
 
 
@@ -204,7 +205,7 @@ def abond(
     step: str = "two-step",
     exogenous: list[str] | None = None,
     collapse: bool = True,
-    robust: bool = False,
+    vcov: str | None = None,
     system: bool = False,
 ) -> Any:
     """Arellano-Bond / Blundell-Bond dynamic panel-data estimator.
@@ -256,11 +257,12 @@ def abond(
         per lag depth rather than per lag depth x time period.  This reduces
         instrument proliferation and mitigates the "too many instruments"
         problem that biases two-step SEs downward in long panels.
-    robust : bool, default False
-        If True, use cluster-robust sandwich standard errors (analogous to
-        Stata's ``robust`` option).  If False, use classical GMM standard
-        errors based on σ̂² · (X'Z W Z'X)⁻¹ (the default in Stata's
-        xtabond2 when ``robust`` is not specified).
+    vcov : {None, "robust", "iid"}, default None (robust)
+        ``"robust"`` (the default) gives cluster-robust sandwich standard
+        errors, Windmeijer-corrected for two-step (Stata ``xtabond2``'s
+        ``robust`` option).  ``"iid"`` gives classical GMM standard errors
+        σ̂² · (X'Z W Z'X)⁻¹, Stata ``xtabond2``'s default when ``robust`` is
+        not specified.
     system : bool, default False
         If True, estimate the system GMM (Blundell-Bond) model, stacking
         difference and level equations.  Non-collapsed system GMM is not
@@ -276,6 +278,10 @@ def abond(
     see the `repository
     <https://github.com/droodman/xtabond2/blob/master/xtabond2.ado>`_.
     """
+    vcov_token = resolve_vcov(
+        vcov, estimator="abond()", robust="robust", accepted={"iid", "robust"},
+    )
+    robust = vcov_token == "robust"
     if step not in ("one-step", "two-step"):
         raise ValueError("step must be 'one-step' or 'two-step'.")
     if lags < 1:
@@ -289,7 +295,7 @@ def abond(
     call = _capture_call(
         formula=formula, entity=entity, time=time, lags=lags,
         max_iv_lag=max_iv_lag, step=step, exogenous=exogenous,
-        collapse=collapse, robust=robust, system=system,
+        collapse=collapse, vcov=vcov_token, system=system,
     )
 
     formula_obj = Formula(formula)
@@ -835,7 +841,7 @@ def abond(
 
     from open_econs.core.panel_results import ArellanoBondResult
 
-    return ArellanoBondResult(
+    return stamp_vcov(ArellanoBondResult(
         formula=formula,
         coefficients=coefficients,
         std_errors=std_errors,
@@ -857,4 +863,4 @@ def abond(
         ar2_stat=ar2[0],
         ar2_pvalue=ar2[1],
         call=call,
-    )
+    ), vcov_token)

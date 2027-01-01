@@ -50,7 +50,7 @@ _X = ["x1", "x2", "x3"]
 ], ids=["left-censored", "no-censoring"])
 def test_tobit_matches_aer(y, left, b, se, sigma, ll):
     """Coefs / sigma / OIM SE / loglik."""
-    r = tobit(f"{y} ~ x1 + x2 + x3", data=DF, left=left)
+    r = tobit(f"{y} ~ x1 + x2 + x3", data=DF, left=left, vcov="iid")
     npt.assert_allclose(
         [r.coefficients[x] for x in _X] + [r.std_errors[x] for x in _X] + [r.llf],
         [R[f"{b}_{x}"] for x in _X] + [R[f"{se}_{x}"] for x in _X] + [R[ll]],

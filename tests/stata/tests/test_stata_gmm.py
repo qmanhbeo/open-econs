@@ -89,7 +89,7 @@ FLAVORS = [
 @pytest.mark.parametrize(("sfx", "formula", "step", "tol", "check_se", "j_check"),
                          FLAVORS, ids=[f[0] for f in FLAVORS])
 def test_gmm_default_path(df_gmm, sfx, formula, step, tol, check_se, j_check):
-    r = oe.gmm(formula, df_gmm, step=step, cov_type="robust")
+    r = oe.gmm(formula, df_gmm, step=step, vcov="robust")
     npt.assert_allclose(r.coefficients.values, _b(sfx), atol=tol)
     if check_se:
         npt.assert_allclose(r.std_errors.values, _se(sfx), atol=tol)
@@ -108,14 +108,14 @@ def test_gmm_default_path(df_gmm, sfx, formula, step, tol, check_se, j_check):
 @pytest.mark.parametrize(
     ("sfx", "vce"),
     [
-        ("oid_2s_r", {"cov_type": "robust"}),
+        ("oid_2s_r", {"vcov": "robust"}),
         # Cluster: Stata builds BOTH the efficient weight (bread
         # A2 = S_cluster^{-1}) AND the VCE meat from the clustered moment
         # covariance, so the coefficient itself changes vs robust.
-        ("oid_2s_cl", {"cov_type": "cluster", "cluster": "cluster"}),
+        ("oid_2s_cl", {"vcov": "cluster", "cluster": "cluster"}),
         # HAC: bread and meat from the Newey-West (Bartlett) long-run
         # covariance; the HAC meat is the two-step-residual HAC S.
-        ("oid_2s_hac", {"cov_type": "HAC", "lags": 3, "time": "t", "cluster": "cluster"}),
+        ("oid_2s_hac", {"vcov": "HAC", "lags": 3, "time": "t", "cluster": "cluster"}),
     ],
     ids=["robust", "cluster", "hac"],
 )

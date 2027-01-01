@@ -13,8 +13,8 @@ and the OIM (nonrobust) covariance match Stata/R to ``1e-6``. The high-precision
 BFGS polish pass (gtol=1e-12, ftol=1e-14) is what lands the coefficients at
 1e-6; the raw ``optimize.minimize`` default stops ~1e-5 short of Stata.
 
-Supports ``formula`` + ``data``, ``cov_type`` in
-``{nonrobust, HC0, HC1, HC2, HC3, cluster}``, and censoring limits
+Supports ``formula`` + ``data``, ``vcov`` in
+``{iid, HC0, HC1, HC2, HC3, cluster}``, and censoring limits
 ``left`` / ``right``. No fixed-effects arguments: base Stata ``tobit`` and
 R ``AER::tobit`` have none.
 """
@@ -29,6 +29,7 @@ from scipy.optimize import minimize
 from scipy.stats import norm
 
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs.core.results import TobitResult
 from open_econs.core.cov_type import validate_cov_type
@@ -39,7 +40,7 @@ def tobit(
     data: pd.DataFrame,
     left: float | None = 0.0,
     right: float | None = None,
-    cov_type: str = "nonrobust",
+    vcov: str | None = None,
     cluster: str | list[str] | None = None,
 ) -> TobitResult:
     """Estimate a Tobit (censored normal) regression by maximum likelihood.
@@ -63,14 +64,15 @@ def tobit(
         Right-censoring limit. ``None`` (default) = no right censoring
         (Stata ``tobit`` with no ``ul()``); ``Inf`` in R ``AER::tobit`` is
         the same as ``None`` here.
-    cov_type : str, default "nonrobust"
-        Covariance estimator for the **regression coefficients** (the ``sigma``
-        row is dropped before reporting ``coef``/``SE``). One of
-        ``"nonrobust"`` (OIM), ``"HC0"``, ``"HC1"``, ``"HC2"``, ``"HC3"``.
-        Ignored when ``cluster`` is given.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): HC1 (Stata ``tobit, vce(robust)``), or
+        cluster-robust when *cluster* is given.  Also ``"iid"`` (OIM),
+        ``"HC0"``–``"HC3"``, ``"cluster"``.
     cluster : str or list of str, optional
         Column(s) for cluster-robust (CRV1) standard errors; a list requests
-        multi-way clustering. Takes precedence over *cov_type*.
+        multi-way clustering. Takes precedence over *vcov*.
 
     Returns
     -------
@@ -89,6 +91,31 @@ def tobit(
     >>> r.predict(type="ystar")      # E[y* | x] (latent)
     >>> r.predict(type="pr_gt0")     # P(y > 0 | x)
     """
+    _cluster_eff = cluster
+    vcov_token = resolve_vcov(
+        vcov, estimator="tobit()", cluster=cluster,
+        accepted={"iid", "HC0", "HC1", "HC2", "HC3", "cluster"},
+    )
+    _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
+    result = _tobit_fit(
+        formula=formula,
+        data=data,
+        left=left,
+        right=right,
+        cov_type=_internal_cov,
+        cluster=_cluster_eff,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _tobit_fit(
+    formula: str,
+    data: pd.DataFrame,
+    left: float | None = 0.0,
+    right: float | None = None,
+    cov_type: str = "nonrobust",
+    cluster: str | list[str] | None = None,
+) -> TobitResult:
     call = _capture_call(
         formula=formula, left=left, right=right, cov_type=cov_type, cluster=cluster
     )

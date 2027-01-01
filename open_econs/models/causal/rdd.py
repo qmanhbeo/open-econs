@@ -22,6 +22,7 @@ from scipy.stats import norm as _norm
 from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 
 try:
     from rdrobust import rdrobust as _rdrobust
@@ -357,7 +358,7 @@ def rdd(
     bandwidth: float | None = None,
     bandwidth_select: str = "cct",
     kernel: str = "triangular",
-    vce: str = "nn",
+    vcov: str | None = None,
 ) -> RDResult:
     """Sharp or fuzzy regression-discontinuity design.
 
@@ -388,20 +389,27 @@ def rdd(
         ``rdrobust``); ``"ik"`` – corrected Imbens–Kalyanaraman.
     kernel : {"triangular"}, default "triangular"
         Only triangular is supported.
-    vce : {"nn", "ehw"}, default "nn"
-        ``"nn"`` – nearest-neighbour cluster-robust;
-        ``"ehw"`` – Eicker–Huber–White.
-        ``"nn"`` is always available, regardless of whether ``rdrobust`` is
-        installed; the built-in path implements it independently.
+    vcov : {None, "nn", "HC0"}, default None (``"nn"``)
+        ``"nn"`` (the default, also selected by ``"robust"``) –
+        nearest-neighbour heteroskedasticity-robust variance, rdrobust's
+        ``vce(nn)``; ``"HC0"`` (alias ``"ehw"``) – Eicker–Huber–White,
+        rdrobust's ``vce(hc0)``.  ``"nn"`` is always available, regardless of
+        whether ``rdrobust`` is installed; the built-in path implements it
+        independently.
 
     Returns
     -------
     RDResult
     """
+    vcov_token = resolve_vcov(
+        vcov, estimator="rdd()", robust="nn", accepted={"nn", "HC0"},
+        extra={"nn": "nn", "ehw": "HC0"},
+    )
+    vce = {"HC0": "ehw"}.get(vcov_token, vcov_token)
     call = _capture_call(
         y=y, running=running, cutoff=cutoff, treatment=treatment,
         fuzzy=fuzzy, bandwidth=bandwidth, bandwidth_select=bandwidth_select,
-        kernel=kernel, vce=vce,
+        kernel=kernel, vcov=vcov_token,
     )
     for col in [y, running] + ([treatment] if treatment else []):
         if col not in data.columns:
@@ -467,12 +475,12 @@ def rdd(
                 xs, ys, d, w, vce=vce,
             )
 
-    return RDResult(
+    return stamp_vcov(RDResult(
         running=running, outcome=y, cutoff=cutoff, treatment=treatment,
         fuzzy=fuzzy, bandwidth=float(h), effect=effect, se=se,
         z_stat=z_stat, p_value=p_value, n_left=n_left, n_right=n_right,
         call=call,
-    )
+    ), vcov_token)
 
 
 # ── McCrary / Cattaneo–Jansson–Ma density (manipulation) test ─────────────────

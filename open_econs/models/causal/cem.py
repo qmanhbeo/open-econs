@@ -200,7 +200,7 @@ class CEMResult(BaseModel):
         >>> r = oe.cem(df, treatment="t", covariates=["x1", "x2"])
         >>> m = r.matched.values.astype(bool)
         >>> result = oe.ols("y ~ t", data=df.loc[m],
-        ...                 weights=r.weights.values[m], cov_type="HC3")
+        ...                 weights=r.weights.values[m], vcov="HC3")
         >>> result.tidy()
 
     CEM is preprocessing only (it produces strata and weights, not treatment
@@ -440,10 +440,10 @@ def cem(
 
         >>> m = r.matched.values.astype(bool)
         >>> result = oe.ols("y ~ t", data=df.loc[m],
-        ...                 weights=r.weights.values[m], cov_type="HC3")
+        ...                 weights=r.weights.values[m], vcov="HC3")
         >>> result.tidy()
 
-    Use ``cov_type="HC3"``, not cluster-by-stratum — CEM strata have
+    Use ``vcov="HC3"``, not cluster-by-stratum — CEM strata have
     variable-sized treated/control counts (no paired structure), so
     cluster-robust SEs are not standard practice here.
     """

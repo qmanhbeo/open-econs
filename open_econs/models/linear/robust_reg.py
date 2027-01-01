@@ -711,7 +711,7 @@ class RobustRegResult(BaseModel):
     ) -> None:
         self.formula = formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.cov_type = f"robust_reg({vcov})"
+        self.vcov_label = f"robust_reg({vcov})"
         self.call = call
         self.nobs = nobs
         self.df_resid = df_resid
@@ -757,7 +757,7 @@ class RobustRegResult(BaseModel):
             f"No. Observations:            {self.nobs}\n"
             f"Df Residuals:                {self.df_resid}\n"
             f"Df Model:                    {self.df_model}\n"
-            f"Covariance Type:             {self.cov_type}\n"
+            f"Covariance Type:             {self.vcov_label}\n"
             f"M-estimate scale (s):        {self.scale:.6f}\n"
             f"Residual SS:                 {self.rss:.6f}\n"
             f"==================================================================\n"

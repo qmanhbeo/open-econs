@@ -30,7 +30,7 @@ DF = pd.read_csv("tests/r/fixtures/inputs/nbreg_input.csv")
 
 def test_pooled_matches_glm_nb():
     """Pooled NB2 (glm.nb): coefs, theta = 1/alpha, loglik and OIM SEs."""
-    r = nbreg("y ~ x1 + x2", data=DF, dispersion="const", cov_type="nonrobust")
+    r = nbreg("y ~ x1 + x2", data=DF, dispersion="const", vcov="iid")
     npt.assert_allclose(
         [r.coefficients["x1"], r.coefficients["x2"], r.theta(), 1.0 / r.alpha(),
          r.llf, r.std_errors["x1"], r.std_errors["x2"]],
