@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, fix/synth-cross-os-solver]
+    branches: [main, fix/synth-cross-os-solver, "checks/**"]
   pull_request:
     branches: [main]
   # Called by publish.yml so a release cannot upload before this suite passes.
