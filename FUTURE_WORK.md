@@ -644,19 +644,40 @@ methodology/linear/robust_reg.md. No further work required.
 
 ## Time-series and Oaxaca backend upgrades
 
-- **Statsmodels 0.15 is deferred.** The `<0.15` bound keeps the ARDL bounds
-  result fields consumed by the wrapper and the RNG used by seeded Oaxaca
-  bootstraps. Version 0.15 renamed the bounds fields and defaults Oaxaca to
-  a private generator, so setting NumPy's global seed no longer controls the
-  draws. Support both bounds result contracts and pass an explicit RNG for
-  Oaxaca while preserving the existing seeded behavior before lifting the
-  bound. See `methodology/timeseries/ardl.md`.
-- **Arch 9 is deferred.** The `<9` bound preserves the unit-root reference
-  tables and the GARCH backend's typed keyword spellings. Preserve the existing
-  Stata p-value convention, label the new critical-value tables, and reconcile
-  the case-insensitive GARCH runtime options with both versions' type
-  annotations before lifting the bound. See
+**Status: CLOSED (2027-01).** The `statsmodels<0.15`, `arch<9` and
+`pyfixest==0.60.0` pins are gone; CI runs the minimum declared versions
+(`test-min-deps`) and the newest releases (`test`).
+
+- **Statsmodels 0.15:** ARDL reads either bounds field name
+  (`methodology/timeseries/ardl.md`). Oaxaca passes `rng=RandomState(seed)`
+  on 0.15, which reproduces the 0.14 `np.random.seed(seed)` draws exactly;
+  `test_oaxaca.py::test_bootstrap_std` pins the values.
+- **Arch 9:** ADF / PP-tau p-values and CVs come from statsmodels' MacKinnon
+  functions (= arch 8); PP Z(rho) and DF-GLS forward arch and label the
+  release. GARCH typing fixed. See
   `methodology/timeseries/unitroot_cv_and_dfgls.md`.
+- **Pyfixest 0.70:** fitted state moved from private attributes to typed
+  objects. All reads go through `open_econs/_internal/pyfixest_compat.py`,
+  which returns what the 0.60 attribute held on either release (pinned by
+  `test_pyfixest_compat.py`). IV formulas use 0.70's bracket syntax when
+  available, so users no longer see pyfixest's deprecation warning.
+
+## iv(): `debiased` has no effect on FE-IV cluster-robust SEs
+
+- **What:** with `entity=`/FE and `cluster=` (or the default
+  `fe_robust="xtivreg"` robust path), `iv()` sent pyfixest
+  `{"CRV1": col, "debiased": debiased}`. pyfixest 0.60 read only the first
+  key and silently ignored `debiased`; 0.70 rejects the dict. The key was
+  removed (identical numbers), so these two paths always apply pyfixest's
+  default CRV1 small-sample correction whatever `debiased` says. The docstring
+  and the inline comment in `_iv_pyfixest` claim `debiased` toggles the
+  G/(G-1) factor there.
+- **Why open:** which convention the FE cluster path should follow for each
+  `debiased` value needs a Stata `xtivreg, fe vce(cluster)` vs R
+  `fixest::feols` check, and `test_iv_fe_xtivreg` currently only covers the
+  default. Fix by passing `ssc=pf.ssc(...)` per `debiased` and adding a
+  parity case for each setting (rule 15), or document `debiased` as
+  non-FE only.
 
 ## Stata DFBETAS fixture tolerance
 

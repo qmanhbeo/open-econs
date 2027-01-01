@@ -35,13 +35,13 @@ classifiers = [
 dependencies = [
     "numpy>=1.26",
     "pandas>=2.2",
-    "statsmodels>=0.14,<0.15",
+    "statsmodels>=0.14",
     "formulaic>=1.0",
     "scipy>=1.11",
     "linearmodels>=6.0",
-    "jinja2>=3.0",
-    "pyfixest==0.60.0",
-    "arch>=7.0,<9",
+    "jinja2>=3.1.2",
+    "pyfixest>=0.60",
+    "arch>=7.0",
 ]
 
 [project.optional-dependencies]

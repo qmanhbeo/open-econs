@@ -1,5 +1,31 @@
 # Changelog
 
+## [Unreleased]
+
+Works with current pyfixest, statsmodels and arch releases. No API changes,
+and every Stata and R parity check passes at its existing tolerance on both the
+oldest and newest supported dependency versions.
+
+- Dependency ranges instead of pins: `pyfixest>=0.60` (was `==0.60.0`),
+  `statsmodels>=0.14` (was `<0.15`), `arch>=7.0` (was `<9`). `jinja2` now
+  needs 3.1.2 or later, the version pandas' table export requires.
+- pyfixest 0.70 support. `fe`, `ols`, `iv` and `poisson` read pyfixest's fitted
+  state through one adapter, so results are identical on 0.60 and 0.70. IV
+  models with fixed effects no longer show pyfixest's formula deprecation
+  warning.
+- statsmodels 0.15 support. The ARDL bounds test reads the renamed result
+  fields, and `oaxaca(seed=...)` gives the same bootstrap standard errors on
+  0.14 and 0.15.
+- arch 9 support. `adf()` and `pp()` Z(t) p-values stay on the MacKinnon
+  (1994) surface that Stata reports; arch 9 alone would move them by up to
+  0.001. DF-GLS and PP Z(rho) results name the arch release their tables come
+  from.
+- Fix: `poisson()` raised an error whenever pyfixest dropped separated
+  observations (for example, a fixed-effect group whose outcomes are all zero).
+  It now fits on the remaining sample, as `ppmlhdfe` does.
+- CI runs the test suite on the minimum declared dependency versions as well
+  as the newest.
+
 ## [1.4.5] - 2027-01-01
 
 Patch: fixes for problems a new user hits on day one. No API changes.
