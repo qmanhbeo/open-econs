@@ -763,9 +763,22 @@ def _iv_linearmodels_path(
         "homoskedastic": "unadjusted",
     }
 
+    # Hand linearmodels named frames so its parameter index carries the
+    # formula's variable names (``Intercept``, ``w``, ``x``).  Bare arrays are
+    # labelled ``exog.0`` / ``exog.1`` / ``endog`` by linearmodels, which leaked
+    # into ``coefficients``, ``tidy()`` and ``first_stage_f`` before 1.4.5.
+    # Column order is unchanged ([X_exog, X_endog]), so the numbers and the
+    # positional alignment with ``_iv_hc_sandwich`` below are identical.
+    coef_names_in = parsed["coef_names"]
     Z_arr = instr_matrix if instr_matrix.shape[1] > 0 else None
-    X_exog = X_full[:, exog_idx] if exog_idx else None
-    X_endog = X_full[:, endog_idx] if endog_idx else None
+    X_exog = (
+        pd.DataFrame(X_full[:, exog_idx], columns=[coef_names_in[i] for i in exog_idx])
+        if exog_idx else None
+    )
+    X_endog = (
+        pd.DataFrame(X_full[:, endog_idx], columns=[coef_names_in[i] for i in endog_idx])
+        if endog_idx else None
+    )
 
     # Get cluster array from original data if needed
     cluster_arr = None
@@ -1137,17 +1150,14 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
         matrices = None
 
     original_n = len(data)
-    dropped = original_n - len(yy)
-    if dropped > 0:
-        import warnings as _w
-        _w.warn(
-            errors.rows_dropped_warning(dropped, original_n, []),
-            RuntimeWarning,
-            stacklevel=3,
-        )
-
+    used_vars = [
+        *Formula(y_formula).required_variables,
+        *Formula(instr_expr).required_variables,
+    ]
     if len(yy) == 0:
-        raise errors.empty_data_error(original_n, dropped, [])
+        raise errors.empty_data_error(
+            original_n, original_n, errors.columns_with_missing(data, used_vars),
+        )
 
     x_index = XX.index
     instr_matrices = Formula(instr_expr).get_model_matrix(
@@ -1163,6 +1173,23 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
     yy = yy.loc[keep]
     XX = XX.loc[keep]
     Z_instr = Z_instr.loc[keep]
+
+    # Warn once, after the instrument alignment, so the count and the column
+    # list also cover rows dropped for missing instruments.
+    dropped = original_n - len(keep)
+    if dropped > 0:
+        import warnings as _w
+        _w.warn(
+            errors.rows_dropped_warning(
+                dropped, original_n, errors.columns_with_missing(data, used_vars),
+            ),
+            RuntimeWarning,
+            stacklevel=3,
+        )
+    if len(keep) == 0:
+        raise errors.empty_data_error(
+            original_n, dropped, errors.columns_with_missing(data, used_vars),
+        )
 
     y_arr = yy.values.ravel().astype(float)
     X_full = XX.values.astype(float)

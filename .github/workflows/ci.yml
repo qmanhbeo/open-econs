@@ -5,6 +5,8 @@ on:
     branches: [main, fix/synth-cross-os-solver]
   pull_request:
     branches: [main]
+  # Called by publish.yml so a release cannot upload before this suite passes.
+  workflow_call:
 
 jobs:
   test:

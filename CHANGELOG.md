@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.4.5] - 2027-01-01
+
+Patch: fixes for problems a new user hits on day one. No API changes.
+
+- `oe.iv()` labels coefficients by variable name (`Intercept`, `w`, `x`)
+  instead of `exog.0`, `exog.1`, `endog`. The labels in `tidy()`, `vcov()`,
+  `conf_int` and `first_stage_f` are fixed too. Estimates are unchanged.
+- The dropped-rows warning names the columns with missing values instead of
+  printing `[]`. `iv()` now also counts and names rows dropped for a missing
+  instrument, which it used to drop without a warning.
+- With fewer complete rows than parameters, `ols`, `logit`, `probit` and
+  `mlogit` say so instead of reporting a singular (collinear) design matrix.
+- `logit` and `probit` explain an outcome with values outside [0, 1],
+  naming the column and the values, instead of raising statsmodels'
+  "endog must be in the unit interval".
+- The wheel ships a `py.typed` marker, so type checkers use the package's
+  type hints.
+- The PyPI publish workflow now waits for the CI test suite and the Stata/R
+  parity suite to pass before uploading.
+
 ## [1.4.4] - 2026-12-01
 
 - Keep installs on the compatible statsmodels 0.14 and arch 7–8 series.

@@ -35,8 +35,9 @@ S_IV_FE = read_stata("iv_fe")
 def test_iv_2sls(request, data, formula, kwargs, stata, exog):
     r = oe.iv(formula, data=request.getfixturevalue(data), **kwargs)
     terms = ["int", exog, "x"]
-    npt.assert_allclose(r.coefficients.values, [stata[f"b_{t}"] for t in terms], rtol=1e-6)
-    npt.assert_allclose(r.std_errors.values, [stata[f"se_{t}"] for t in terms], rtol=1e-6)
+    names = ["Intercept", exog, "x"]
+    npt.assert_allclose(r.coefficients[names].values, [stata[f"b_{t}"] for t in terms], rtol=1e-6)
+    npt.assert_allclose(r.std_errors[names].values, [stata[f"se_{t}"] for t in terms], rtol=1e-6)
     if "N" in stata:
         assert r.nobs == int(stata["N"])
 

@@ -45,18 +45,18 @@ def df_hac() -> pd.DataFrame:
 def test_iv_result_api(df_iv, tmp_path):
     with pytest.warns(FutureWarning, match="legacy IV syntax"):
         r = oe.iv("y ~ x | z1 + z2", data=df_iv)
-    assert len(r.coefficients) == 2  # Intercept (exog) + x (endog)
+    assert list(r.coefficients.index) == ["Intercept", "x"]
     assert r.nobs == len(df_iv)
     tidy = r.tidy()
     assert set(tidy.columns) == {"Variable", "Coef", "Std Err", "z", "P>|z|", "0.025", "0.975"}
-    assert len(tidy) == 2
+    assert list(tidy["Variable"]) == ["Intercept", "x"]
     assert "IV-2SLS" in r.summary()
     assert (r.conf_int["lower"] < r.conf_int["upper"]).all()
     assert r.vcov().shape == (2, 2)
 
     assert r.first_stage_f.iloc[0] > 10
     fs = r.first_stage()
-    assert "F" in fs.columns and len(fs) == 1
+    assert list(fs["Variable"]) == ["x"]
     assert r.cragg_donald_stat > 0
     assert r.hansen_j_stat >= 0
 
@@ -68,9 +68,30 @@ def test_iv_result_api(df_iv, tmp_path):
 
     # new syntax with an exogenous control, and the cluster label
     r = oe.iv("y ~ w | x ~ z1", data=df_iv, cluster="firm")
-    assert len(r.coefficients) == 3  # Intercept + w (exog) + x (endog)
+    assert list(r.coefficients.index) == ["Intercept", "w", "x"]
     assert r.cov_type == "clustered(firm)"
     assert "clustered(firm)" in r.summary()
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"cov_type": "nonrobust"},
+        {"cov_type": "robust"},
+        {"cov_type": "HC2"},  # hand-rolled sandwich overwrites linearmodels SEs
+        {"cov_type": "HAC", "lags": 2},
+        {"entity": "firm"},  # pyfixest FE path (intercept absorbed)
+    ],
+    ids=["nonrobust", "robust", "hc2", "hac", "fe"],
+)
+def test_iv_labels_coefficients_by_variable_name(df_iv, kwargs):
+    """Coefficients carry formula names, not linearmodels' exog.0/endog (1.4.5)."""
+    r = oe.iv("y ~ w | x ~ z1 + z2", data=df_iv, **kwargs)
+    expected = ["w", "x"] if "entity" in kwargs else ["Intercept", "w", "x"]
+    for labels in (r.coefficients.index, r.std_errors.index, r.conf_int.index,
+                   r.vcov().index, r.tidy()["Variable"]):
+        assert list(labels) == expected
+    assert list(r.first_stage_f.index) == ["x"]
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,5 @@
 
+import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
@@ -70,16 +71,28 @@ def logit(
     if dropped > 0:
         import warnings as _w
         _w.warn(
-            errors.rows_dropped_warning(dropped, original_n, []),
+            errors.rows_dropped_warning(
+                dropped, original_n,
+                errors.columns_with_missing(data, formula_obj.required_variables),
+            ),
             RuntimeWarning,
             stacklevel=3,
         )
 
     if len(yy) == 0:
-        raise errors.empty_data_error(original_n, dropped, [])
+        raise errors.empty_data_error(
+            original_n, dropped,
+            errors.columns_with_missing(data, formula_obj.required_variables),
+        )
 
     y_arr = yy.values.ravel()
     X_arr = XX.values
+
+    out_of_range = np.unique(y_arr[(y_arr < 0) | (y_arr > 1)])
+    if out_of_range.size:
+        raise errors.binary_outcome_error(
+            str(yy.columns[0]), "logit()", [v.item() for v in out_of_range],
+        )
 
     _check_collinearity(XX)
 
@@ -124,5 +137,7 @@ def logit(
 def _check_collinearity(XX: pd.DataFrame) -> None:
     from numpy.linalg import matrix_rank
     X_vals = XX.values
+    if X_vals.shape[0] < X_vals.shape[1]:
+        raise errors.too_few_observations_error(*X_vals.shape)
     if matrix_rank(X_vals) < X_vals.shape[1]:
         raise errors.singular_matrix_error()

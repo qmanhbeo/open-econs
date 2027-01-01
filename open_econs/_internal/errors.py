@@ -1,4 +1,5 @@
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from typing import Any
 
 
 def missing_column_error(name: str, available: Sequence[str]) -> ValueError:
@@ -25,6 +26,23 @@ def non_binary_error(name: str, values: Sequence) -> ValueError:
     )
 
 
+def binary_outcome_error(name: str, estimator: str, bad_values: Sequence) -> ValueError:
+    """Raised by logit()/probit() when the outcome has values outside [0, 1].
+
+    Replaces statsmodels' "endog must be in the unit interval", which names
+    neither the column nor the values.  Values inside [0, 1] are still passed
+    through (statsmodels fits fractional outcomes as quasi-ML), so only inputs
+    that already failed are affected.
+    """
+    shown = ", ".join(repr(v) for v in list(bad_values)[:5])
+    more = ", ..." if len(bad_values) > 5 else ""
+    return ValueError(
+        f"{estimator} needs the outcome '{name}' coded 0/1. "
+        f"Found {len(bad_values)} distinct value(s) outside [0, 1]: [{shown}{more}]. "
+        "Recode it to 0/1 before fitting."
+    )
+
+
 def empty_data_error(original_n: int, dropped: int = 0, cols: list[str] | None = None) -> ValueError:
     msg = f"DataFrame has 0 rows after dropping missing values. Started with {original_n} rows"
     if dropped:
@@ -37,6 +55,35 @@ def empty_data_error(original_n: int, dropped: int = 0, cols: list[str] | None =
 def singular_matrix_error() -> RuntimeError:
     return RuntimeError(
         "Singular design matrix — check for collinear or duplicated variables in your formula."
+    )
+
+
+def columns_with_missing(data: Any, columns: Iterable[Any]) -> list[str]:
+    """Return the sorted names in *columns* that hold missing values in *data*.
+
+    Feeds :func:`rows_dropped_warning` and :func:`empty_data_error` so the
+    message names the columns that caused rows to drop.  *columns* can be a
+    formulaic ``required_variables`` set or a plain list of column names;
+    names that are not columns of *data* (e.g. ``np``) are ignored.
+    """
+    names = {str(c) for c in columns}
+    return sorted(c for c in names if c in data.columns and bool(data[c].isna().any()))
+
+
+def too_few_observations_error(nobs: int, n_params: int) -> RuntimeError:
+    """Raised before the rank check when there are fewer rows than parameters.
+
+    With ``nobs < n_params`` the design matrix is always rank deficient, so the
+    collinearity message would send users looking for duplicated variables
+    when the real cause is too little data (often after missing-value drops).
+    Kept a ``RuntimeError`` like :func:`singular_matrix_error` so existing
+    ``except`` clauses still catch it.
+    """
+    rows = "observation" if nobs == 1 else "observations"
+    return RuntimeError(
+        f"Too few observations: {nobs} {rows} for {n_params} parameters. "
+        "The model needs at least as many complete rows as coefficients; "
+        "check for missing values or drop regressors."
     )
 
 

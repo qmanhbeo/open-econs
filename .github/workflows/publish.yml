@@ -6,7 +6,17 @@ on:
   workflow_dispatch:
 
 jobs:
+  # The upload waits for the full CI test matrix and the Stata/R parity
+  # suite. Before 1.4.5 these ran as separate release-triggered workflows
+  # with no `needs:` link, so PyPI could receive a build whose tests failed.
+  tests:
+    uses: ./.github/workflows/ci.yml
+
+  parity:
+    uses: ./.github/workflows/ci-parity.yml
+
   publish:
+    needs: [tests, parity]
     runs-on: ubuntu-latest
     environment: release
     permissions:

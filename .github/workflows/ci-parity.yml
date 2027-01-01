@@ -6,7 +6,8 @@ name: Parity (Stata / R)
 #   * All `stata`/`r`-marked tests run against COMMITTED reference fixtures
 #     (`.dta` / `.json`) generated from Stata/R at fixture-creation time. NO
 #     test skips and NO Stata/R binary is launched in a default run — the
-#     parity *check* runs on free GitHub runners on every release (and on
+#     parity *check* runs on free GitHub runners on every release, as a
+#     required step before the PyPI upload in publish.yml (and on
 #     workflow_dispatch) against the static committed fixtures.
 #   * Two previously Stata-launched tests (nls `nl`, synth) were converted to
 #     read the committed R-derived fixtures, so parity runs against committed
@@ -26,8 +27,10 @@ name: Parity (Stata / R)
 #     static. This is a documented limitation, not a completed parity pipeline.
 
 on:
-  release:
-    types: [published]
+  # Releases run this through publish.yml (workflow_call), which makes the
+  # PyPI upload wait for it; a separate release trigger here would run it
+  # twice and gate nothing.
+  workflow_call:
   workflow_dispatch:
 
 jobs:

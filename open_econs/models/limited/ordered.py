@@ -74,12 +74,18 @@ def _fit_ordered(
     dropped = original_n - len(yy)
     if dropped > 0:
         warnings.warn(
-            errors.rows_dropped_warning(dropped, original_n, []),
+            errors.rows_dropped_warning(
+                dropped, original_n,
+                errors.columns_with_missing(data, formula_obj.required_variables),
+            ),
             RuntimeWarning,
             stacklevel=3,
         )
     if len(yy) == 0:
-        raise errors.empty_data_error(original_n, dropped, [])
+        raise errors.empty_data_error(
+            original_n, dropped,
+            errors.columns_with_missing(data, formula_obj.required_variables),
+        )
 
     y_series = yy.iloc[:, 0] if hasattr(yy, "iloc") else pd.Series(yy)
     y_clean = pd.Series(y_series).reset_index(drop=True)

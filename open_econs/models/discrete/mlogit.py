@@ -115,13 +115,19 @@ def mlogit(
     if dropped > 0:
         import warnings as _w
         _w.warn(
-            errors.rows_dropped_warning(dropped, original_n, []),
+            errors.rows_dropped_warning(
+                dropped, original_n,
+                errors.columns_with_missing(data, formula_obj.required_variables),
+            ),
             RuntimeWarning,
             stacklevel=3,
         )
 
     if len(y_series) == 0:
-        raise errors.empty_data_error(original_n, dropped, [])
+        raise errors.empty_data_error(
+            original_n, dropped,
+            errors.columns_with_missing(data, formula_obj.required_variables),
+        )
 
     cats = sorted(y_series.dropna().unique())
     if len(cats) < 2:
@@ -233,5 +239,7 @@ def _build_mnlogit_cov(
 def _check_collinearity(XX: pd.DataFrame) -> None:
     from numpy.linalg import matrix_rank
     X_vals = XX.values
+    if X_vals.shape[0] < X_vals.shape[1]:
+        raise errors.too_few_observations_error(*X_vals.shape)
     if matrix_rank(X_vals) < X_vals.shape[1]:
         raise errors.singular_matrix_error()

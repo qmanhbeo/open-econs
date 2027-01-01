@@ -16,6 +16,8 @@ def main() -> None:
     installed_package = Path(get_path("purelib")).resolve() / "open_econs"
     assert Path(oe.__file__).resolve().parent == installed_package, oe.__file__
     assert oe.__version__ == version("open-econs")
+    # PEP 561 marker, so type checkers use the package's inline hints.
+    assert (installed_package / "py.typed").is_file(), "wheel is missing py.typed"
 
     rng = np.random.default_rng(7)
     x = rng.normal(size=120)

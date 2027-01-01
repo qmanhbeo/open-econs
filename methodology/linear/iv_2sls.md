@@ -275,6 +275,7 @@ The estimation is delegated entirely to `linearmodels.iv.IV2SLS`:
 
 1. `_parse_iv_formula` splits the formula, builds model matrices, aligns rows across y/X/instruments, and separates exogenous/endogenous indices.
 2. `linearmodels.iv.IV2SLS(y, X_exog, X_endog, Z).fit(cov_type, debiased)` performs the 2SLS estimation.
+   `X_exog` and `X_endog` are passed as DataFrames named after the formula's model-matrix columns. linearmodels labels bare arrays `exog.0`, `exog.1`, `endog`, and before 1.4.5 those labels leaked into `coefficients`, `tidy()` and `first_stage_f`. Column order is unchanged, so the numbers are identical and `_iv_hc_sandwich` still aligns positionally.
 3. Covariance mapping converts open-econs `cov_type` values to linearmodels conventions.
 4. Results are extracted and wrapped in an `IVResult` object.
 
