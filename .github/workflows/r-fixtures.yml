@@ -1,14 +1,17 @@
 name: Generate R fixtures
 
-# Regenerates R reference output for parity checks on a free runner and
-# uploads it as an artifact.  Runs when a branch named fixtures/* is pushed
-# (or by hand).  The JSON is then reviewed and committed under
-# tests/r/fixtures/expected/ like every other R fixture.
+# Regenerates R reference output for parity checks on a free runner.  Runs
+# when a branch named fixtures/* is pushed (or by hand), uploads the JSON as
+# an artifact and commits it to that branch under tests/r/fixtures/expected/,
+# where it is reviewed and merged like every other R fixture.
 
 on:
   push:
     branches: ["fixtures/**"]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   r-fixtures:
@@ -32,3 +35,12 @@ jobs:
         with:
           name: r-fixtures
           path: out/
+      - name: Commit fixtures to the branch
+        if: startsWith(github.ref, 'refs/heads/fixtures/')
+        run: |
+          cp out/*.json tests/r/fixtures/expected/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/r/fixtures/expected/
+          git diff --cached --quiet || git commit -m "Regenerate R fixtures (${GITHUB_SHA::7})"
+          git push
