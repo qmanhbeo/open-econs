@@ -12,6 +12,7 @@ from open_econs._internal import pyfixest_compat as _pfc
 from open_econs._internal.errors import VcovTypeNotSupportedError
 from open_econs.core.results import OLSResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import RowsDroppedWarning, SpecificationError
 
 
 def fe(
@@ -193,13 +194,13 @@ def _fe_fit(
 
     # ---- validate FE specification ----
     if fixed_effects is not None and (entity is not None or time is not None):
-        raise ValueError(
+        raise SpecificationError(
             "Pass either fixed_effects= OR entity=/time=, not both. "
             "fixed_effects= takes precedence and ignores entity=/time=."
         )
 
     if fixed_effects is None and entity is None and time is None:
-        raise ValueError(
+        raise SpecificationError(
             "At least one of fixed_effects= or entity= or time= must be provided."
         )
 
@@ -235,7 +236,7 @@ def _fe_fit(
                 dropped, original_n,
                 errors.columns_with_missing(data, formula_obj.required_variables),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
 
@@ -262,7 +263,7 @@ def _fe_fit(
     use_hac = cov_type == "HAC"
 
     if use_hac and len(fe_parts) > 2:
-        raise ValueError(
+        raise SpecificationError(
             f"HAC standard errors are not supported with {len(fe_parts)}-way "
             f"fixed effects ({', '.join(fe_parts)}). The HAC path only supports "
             f"up to 2-way FE. Use cov_type='HC1' or cluster=... instead."
@@ -525,9 +526,9 @@ def _fe_hac_path(
     n_absorbed = _count_absorbed_dof(data.loc[XX.index], fe_parts)
 
     if lags is None:
-        raise ValueError("Newey-West HAC requires `lags` (e.g. lags=1).")
+        raise SpecificationError("Newey-West HAC requires `lags` (e.g. lags=1).")
     if time is None:
-        raise ValueError(
+        raise SpecificationError(
             "FE Newey-West HAC requires `time` (the time fixed-effects "
             "dimension is used as the Newey-West period index)."
         )

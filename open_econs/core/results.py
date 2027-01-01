@@ -22,6 +22,7 @@ from open_econs.core.diagnostics import leverage as _leverage
 from open_econs.core.diagnostics import ljung_box as _ljung_box
 from open_econs.core.diagnostics import white_heteroskedasticity as _white
 from open_econs.core.tidy import stata_table
+from open_econs.errors import SpecificationError
 
 if TYPE_CHECKING:
     from open_econs.models.causal.placebo import PlaceboSpaceResult, PlaceboTimeResult
@@ -269,7 +270,7 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
         unavailable.
         """
         if self._X is None:
-            raise ValueError("bg_test requires the design matrix (self._X); unavailable for this result.")
+            raise SpecificationError("bg_test requires the design matrix (self._X); unavailable for this result.")
         return _breusch_godfrey(self.residuals.values, self._X.values, lags=lags)
 
     def white_test(self, interaction: bool = True) -> dict[str, float]:
@@ -280,7 +281,7 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
         unavailable.
         """
         if self._X is None:
-            raise ValueError("white_test requires the design matrix (self._X); unavailable for this result.")
+            raise SpecificationError("white_test requires the design matrix (self._X); unavailable for this result.")
         return _white(self.residuals.values, self._X.values, interaction=interaction)
 
     def ljung_box(self, lags: int = 1, box_pierce: bool = False) -> dict[str, float]:
@@ -290,14 +291,14 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
     def cooks_distance(self) -> pd.Series:
         """Cook's distance per observation. Matches Stata ``predict, cooksd``."""
         if self._X is None:
-            raise ValueError("cooks_distance requires the design matrix (self._X).")
+            raise SpecificationError("cooks_distance requires the design matrix (self._X).")
         vals = _cooks_distance(self.residuals.values, self._X.values)
         return pd.Series(vals, index=self.residuals.index, name="cooks_distance")
 
     def leverage(self) -> pd.Series:
         """Leverage = diagonal of the hat matrix. Matches Stata ``predict, leverage``."""
         if self._X is None:
-            raise ValueError("leverage requires the design matrix (self._X).")
+            raise SpecificationError("leverage requires the design matrix (self._X).")
         vals = _leverage(self._X.values)
         return pd.Series(vals, index=self.residuals.index, name="leverage")
 
@@ -315,7 +316,7 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
         machine precision; the toggle makes the choice explicit and auditable.
         """
         if self._X is None:
-            raise ValueError("dfbetas requires the design matrix (self._X).")
+            raise SpecificationError("dfbetas requires the design matrix (self._X).")
         vals = _dfbetas(
             self._X.values, self.coefficients.values, self.residuals.values, backend=backend
         )
@@ -329,7 +330,7 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
         all parameters including the constant so callers can slice as needed.
         """
         if self._X is None:
-            raise ValueError("dfbeta requires the design matrix (self._X).")
+            raise SpecificationError("dfbeta requires the design matrix (self._X).")
         vals = _dfbeta_raw(self._X.values, self.coefficients.values, self.residuals.values)
         return pd.DataFrame(vals, index=self.residuals.index, columns=self.coefficients.index)
 
@@ -341,7 +342,7 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
         studentized residuals, Series), and ``dffits`` (Series).
         """
         if self._X is None:
-            raise ValueError("influence requires the design matrix (self._X).")
+            raise SpecificationError("influence requires the design matrix (self._X).")
         cooks = self.cooks_distance()
         lev = self.leverage()
         dbeta = self.dfbetas()
@@ -485,7 +486,7 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
         """Parse ``"var1 = var2"`` or ``"var1 = 0"`` into R, r."""
         parts = constraint.split("=")
         if len(parts) != 2:
-            raise ValueError(
+            raise SpecificationError(
                 f"Constraint must be of the form 'var1 = var2' or 'var1 = 0', "
                 f"got: '{constraint}'"
             )
@@ -499,7 +500,7 @@ f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
         def _coef_index(name: str) -> int:
             if name in names:
                 return names.index(name)
-            raise ValueError(
+            raise SpecificationError(
                 f"Coefficient '{name}' not found in model. "
                 f"Available coefficients: {names}"
             )
@@ -1921,7 +1922,7 @@ class MultinomialResult(BaseModel):
     def predict(self, newdata: pd.DataFrame | None = None, proba: bool = True) -> pd.DataFrame:
         if newdata is None:
             if not proba:
-                raise ValueError(
+                raise SpecificationError(
                     "MultinomialResult.predict() with proba=False is unsupported: "
                     "there is no single 'predicted class' Series contract; pass "
                     "proba=True to get the (n, K) probability DataFrame."

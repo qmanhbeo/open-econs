@@ -10,6 +10,7 @@ from open_econs.core.vcov import resolve_vcov, stamp_vcov, statsmodels_mle_cov
 from open_econs._internal import errors
 from open_econs.core.results import MultinomialResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import DataError, RowsDroppedWarning, SpecificationError
 
 
 def mlogit(
@@ -149,7 +150,7 @@ def _mlogit_fit(
                 dropped, original_n,
                 errors.columns_with_missing(data, formula_obj.required_variables),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
 
@@ -161,12 +162,12 @@ def _mlogit_fit(
 
     cats = sorted(y_series.dropna().unique())
     if len(cats) < 2:
-        raise ValueError(
+        raise DataError(
             f"mlogit() requires at least 2 distinct outcome categories in '{lhs_name}'. "
             f"Found {len(cats)}: {cats}."
         )
     if base is not None and base not in cats:
-        raise ValueError(
+        raise SpecificationError(
             f"base={base!r} is not one of the outcome categories {cats} in '{lhs_name}'."
         )
     base_cat = base if base is not None else cats[0]
@@ -196,6 +197,7 @@ def _mlogit_fit(
     if cov_kwds:
         fit_kwargs["cov_kwds"] = cov_kwds
     fitted = sm.MNLogit(y_codes, XX.values).fit(**fit_kwargs, **kwargs)
+    errors.check_converged(fitted, "mlogit()")
 
     non_base = ordered[1:]
     var_names = list(XX.columns)

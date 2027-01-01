@@ -18,6 +18,7 @@ from open_econs.core.cov_type import validate_cov_type
 
 import warnings as _warnings
 from open_econs.core.tidy import stata_table
+from open_econs.errors import ConventionWarning, DataError, RowsDroppedWarning, SpecificationError
 
 # One-time footgun warnings (rule 18): fired at most once per process so they
 # inform without nagging.
@@ -28,7 +29,7 @@ def _warn_once(key: str, message: str) -> None:
     if key in _WARNED:
         return
     _WARNED.add(key)
-    _warnings.warn(message, UserWarning, stacklevel=2)
+    _warnings.warn(message, ConventionWarning, stacklevel=2)
 
 
 class IVResult(BaseModel):
@@ -338,7 +339,7 @@ def _iv_fit(
 
     # ---- validate FE specification (same pattern as fe()) ----
     if fixed_effects is not None and (entity is not None or time_fe is not None):
-        raise ValueError(
+        raise SpecificationError(
             "Pass either fixed_effects= OR entity=/time_fe=, not both. "
             "fixed_effects= takes precedence and ignores entity=/time_fe=."
         )
@@ -350,7 +351,7 @@ def _iv_fit(
 
     # Validate fe_robust convention toggle
     if fe_robust not in ("xtivreg", "hetero"):
-        raise ValueError(
+        raise SpecificationError(
             "iv(): fe_robust must be 'xtivreg' (Stata xtivreg,fe vce(robust) "
             "= CRV1 by entity) or 'hetero' (pyfixest HC1). "
             f"Got {fe_robust!r}."
@@ -368,7 +369,7 @@ def _iv_fit(
         )
 
     if cov_type == "clustered" and cluster is None:
-        raise ValueError(
+        raise SpecificationError(
             "iv(): cov_type='clustered' requires a `cluster` column. "
             "Pass cluster='<column>' to request cluster-robust IV standard errors."
         )
@@ -388,7 +389,7 @@ def _iv_fit(
 
     if cov_type == "HAC":
         if lags is None:
-            raise ValueError(
+            raise SpecificationError(
                 "Newey-West HAC requires `lags` (e.g. lags=1)."
             )
         if time is not None:
@@ -615,7 +616,7 @@ def _iv_pyfixest_path(
     # Validate that FE columns are present in the working data
     for col in fe_parts:
         if col not in work.columns:
-            raise ValueError(
+            raise SpecificationError(
                 f"iv(): FE column '{col}' not found in working data. "
                 "This indicates an internal error in formula parsing."
             )
@@ -800,7 +801,7 @@ def _iv_linearmodels_path(
         if original_data is not None and cluster in original_data.columns:
             cluster_arr = original_data.loc[parsed["index"], cluster].values
         else:
-            raise ValueError(
+            raise DataError(
                 f"iv(): cluster column '{cluster}' not found in data."
             )
 
@@ -1015,10 +1016,10 @@ def _iv_hc_sandwich(
         Standard errors, aligned to ``X_full`` columns (incl. intercept).
     """
     if kind not in ("HC0", "HC1", "HC2", "HC3"):
-        raise ValueError(f"_iv_hc_sandwich expects HC0/HC1/HC2/HC3, got {kind!r}.")
+        raise SpecificationError(f"_iv_hc_sandwich expects HC0/HC1/HC2/HC3, got {kind!r}.")
     n, k = X_full.shape
     if n <= k:
-        raise ValueError("_iv_hc_sandwich requires n > k.")
+        raise SpecificationError("_iv_hc_sandwich requires n > k.")
 
     # Z = [exogenous regressors (incl. the constant at index 0), external
     # instruments].  Exogenous variables are their own instruments (standard
@@ -1111,7 +1112,7 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
     aligned to a common index so they never silently disagree.
     """
     if "|" not in formula:
-        raise ValueError(
+        raise SpecificationError(
             "This estimator requires a three-part formula: 'y ~ exog | endog ~ instruments'"
         )
 
@@ -1137,7 +1138,7 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
         # 'y ~ rhs | instruments' treated every regressor as endogenous,
         # which is wrong whenever there are exogenous controls.  It warned
         # from 1.x and was removed in 2.0.
-        raise ValueError(
+        raise SpecificationError(
             f"The formula {formula!r} uses the 'y ~ rhs | instruments' form, "
             "which was removed in open-econs 2.0 because it treated every "
             "regressor as endogenous. Name the endogenous regressors inside "
@@ -1201,7 +1202,7 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
             errors.rows_dropped_warning(
                 dropped, original_n, errors.columns_with_missing(data, used_vars),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
     if len(keep) == 0:

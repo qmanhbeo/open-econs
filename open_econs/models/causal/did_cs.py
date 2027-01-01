@@ -13,6 +13,7 @@ from open_econs._internal.rng import legacy_int_seed
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import ConventionWarning, DataError, SpecificationError
 
 # Below which the bootstrap permutation loop is run sequentially.  Each
 # bootstrap replication recomputes the full ATT (a DR-IPW or OLS 2x2 per
@@ -244,13 +245,13 @@ class CsDiDResult(BaseModel):
         """
         valid_types = ("dynamic", "group", "calendar")
         if type not in valid_types:
-            raise ValueError(
+            raise SpecificationError(
                 f"type must be one of {valid_types}, got {type!r}"
             )
 
         gt = self.att_group_time.copy()
         if gt.empty:
-            raise ValueError("No group-time ATTs available for aggregation.")
+            raise DataError("No group-time ATTs available for aggregation.")
 
         group_col = {"dynamic": "lead", "group": "cohort", "calendar": "time"}[type]
 
@@ -321,7 +322,7 @@ class CsDiDResult(BaseModel):
         if type == "dynamic":
             pos = att_by[att_by[group_col] >= 0]
             if pos.empty:
-                raise ValueError("No positive event times found for dynamic aggregation.")
+                raise DataError("No positive event times found for dynamic aggregation.")
             overall_att = float(pos["att"].mean())
             overall_weights = {f"e={int(r[group_col])}": 1.0 / len(pos) for _, r in pos.iterrows()}
         else:
@@ -831,7 +832,7 @@ def did_cs(
     """
     # Cluster on the entity unless another cluster is named (Callaway-Sant'Anna).
     if (treatment is None) == (cohort is None):
-        raise ValueError("did_cs(): give exactly one of treatment= or cohort=.")
+        raise SpecificationError("did_cs(): give exactly one of treatment= or cohort=.")
     if cohort is not None:
         for col in (cohort, time):
             if col not in data.columns:
@@ -891,7 +892,7 @@ def _did_cs_fit(
         method = "dripw" if (covariates is not None and len(covariates) > 0) else "reg"
 
     if method not in ("dripw", "reg"):
-        raise ValueError(f"method must be 'dripw' or 'reg', got {method!r}")
+        raise SpecificationError(f"method must be 'dripw' or 'reg', got {method!r}")
 
     if covariates is None:
         covariates = []
@@ -906,16 +907,16 @@ def _did_cs_fit(
     )
     if cov_type == "HAC":
         if lags is None:
-            raise ValueError("lags= must be provided when cov_type='HAC'.")
+            raise SpecificationError("lags= must be provided when cov_type='HAC'.")
         if lags < 0:
-            raise ValueError("lags= must be a non-negative integer when cov_type='HAC'.")
+            raise SpecificationError("lags= must be a non-negative integer when cov_type='HAC'.")
         warnings.warn(
             "cov_type='HAC' on did_cs() is experimental and a PROJECT CONVENTION "
             "(Newey-West temporal correction on the aggregated influence function). It is "
             "NOT externally validated against Stata/R, and staggered-DiD HAC inference is a "
             "contested area. Prefer cluster-robust SEs (cov_type='cluster', the default) for "
             "publication.",
-            UserWarning,
+            ConventionWarning,
             stacklevel=2,
         )
 
@@ -940,7 +941,7 @@ def _did_cs_fit(
             raise errors.missing_column_error(c, df.columns.tolist())
 
     if control_cohorts not in ("not_yet_treated", "never_treated"):
-        raise ValueError("control_cohorts must be 'not_yet_treated' or 'never_treated'.")
+        raise SpecificationError("control_cohorts must be 'not_yet_treated' or 'never_treated'.")
 
     g = _first_treat_period(df[treatment], df[time], df[entity])
     df["__g"] = g.values
@@ -1002,12 +1003,12 @@ def _did_cs_fit(
 
     gt = pd.DataFrame(rows)
     if gt.empty:
-        raise ValueError("No cohort x post-period cells found; check the treatment indicator.")
+        raise DataError("No cohort x post-period cells found; check the treatment indicator.")
 
     # Drop NaN ATT rows (failed cells)
     gt = gt.dropna(subset=["att"])
     if gt.empty:
-        raise ValueError("All (g,t) cells produced NaN; check covariates and sample sizes.")
+        raise DataError("All (g,t) cells produced NaN; check covariates and sample sizes.")
 
     gt = gt.sort_values(["cohort", "time"]).reset_index(drop=True)
 

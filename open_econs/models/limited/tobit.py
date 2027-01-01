@@ -33,6 +33,7 @@ from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs.core.results import TobitResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import RowsDroppedWarning, SpecificationError
 
 
 def tobit(
@@ -168,7 +169,7 @@ def _tobit_fit(
                 dropped, original_n,
                 errors.columns_with_missing(data, formula_obj.required_variables),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
     if len(yy) == 0:
@@ -484,7 +485,7 @@ def _sandwich_cov(
             else:
                 w = 1.0 / (1.0 - h) ** 2
         else:
-            raise ValueError(f"Unsupported cov_type for sandwich: {cov_type}")
+            raise SpecificationError(f"Unsupported cov_type for sandwich: {cov_type}")
         meat = (scores * w[:, None]).T @ scores
         return bread @ meat @ bread
 

@@ -11,6 +11,7 @@ from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs._internal import errors
 from open_econs._internal.formula import parse_formula
 from open_econs.core.results import OaxacaResult
+from open_econs.errors import DataError, SpecificationError
 
 
 _REFERENCE_ALIASES = {
@@ -28,7 +29,7 @@ def _resolve_reference(reference: str | float) -> tuple[str, float]:
     ref = reference.lower()
     if ref not in _REFERENCE_ALIASES:
         allowed = ", ".join(f"'{k}'" for k in _REFERENCE_ALIASES)
-        raise ValueError(
+        raise SpecificationError(
             f"Unknown reference '{reference}'. Allowed: {allowed}, or a float (0-1)."
         )
     sm_type = _REFERENCE_ALIASES[ref]
@@ -177,12 +178,12 @@ def oaxaca(
                 XX.insert(XX.shape[1], cname, dummies.iloc[:, 0].values.astype(float))
                 bifurcate_idx = list(XX.columns).index(cname)
             else:
-                raise ValueError(
+                raise DataError(
                     f"The 'by' column '{by}' has {len(dummies.columns) + 1} unique "
                     f"values (must be exactly 2 for Oaxaca decomposition)."
                 )
         else:
-            raise ValueError(
+            raise SpecificationError(
                 f"Column '{by}' not found in the design matrix. Ensure '{by}' "
                 f"appears on the RHS of the formula (e.g. '{formula}'). "
                 f"Available columns in design matrix: {list(XX.columns)}"
@@ -242,7 +243,7 @@ def oaxaca(
             explained = endowment
             unexplained = coefficients
     else:
-        raise ValueError(
+        raise SpecificationError(
             f"Unknown decomposition_type '{decomposition_type}'. "
             f"Use 'two-fold' or 'three-fold'."
         )

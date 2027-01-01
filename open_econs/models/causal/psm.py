@@ -17,6 +17,7 @@ from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.tidy import stata_table
+from open_econs.errors import SpecificationError
 
 
 class PSMResult(BaseModel):
@@ -610,7 +611,7 @@ def psm(
     >>> r.summary()
     """
     if estimand not in ("ate",):
-        raise ValueError(f"estimand='{estimand}' is not implemented; use 'ate'")
+        raise SpecificationError(f"estimand='{estimand}' is not implemented; use 'ate'")
 
     call = _capture_call(
         treatment=treatment, covariates=covariates, estimand=estimand,
@@ -628,7 +629,7 @@ def psm(
             if c not in (treatment, outcome) and np.issubdtype(_data[c].dtype, np.number)
         ]
     if not covariates:
-        raise ValueError("At least one covariate is required for the PS model.")
+        raise SpecificationError("At least one covariate is required for the PS model.")
 
     # Step 1: estimate PS via logit
     ps, z, V_gamma = _compute_propensity_scores(_data, treatment, covariates)

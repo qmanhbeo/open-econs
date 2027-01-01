@@ -32,6 +32,7 @@ from open_econs.models.linear.iv import _warn_once
 from open_econs.models._gmm_core import estimate_gmm as _estimate_gmm
 from open_econs.models.linear.iv import _parse_iv_formula
 from open_econs.core.tidy import stata_table
+from open_econs.errors import SpecificationError
 
 
 class GMMResult(BaseModel):
@@ -317,7 +318,7 @@ def _gmm_fit(
     hac_weighting: bool = False,
 ) -> GMMResult:
     if step not in ("one-step", "two-step"):
-        raise ValueError("step must be 'one-step' or 'two-step'.")
+        raise SpecificationError("step must be 'one-step' or 'two-step'.")
     cov_type = validate_cov_type(
         cov_type,
         accepted={"robust", "cluster", "HAC"},
@@ -325,22 +326,22 @@ def _gmm_fit(
     )
     if cov_type == "cluster":
         if cluster is None:
-            raise ValueError("cluster= must be provided when cov_type='cluster'.")
+            raise SpecificationError("cluster= must be provided when cov_type='cluster'.")
         if cluster not in data.columns:
             raise errors.cluster_column_error(cluster, data.columns.tolist())
     elif cluster is not None and cov_type != "HAC":
-        raise ValueError("cluster= is only used when cov_type='cluster'.")
+        raise SpecificationError("cluster= is only used when cov_type='cluster'.")
     if cov_type == "HAC":
         if lags is None:
-            raise ValueError("lags= must be provided when cov_type='HAC'.")
+            raise SpecificationError("lags= must be provided when cov_type='HAC'.")
         if time is None:
-            raise ValueError("time= must be provided when cov_type='HAC'.")
+            raise SpecificationError("time= must be provided when cov_type='HAC'.")
         if time not in data.columns:
             raise errors.missing_column_error(time, data.columns.tolist())
         if hac_weighting and cluster is not None:
             # Full-sample pooled HAC ignores entity grouping; a cluster= arg
             # would be misleading.  Require the plain HAC form.
-            raise ValueError(
+            raise SpecificationError(
                 "hac_weighting=True computes a pooled HAC S and is incompatible "
                 "with cluster=; drop cluster= for R-style pooled HAC."
             )
@@ -360,7 +361,7 @@ def _gmm_fit(
         )
 
     if weight not in ("stata", "iid"):
-        raise ValueError("weight must be 'stata' or 'iid'.")
+        raise SpecificationError("weight must be 'stata' or 'iid'.")
     call = _capture_call(
         formula=formula, step=step, cov_type=cov_type, cluster=cluster,
         lags=lags, time=time, hac_adjust=hac_adjust, windmeijer=windmeijer,
@@ -382,7 +383,7 @@ def _gmm_fit(
     if instr_matrix.shape[1] > 0:
         z_parts.append(instr_matrix)
     if not z_parts:
-        raise ValueError(
+        raise SpecificationError(
             "No instruments available; a GMM estimator needs at least as many "
             "instruments as regressors."
         )

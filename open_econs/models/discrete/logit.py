@@ -8,6 +8,7 @@ from open_econs.core.vcov import resolve_vcov, stamp_vcov, statsmodels_mle_cov
 from open_econs._internal import errors
 from open_econs.core.results import BinaryResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import RowsDroppedWarning
 
 
 def logit(
@@ -98,7 +99,7 @@ def _logit_fit(
                 dropped, original_n,
                 errors.columns_with_missing(data, formula_obj.required_variables),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
 
@@ -129,6 +130,7 @@ def _logit_fit(
     if sm_kwds:
         fit_kwargs["cov_kwds"] = sm_kwds
     fitted = sm.Logit(y_arr, X_arr).fit(**fit_kwargs)
+    errors.check_converged(fitted, "logit()")
 
     coef_arr = fitted.params
     se_arr = fitted.bse

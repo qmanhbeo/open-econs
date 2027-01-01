@@ -13,6 +13,7 @@ from arch.unitroot import ADF, DFGLS, KPSS, PhillipsPerron, ZivotAndrews
 from arch import __version__ as _arch_version
 from statsmodels.tsa.adfvalues import mackinnoncrit as _sm_mackinnoncrit
 from statsmodels.tsa.adfvalues import mackinnonp as _sm_mackinnonp
+from open_econs.errors import SpecificationError
 
 
 # ── ADF / PP tau p-values and critical values ──────────────────────────
@@ -100,7 +101,7 @@ def adf(
     elif lag_selection in ("aic", "bic", "t-stat"):
         res = ADF(s.values, lags=None, trend=trend, max_lags=max_lags, method=lag_selection)
     else:
-        raise ValueError(f"lag_selection must be one of {_LAG_SELECTION}")
+        raise SpecificationError(f"lag_selection must be one of {_LAG_SELECTION}")
 
     pvalue, cvs = _mackinnon_tau(float(res.stat), trend, int(res.nobs))
     return UnitRootResult(
@@ -165,10 +166,10 @@ def pp(
         nw = int(math.ceil(12.0 * (n / 100.0) ** 0.25))
     elif bandwidth == "fixed":
         if lags is None:
-            raise ValueError("bandwidth='fixed' requires an explicit lags= value")
+            raise SpecificationError("bandwidth='fixed' requires an explicit lags= value")
         nw = int(lags)
     else:
-        raise ValueError("bandwidth must be 'stata', 'schwert', or 'fixed'")
+        raise SpecificationError("bandwidth must be 'stata', 'schwert', or 'fixed'")
 
     res = PhillipsPerron(s.values, lags=nw, trend=trend, test_type=test_type)
     if test_type == "tau":
@@ -345,7 +346,7 @@ def zivot_andrews(
             s.values, lags=None, trend=trend, max_lags=max_lags, method=lag_selection
         )
     else:
-        raise ValueError(f"lag_selection must be one of {_LAG_SELECTION}")
+        raise SpecificationError(f"lag_selection must be one of {_LAG_SELECTION}")
 
     return UnitRootResult(
         test_name="Zivot-Andrews",

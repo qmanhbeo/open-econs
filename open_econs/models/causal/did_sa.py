@@ -40,6 +40,7 @@ from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.base import BaseModel
 from open_econs.models.linear.fe import _demean_two_way, _count_absorbed_dof
 from open_econs.core.tidy import stata_table
+from open_econs.errors import DataError
 
 
 class SaDiDResult(BaseModel):
@@ -460,17 +461,17 @@ def did_sa(
     # ── Validate inputs ─────────────────────────────────────────────────
     for col_name in [y, cohort, period]:
         if col_name not in data.columns:
-            raise ValueError(
+            raise DataError(
                 f"Column '{col_name}' not found in data. "
                 f"Available: {list(data.columns)}"
             )
     if entity is not None and entity not in data.columns:
-        raise ValueError(
+        raise DataError(
             f"Entity column '{entity}' not found in data. "
             f"Available: {list(data.columns)}"
         )
     if cluster is not None and cluster not in data.columns:
-        raise ValueError(
+        raise DataError(
             f"Cluster column '{cluster}' not found in data. "
             f"Available: {list(data.columns)}"
         )
@@ -491,7 +492,7 @@ def did_sa(
 
     n_keep = int(keep_mask.sum())
     if n_keep == 0:
-        raise ValueError("No observations remaining after dropping "
+        raise DataError("No observations remaining after dropping "
                          "never-treated.")
 
     # ── Build covariate matrix ──────────────────────────────────────────
@@ -500,7 +501,7 @@ def did_sa(
     if covariates:
         for cov in covariates:
             if cov not in data.columns:
-                raise ValueError(
+                raise DataError(
                     f"Covariate column '{cov}' not found in data. "
                     f"Available: {list(data.columns)}"
                 )
@@ -557,7 +558,7 @@ def did_sa(
     keep_cols, kept_names = _detect_collinearity(all_demeaned, all_names)
 
     if len(keep_cols) == 0:
-        raise ValueError("All regressors dropped by collinearity screen.")
+        raise DataError("All regressors dropped by collinearity screen.")
 
     X_final = all_demeaned[:, keep_cols]
     n, k = X_final.shape

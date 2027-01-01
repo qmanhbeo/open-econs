@@ -23,6 +23,7 @@ import pandas as pd
 from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.errors import SpecificationError
 
 
 def _sturges_breaks(x: np.ndarray) -> np.ndarray:
@@ -461,7 +462,7 @@ def cem(
             if c != treatment and np.issubdtype(_data[c].dtype, np.number)
         ]
     if not covariates:
-        raise ValueError("At least one covariate is required for CEM.")
+        raise SpecificationError("At least one covariate is required for CEM.")
 
     t = _data[treatment].values
     cutpoints = cutpoints or {}
@@ -486,18 +487,18 @@ def cem(
             elif spec in _autocuts_methods:
                 breaks = _autocuts_methods[spec](x)
             else:
-                raise ValueError(
+                raise SpecificationError(
                     f"Unknown binning method '{spec}' for '{var}'. "
                     f"Use {list(_autocuts_methods.keys()) + ['exact', 'int', 'list[float]']}."
                 )
         elif isinstance(spec, int):
             if spec < 2:
-                raise ValueError(f"'{var}': at least 2 bins required, got {spec}.")
+                raise SpecificationError(f"'{var}': at least 2 bins required, got {spec}.")
             breaks = np.linspace(x.min(), x.max(), spec)
         elif isinstance(spec, (list, tuple, np.ndarray)):
             breaks = np.asarray(spec, dtype=float)
             if breaks.ndim != 1:
-                raise ValueError(f"'{var}': breakpoints must be 1-D.")
+                raise SpecificationError(f"'{var}': breakpoints must be 1-D.")
             if len(breaks) == 0:
                 breaks = None
             elif len(breaks) == 1:

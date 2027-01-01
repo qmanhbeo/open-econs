@@ -23,6 +23,7 @@ from scipy.stats import rankdata as _rankdata
 
 from open_econs._version import __version__
 from open_econs.core.base import BaseModel
+from open_econs.errors import DataError
 
 
 class RosenbaumBoundsResult(BaseModel):
@@ -127,7 +128,7 @@ def rosenbaum_bounds(
     d_arr = np.asarray(d, dtype=float)
     d_arr = d_arr[~np.isnan(d_arr)]
     if len(d_arr) < 2:
-        raise ValueError(
+        raise DataError(
             "At least 2 non-NaN pairs are required for Rosenbaum bounds."
         )
 

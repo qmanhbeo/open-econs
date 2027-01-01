@@ -11,6 +11,7 @@ from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs._internal import pyfixest_compat as _pfc
 from open_econs.core.results import CountResult
+from open_econs.errors import RowsDroppedWarning, SpecificationError
 
 
 def poisson(
@@ -145,18 +146,18 @@ def _poisson_fit(
     )
 
     if vcov_backend not in ("fixest", "stata"):
-        raise ValueError(
+        raise SpecificationError(
             f"vcov_backend must be 'fixest' or 'stata', got {vcov_backend!r}."
         )
     if cov_type not in ("nonrobust", "HC1"):
-        raise ValueError(
+        raise SpecificationError(
             f"poisson() supports cov_type in {{'nonrobust', 'HC1'}}, got "
             f"{cov_type!r}. Use cluster=... for cluster-robust SEs."
         )
 
     # ---- validate FE specification ----
     if fixed_effects is not None and (entity is not None or time is not None):
-        raise ValueError(
+        raise SpecificationError(
             "Pass either fixed_effects= OR entity=/time=, not both. "
             "fixed_effects= takes precedence and ignores entity=/time=."
         )
@@ -169,7 +170,7 @@ def _poisson_fit(
         if time is not None:
             fe_parts.append(time)
     if not fe_parts:
-        raise ValueError(
+        raise SpecificationError(
             "poisson() requires fixed effects: pass fixed_effects= or "
             "entity=/time=. (Pooled Poisson without FE is out of scope.)"
         )
@@ -203,7 +204,7 @@ def _poisson_fit(
             errors.rows_dropped_warning(
                 dropped, original_n, errors.columns_with_missing(data, used_cols),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
     if len(work) == 0:

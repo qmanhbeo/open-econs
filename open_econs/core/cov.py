@@ -1,6 +1,7 @@
 from itertools import combinations
 
 import numpy as np
+from open_econs.errors import DataError, SpecificationError
 
 
 def _minik_contribution(X: np.ndarray, scores: np.ndarray, groups: np.ndarray) -> np.ndarray:
@@ -178,14 +179,14 @@ def white_cov(J: np.ndarray, resid: np.ndarray, kind: str = "HC2") -> np.ndarray
     J = np.asarray(J, dtype=float)
     resid = np.asarray(resid, dtype=float).ravel()
     if J.ndim != 2:
-        raise ValueError("white_cov expects J with shape (n, k).")
+        raise SpecificationError("white_cov expects J with shape (n, k).")
     if resid.shape[0] != J.shape[0]:
-        raise ValueError("white_cov: resid length must match J's row count.")
+        raise SpecificationError("white_cov: resid length must match J's row count.")
     n, k = J.shape
     if kind not in ("HC0", "HC1", "HC2", "HC3"):
-        raise ValueError(f"kind must be one of HC0/HC1/HC2/HC3, got {kind!r}.")
+        raise SpecificationError(f"kind must be one of HC0/HC1/HC2/HC3, got {kind!r}.")
     if n <= k:
-        raise ValueError("white_cov requires n > k (more observations than parameters).")
+        raise DataError("white_cov requires n > k (more observations than parameters).")
 
     # pinv = (J'J)^-1 J'  -- the pseudoinverse of the Jacobian.
     pinv = np.linalg.pinv(J)  # (k, n)

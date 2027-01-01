@@ -44,6 +44,7 @@ from scipy.optimize import OptimizeResult, minimize
 from open_econs._internal import errors
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.results import SynthResult
+from open_econs.errors import DataError, SpecificationError
 
 
 def synth(
@@ -130,25 +131,25 @@ def synth(
     donor_pool = list(donor_pool)
     all_entities = set(pd.unique(data[entity]))
     if treated_unit not in all_entities:
-        raise ValueError(
+        raise DataError(
             f"treated_unit={treated_unit!r} is not present in the '{entity}' "
             f"column. Observed entities include: {sorted(all_entities)[:10]}..."
         )
     if len(donor_pool) == 0:
-        raise ValueError("donor_pool must contain at least one control unit.")
+        raise SpecificationError("donor_pool must contain at least one control unit.")
     if len(donor_pool) < 2:
-        raise ValueError(
+        raise SpecificationError(
             "donor_pool must contain at least two control units (a synthetic "
             "control needs >= 2 donors to form a convex combination)."
         )
     for d in donor_pool:
         if d not in all_entities:
-            raise ValueError(
+            raise DataError(
                 f"donor {d!r} in donor_pool is not present in the '{entity}' "
                 f"column."
             )
     if treated_unit in donor_pool:
-        raise ValueError(
+        raise SpecificationError(
             f"treated_unit={treated_unit!r} must not appear in donor_pool "
             f"(a unit cannot be its own donor)."
         )
@@ -159,31 +160,31 @@ def synth(
             if p not in data.columns:
                 raise errors.missing_column_error(p, data.columns.tolist())
         if len(predictors) == 0:
-            raise ValueError("predictors must be a non-empty sequence or None.")
+            raise SpecificationError("predictors must be a non-empty sequence or None.")
 
     # ── period validation ───────────────────────────────────────────
     all_times = list(pd.unique(data[time]))
     try:
         sorted_times = sorted(all_times)
     except TypeError as e:
-        raise ValueError(
+        raise SpecificationError(
             f"Time values in '{time}' are not orderable; synthetic control "
             f"requires comparable time periods."
         ) from e
     if pre_period not in all_times:
-        raise ValueError(
+        raise DataError(
             f"pre_period={pre_period!r} is not present in the '{time}' column. "
             f"Observed periods include: {sorted_times[:10]}..."
         )
     if post_period not in all_times:
-        raise ValueError(
+        raise DataError(
             f"post_period={post_period!r} is not present in the '{time}' column. "
             f"Observed periods include: {sorted_times[:10]}..."
         )
     i_pre = sorted_times.index(pre_period)
     i_post = sorted_times.index(post_period)
     if i_pre >= i_post:
-        raise ValueError(
+        raise SpecificationError(
             f"pre_period={pre_period!r} must come before post_period="
             f"{post_period!r} (got indices {i_pre} >= {i_post} in the sorted "
             f"time axis)."
@@ -192,15 +193,15 @@ def synth(
     pre_times = [t for t in sorted_times if t <= pre_period]
     post_times = [t for t in sorted_times if t >= post_period]
     if len(pre_times) == 0:
-        raise ValueError("No pre-treatment periods selected; check pre_period.")
+        raise DataError("No pre-treatment periods selected; check pre_period.")
     if len(post_times) == 0:
-        raise ValueError("No post-treatment periods selected; check post_period.")
+        raise DataError("No post-treatment periods selected; check post_period.")
 
     # ── build the balanced wide outcome matrix ──────────────────────
     try:
         wide = data.pivot(index=entity, columns=time, values=outcome)
     except ValueError as e:
-        raise ValueError(
+        raise DataError(
             "The panel is not balanced: the (entity, time) pairs are not unique. "
             "Synthetic control requires exactly one outcome value per "
             f"(entity, time). Underlying error: {e}"
@@ -208,10 +209,10 @@ def synth(
     wide = wide.astype(float)
 
     if treated_unit not in wide.index:
-        raise ValueError(f"treated_unit={treated_unit!r} missing from the pivoted panel.")
+        raise DataError(f"treated_unit={treated_unit!r} missing from the pivoted panel.")
     missing_donors = [d for d in donor_pool if d not in wide.index]
     if missing_donors:
-        raise ValueError(f"Donor units missing from panel: {missing_donors}.")
+        raise DataError(f"Donor units missing from panel: {missing_donors}.")
 
     treated_row = wide.loc[treated_unit]
     donor_rows = wide.loc[donor_pool]
@@ -223,7 +224,7 @@ def synth(
     if block.isna().any().any():
         bad = block.stack().isna()
         cells = [(u, t) for (u, t) in bad[bad].index]
-        raise ValueError(
+        raise DataError(
             "The panel has missing outcome values for the treated unit or donor "
             f"pool in the analysis window. Offending (unit, time) cells: {cells[:10]}"
             f"{'...' if len(cells) > 10 else ''}."
@@ -247,13 +248,13 @@ def synth(
             .astype(float)
         )
         if treated_unit not in agg.index:
-            raise ValueError(
+            raise DataError(
                 f"treated_unit={treated_unit!r} has no pre-treatment predictor "
                 "data."
             )
         missing = [d for d in donor_pool if d not in agg.index]
         if missing:
-            raise ValueError(
+            raise DataError(
                 f"Donor units missing pre-treatment predictor data: {missing}."
             )
         X1 = np.asarray(agg.loc[treated_unit].to_numpy(dtype=float), dtype=float)
@@ -271,7 +272,7 @@ def synth(
     zero_var = np.where(sd == 0.0)[0]
     if zero_var.size > 0:
         bad_names = [predictor_names[j] for j in zero_var]
-        raise ValueError(
+        raise DataError(
             "At least one predictor has no variation across the treated unit and "
             f"donor pool (sd = 0). Remove or replace: {bad_names}."
         )
@@ -287,7 +288,7 @@ def synth(
             dtype=float,
         )
         if v_raw.shape[0] != P:
-            raise ValueError(
+            raise SpecificationError(
                 f"predictor_weights has length {v_raw.shape[0]} but there are "
                 f"{P} predictors."
             )
@@ -321,7 +322,7 @@ def synth(
     col_pos = {t: i for i, t in enumerate(wide.columns)}
     gap_index = [t for t in used_times if t in col_pos]
     if len(gap_index) == 0:
-        raise ValueError(
+        raise DataError(
             "No analysis-window periods overlap the pivoted panel columns; "
             "cannot build a gap path."
         )

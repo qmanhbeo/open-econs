@@ -26,6 +26,7 @@ from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs.core.results import OrderedResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import DataError, RowsDroppedWarning, SpecificationError
 
 
 def _fit_ordered(
@@ -79,7 +80,7 @@ def _fit_ordered(
                 dropped, original_n,
                 errors.columns_with_missing(data, formula_obj.required_variables),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
     if len(yy) == 0:
@@ -94,7 +95,7 @@ def _fit_ordered(
 
     cats = sorted(y_clean.dropna().astype(int).unique().tolist())
     if len(cats) < 3:
-        raise ValueError(
+        raise DataError(
             f"{distr}() requires an ordered dependent variable with at least 3 "
             f"distinct integer levels; found {len(cats)}: {cats}."
         )
@@ -274,7 +275,7 @@ def _sandwich_cov(
         else:
             w = 1.0 / (1.0 - h) ** 2
     else:  # pragma: no cover - guarded by validate_cov_type
-        raise ValueError(f"Unsupported cov_type for sandwich: {cov_type}")
+        raise SpecificationError(f"Unsupported cov_type for sandwich: {cov_type}")
 
     meat = (S_nat * w[:, None]).T @ S_nat
     return bread_nat @ meat @ bread_nat

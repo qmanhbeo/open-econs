@@ -45,6 +45,7 @@ from typing import Any
 
 import numpy as np
 from scipy.stats import chi2 as _chi2
+from open_econs.errors import SpecificationError
 
 
 def _hac_S(
@@ -332,7 +333,7 @@ def estimate_gmm(
     elif weight == "stata":
         bread_S = S
     else:
-        raise ValueError("weight must be 'stata' or 'iid'.")
+        raise SpecificationError("weight must be 'stata' or 'iid'.")
 
     if onestepnonrobust:
         b = b1

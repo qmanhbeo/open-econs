@@ -28,6 +28,7 @@ is visible at the call site rather than hidden in the helper.
 from __future__ import annotations
 
 from typing import Iterable
+from open_econs.errors import SpecificationError
 
 
 def validate_cov_type(
@@ -67,7 +68,7 @@ def validate_cov_type(
         If the (normalized) value is not in ``accepted``.
     """
     if not isinstance(cov_type, str):
-        raise ValueError(
+        raise SpecificationError(
             f"{estimator}: cov_type must be a string, got {cov_type!r}."
         )
 
@@ -82,7 +83,7 @@ def validate_cov_type(
     accepted_set = set(accepted)
     if norm not in accepted_set:
         allowed = ", ".join(repr(a) for a in sorted(accepted_set))
-        raise ValueError(
+        raise SpecificationError(
             f"{estimator}: invalid cov_type {cov_type!r}. "
             f"Accepted values are: {allowed}."
         )

@@ -2,6 +2,7 @@ import warnings
 
 import pandas as pd
 from formulaic import Formula
+from open_econs.errors import RowsDroppedWarning
 
 from open_econs._internal.errors import (
     empty_data_error,
@@ -24,7 +25,7 @@ def parse_formula(
     dropped = original_n - len(yy)
     if dropped > 0:
         cols = _find_missing_cols(formula, data)
-        warnings.warn(rows_dropped_warning(dropped, original_n, cols))
+        warnings.warn(rows_dropped_warning(dropped, original_n, cols), RowsDroppedWarning)
 
     if len(yy) == 0:
         cols = _find_missing_cols(formula, data)

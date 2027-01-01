@@ -14,6 +14,7 @@ from open_econs.core.panel_results import (
 )
 from open_econs.core.results import OLSResult
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs.errors import DataError, SpecificationError
 
 
 _UNSET = object()  # sentinel to distinguish "not passed" from explicit None
@@ -72,14 +73,14 @@ class PanelContext:
         """Return the data with a (entity, time) MultiIndex set."""
         if self._entity is None or self._time is None:
             if require:
-                raise ValueError(
+                raise SpecificationError(
                     "PanelContext requires entity= and time= to be set (at "
                     "construction or per-call) for this method."
                 )
             return self._data
         pdf = self._data.set_index([self._entity, self._time])
         if pdf.index.duplicated().any():
-            raise ValueError(
+            raise DataError(
                 "Panel data contains duplicate (entity, time) pairs, which make "
                 "the within / first-difference transforms unidentified. Drop or "
                 "aggregate duplicates before estimating."
@@ -226,7 +227,7 @@ class PanelContext:
         ent = cast("str | None", self._entity if entity is _UNSET else entity)
         tm = cast("str | None", self._time if time is _UNSET else time)
         if ent is None and tm is None:
-            raise ValueError(
+            raise SpecificationError(
                 "fe() requires entity/time either in PanelContext or as arguments."
             )
         return _fe(
@@ -313,7 +314,7 @@ class PanelContext:
         ent = entity if entity is not None else self._entity
         tm = time if time is not None else self._time
         if ent is None or tm is None:
-            raise ValueError(
+            raise SpecificationError(
                 "abond() requires entity/time either in PanelContext or as arguments."
             )
         return _abond(

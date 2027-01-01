@@ -35,6 +35,7 @@ canonical spellings above (``"iid"``, ``"HC1"``, ``"cluster"``, ``"HAC"``,
 from __future__ import annotations
 
 from typing import Any, Iterable
+from open_econs.errors import SpecificationError
 
 _ALIASES: dict[str, str] = {
     "iid": "iid",
@@ -106,7 +107,7 @@ def resolve_vcov(
             token = default if default is not None else (robust or "iid")
     else:
         if not isinstance(vcov, str):
-            raise ValueError(
+            raise SpecificationError(
                 f"{estimator}: vcov must be a string or None, got {vcov!r}. "
                 f"Accepted values are: {shown}."
             )
@@ -115,7 +116,7 @@ def resolve_vcov(
             token = extra[key]
         elif key in _ROBUST_ALIASES:
             if robust is None:
-                raise ValueError(
+                raise SpecificationError(
                     f"{estimator}: vcov={vcov!r} is not available for this "
                     f"estimator. Accepted values are: {shown}."
                 )
@@ -123,20 +124,20 @@ def resolve_vcov(
         elif key in _ALIASES:
             token = _ALIASES[key]
         else:
-            raise ValueError(
+            raise SpecificationError(
                 f"{estimator}: unknown vcov {vcov!r}. Accepted values are: {shown} "
                 "(case-insensitive; 'robust' selects the estimator's robust default)."
             )
 
     if token not in accepted_set:
-        raise ValueError(
+        raise SpecificationError(
             f"{estimator}: vcov={vcov!r} is not available for this estimator. "
             f"Accepted values are: {shown}."
         )
     if token == "cluster" and cluster is None:
-        raise ValueError(f"{estimator}: vcov='cluster' needs cluster=<column>.")
+        raise SpecificationError(f"{estimator}: vcov='cluster' needs cluster=<column>.")
     if cluster is not None and token not in ("cluster", "HAC"):
-        raise ValueError(
+        raise SpecificationError(
             f"{estimator}: cluster= was given together with vcov={vcov!r}. "
             "Leave vcov unset (or pass vcov='cluster') for cluster-robust "
             "standard errors, or drop cluster=."
@@ -186,4 +187,4 @@ def statsmodels_mle_cov(
             "use_correction": False,
             "scaling_factor": n_groups / (n_groups - 1),
         }
-    raise ValueError(f"unsupported vcov token for an ML model: {token!r}")
+    raise SpecificationError(f"unsupported vcov token for an ML model: {token!r}")

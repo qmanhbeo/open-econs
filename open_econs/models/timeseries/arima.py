@@ -9,6 +9,7 @@ from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.models.timeseries.results import ARIMAResult
 
 from statsmodels.tsa.arima.model import ARIMA as _SMARIMA
+from open_econs.errors import SpecificationError
 
 
 _METHOD_MAP = {
@@ -23,7 +24,7 @@ _METHOD_MAP = {
 def _resolve_method(method: str) -> str:
     key = method.lower().replace("-", "_")
     if key not in _METHOD_MAP:
-        raise ValueError(
+        raise SpecificationError(
             f"method must be one of 'ml', 'css-ml', 'css' (got {method!r}). "
             "Use 'ml' (default, state-space Kalman) to match Stata/statsmodels, "
             "or 'css-ml' for R stats::arima parity."

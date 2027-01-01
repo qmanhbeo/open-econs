@@ -41,6 +41,7 @@ from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs.core.results import NegBinResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import RowsDroppedWarning, SpecificationError
 
 
 def nbreg(
@@ -160,7 +161,7 @@ def _nbreg_fit(
     )
 
     if vcov_backend not in ("fixest", "stata"):
-        raise ValueError(
+        raise SpecificationError(
             f"vcov_backend must be 'fixest' or 'stata', got {vcov_backend!r}."
         )
     cov_type = validate_cov_type(
@@ -169,7 +170,7 @@ def _nbreg_fit(
         estimator="nbreg()",
     )
     if dispersion not in ("const", "mean", "const_stata"):
-        raise ValueError(
+        raise SpecificationError(
             f"dispersion must be 'const' (NB2), 'mean' (NB1), or "
             f"'const_stata' (Stata nbreg, dispersion(constant)), got "
             f"{dispersion!r}."
@@ -211,7 +212,7 @@ def _nbreg_fit(
             errors.rows_dropped_warning(
                 dropped, original_n, errors.columns_with_missing(data, used_cols),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
     if len(work) == 0:
@@ -222,7 +223,7 @@ def _nbreg_fit(
     y = work[lhs].astype(float).values
     X = work[x_terms].astype(float).values
     if X.shape[1] == 0:
-        raise ValueError("nbreg() requires at least one regressor in the RHS.")
+        raise SpecificationError("nbreg() requires at least one regressor in the RHS.")
     # Pooled NB includes an intercept; with FE absorbed the intercept is
     # collinear with the FE and is omitted (matches R fixest::fenegbin).
     if has_fe:
@@ -426,7 +427,7 @@ def _nb_deviance(y: np.ndarray, mu: np.ndarray, alpha: float, dispersion: str) -
                 0.0,
             )
             return float(2.0 * np.sum(ll_sat - ll_mod))
-        raise ValueError(f"unknown dispersion: {dispersion}")
+        raise SpecificationError(f"unknown dispersion: {dispersion}")
 
 
 # --------------------------------------------------------------------------- #

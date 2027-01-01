@@ -31,6 +31,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats as _stats
 from statsmodels.stats.diagnostic import acorr_ljungbox as _sm_ljungbox
+from open_econs.errors import SpecificationError
 
 
 def _as_float_matrix(X: object) -> np.ndarray:
@@ -225,7 +226,7 @@ def dfbetas(
       the choice is explicit and auditable, not hidden.
     """
     if backend not in ("stata_r", "statsmodels"):
-        raise ValueError(
+        raise SpecificationError(
             f"backend must be 'stata_r' or 'statsmodels', got {backend!r}"
         )
     Xv = _as_float_matrix(X)

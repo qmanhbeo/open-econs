@@ -49,6 +49,7 @@ from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.results import SynthResult
+from open_econs.errors import DataError
 
 
 def _adh_permutation_p_value(ratios: pd.Series, treated_ratio: float) -> float:
@@ -548,7 +549,7 @@ def placebo_time(
 
     all_times = sorted(pd.unique(data[time]))
     if pre_period not in all_times:
-        raise ValueError(
+        raise DataError(
             f"pre_period={pre_period!r} is not present in the '{time}' column."
         )
     i_pre = all_times.index(pre_period)

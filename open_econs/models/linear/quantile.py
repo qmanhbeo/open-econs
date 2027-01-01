@@ -31,6 +31,7 @@ from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.convention import resolve_convention, stamp_convention
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs.core.tidy import stata_table
+from open_econs.errors import RowsDroppedWarning, SpecificationError
 
 
 def quantile_reg(
@@ -151,17 +152,17 @@ def _quantile_reg_fit(
     )
 
     if not (0.0 < tau < 1.0):
-        raise ValueError(f"tau must be strictly between 0 and 1, got {tau!r}.")
+        raise SpecificationError(f"tau must be strictly between 0 and 1, got {tau!r}.")
     if method not in ("qreg", "sqreg", "bsqreg"):
-        raise ValueError(
+        raise SpecificationError(
             f"method must be one of {{'qreg', 'sqreg', 'bsqreg'}}, got {method!r}."
         )
     if se_method not in ("stata", "ker"):
-        raise ValueError(
+        raise SpecificationError(
             f"se_method must be one of {{'stata', 'ker'}}, got {se_method!r}."
         )
     if cov_type != "nonrobust":
-        raise ValueError(
+        raise SpecificationError(
             f"quantile_reg() supports cov_type='nonrobust' only, got {cov_type!r}. "
             "The sparsity/kernel sandwich (se_method=) and the bootstrap "
             "(method='bsqreg'/'sqreg') already provide the appropriate VCE."
@@ -185,7 +186,7 @@ def _quantile_reg_fit(
     XX = model_spec.rhs if hasattr(model_spec, "rhs") else model_spec
     yy = model_spec.lhs if hasattr(model_spec, "lhs") else None
     if yy is None:
-        raise ValueError("quantile_reg() requires a two-sided formula 'y ~ x'.")
+        raise SpecificationError("quantile_reg() requires a two-sided formula 'y ~ x'.")
 
     original_n = len(data)
     dropped = original_n - len(yy)
@@ -197,7 +198,7 @@ def _quantile_reg_fit(
         import warnings as _w
         _w.warn(
             errors.rows_dropped_warning(dropped, original_n, cols_with_nas),
-            RuntimeWarning, stacklevel=3,
+            RowsDroppedWarning, stacklevel=3,
         )
     if len(yy) == 0:
         raise errors.empty_data_error(original_n, dropped, cols_with_nas)

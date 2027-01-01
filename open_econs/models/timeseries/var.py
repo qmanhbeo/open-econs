@@ -39,6 +39,7 @@ from statsmodels.tsa.vector_ar.vecm import (
     VECM,
     coint_johansen,
 )
+from open_econs.errors import SpecificationError
 
 
 # ── Osterwald-Lenum (1992) critical value tables ─────────────────
@@ -505,7 +506,7 @@ def johansen_cointegration(
         det_order = {1: -1, 2: 0, 3: 0, 4: 1, 5: 1}[case]
 
     if case not in (1, 2, 3, 4, 5):
-        raise ValueError(f"case must be 1-5, got {case}")
+        raise SpecificationError(f"case must be 1-5, got {case}")
 
     call = _capture_call(
         endog="dataframe" if isinstance(endog, pd.DataFrame) else "array",

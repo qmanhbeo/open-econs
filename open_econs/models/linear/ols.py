@@ -10,6 +10,7 @@ from open_econs._internal import pyfixest_compat as _pfc
 from open_econs.core.results import OLSResult
 from open_econs.core.cov_type import validate_cov_type
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs.errors import DataError, RowsDroppedWarning, SpecificationError
 
 
 def ols(
@@ -179,7 +180,7 @@ def _ols_fit(
     if dropped > 0:
         from open_econs._internal.errors import rows_dropped_warning
         import warnings as _w
-        _w.warn(rows_dropped_warning(dropped, original_n, cols_with_nas), RuntimeWarning, stacklevel=3)
+        _w.warn(rows_dropped_warning(dropped, original_n, cols_with_nas), RowsDroppedWarning, stacklevel=3)
 
     if len(yy) == 0:
         from open_econs._internal.errors import empty_data_error
@@ -345,12 +346,12 @@ def _ols_pyfixest_path(
         else:
             w_arr = np.asarray(weights, dtype=float)
             if len(w_arr) != original_n:
-                raise ValueError(
+                raise DataError(
                     f"weights array length ({len(w_arr)}) does not match data rows ({original_n})"
                 )
             w_arr = w_arr[XX.index]
         if np.any(w_arr < 0):
-            raise ValueError("Weights must be non-negative.")
+            raise SpecificationError("Weights must be non-negative.")
         work["_oe_weights"] = w_arr
         pf_kwargs["weights"] = "_oe_weights"
 
@@ -584,7 +585,7 @@ def _ols_hac_path(
     y_arr = yy.values.ravel()
 
     if lags is None:
-        raise ValueError("Newey-West HAC requires `lags` (e.g. lags=1).")
+        raise SpecificationError("Newey-West HAC requires `lags` (e.g. lags=1).")
 
     fitted = sm.OLS(y_arr, XX.values).fit(cov_type="nonrobust")
     coef_arr = fitted.params
