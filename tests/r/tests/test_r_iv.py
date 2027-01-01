@@ -12,7 +12,7 @@ Convention notes (source-confirmed 2026-07-17, see methodology/linear/iv.md):
   ``ivregress`` does NOT** (R: ``s2 = SSR/(N-K)`` for nonrobust, and the
   ``G/(G-1)`` SSC for cluster; Stata: ``SSR/N`` and no SSC).  OE exposes this
   as the ``debiased`` toggle (default ``False`` = Stata).  These R-parity
-  tests therefore pass ``debiased=True`` to align with R's convention per
+  tests therefore pass ``convention="r"`` to align with R's convention per
   rule 15.  The residual ~2.5e-7 gap vs R is independent-implementation noise
   between AER/sandwich and linearmodels, well inside the 1e-6 absolute
   tolerance (rule 2) -- NOT a loosened tolerance.
@@ -37,7 +37,7 @@ _FORMULA = "y ~ w | x ~ z1 + z2"
 
 # (R fixture key, OE kwargs).  R's nonrobust/cluster (s2 = SSR/(N-K), G/(G-1)
 # SSC) and vcovHC(type="HC1") (s2 = SSR/(N-K); Stata vce(robust) uses SSR/N)
-# need the ``debiased=True`` rule-15 toggle.  HC0 is hand-rolled
+# need the ``convention="r"`` rule-15 toggle.  HC0 is hand-rolled
 # (``_iv_hc_sandwich``, instrument-projected regressors) because linearmodels
 # collapses HC0 to HC1.
 _CASES = [
@@ -53,6 +53,6 @@ _CASES = [
 @pytest.mark.parametrize("key, kwargs", _CASES, ids=[c[0] for c in _CASES])
 def test_iv_matches_r(iv_input, key, kwargs):
     ref = R[key]
-    res = oe.iv(_FORMULA, iv_input, debiased=True, **kwargs)
+    res = oe.iv(_FORMULA, iv_input, convention="r", **kwargs)
     npt.assert_allclose(res.coefficients.values, ref["coef"], atol=1e-6)
     npt.assert_allclose(res.std_errors.values, ref["se"], atol=1e-6)

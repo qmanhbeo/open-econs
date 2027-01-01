@@ -20,8 +20,8 @@ mental model you build once transfers across methods — the same goal as the
 | `AER::ivreg(y ~ x \| z)` | `oe.iv("y ~ x \| z", data=df)` |
 | `fixest::did(y ~ treat * post)` | `oe.did("y ~ treat*post", data=df, treatment="treat", post="post")` |
 | `fixest::eventstudydid(...)` | `oe.event_study("y ~ treat*period", data=df, treatment="treat", post="post")` |
-| `did::att_gt` / `csdid` (staggered) | `oe.did_cs(df, y="y", entity="firm", time="year", treatment="treat")` |
-| `rdrobust::rdrobust(y, x, c=0)` | `oe.rdd(df, y="y", running="x", cutoff=0.0)` |
+| `did::att_gt` / `csdid` (staggered) | `oe.did_cs(df, outcome="y", entity="firm", time="year", treatment="treat")` |
+| `rdrobust::rdrobust(y, x, c=0)` | `oe.rdd(df, outcome="y", running="x", cutoff=0.0)` |
 | `rdl::density_test` (McCrary) | `oe.density_test(df, running="x", cutoff=0.0)` |
 | `MatchIt::matchit(treat ~ x1 + x2)` | `oe.psm(df, treatment="treat", covariates=["x1","x2"])` |
 | `Synth::synth(...)` | `oe.synth(df, outcome="y", treated_unit="A", entity="unit", time="year", pre_period=.., post_period=..)` |

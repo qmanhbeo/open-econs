@@ -48,10 +48,10 @@ from open_econs.core.results import SynthResult
 
 def synth(
     data: pd.DataFrame,
+    *,
     outcome: str,
     treated_unit: Any,
     donor_pool: Sequence[Any],
-    *,
     entity: str = "entity",
     time: str = "time",
     pre_period: Any,

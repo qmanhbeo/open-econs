@@ -198,6 +198,7 @@ def _ar_test(
 def abond(
     formula: str,
     data: pd.DataFrame,
+    *,
     entity: str,
     time: str,
     lags: int = 1,

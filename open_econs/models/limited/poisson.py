@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.convention import resolve_convention, stamp_convention
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs._internal import pyfixest_compat as _pfc
@@ -15,12 +16,13 @@ from open_econs.core.results import CountResult
 def poisson(
     formula: str,
     data: pd.DataFrame,
+    *,
     fixed_effects: list[str] | None = None,
     entity: str | None = None,
     time: str | None = None,
     cluster: str | list[str] | None = None,
     vcov: str | None = None,
-    vcov_backend: str = "fixest",
+    convention: str = "stata",
     offset: str | None = None,
     weights: str | None = None,
     separation_check: list[str] | None = None,
@@ -58,15 +60,16 @@ def poisson(
         Default (``None``): cluster-robust on *entity* when it is given, HC1
         otherwise, or cluster-robust on *cluster* when given.  Also ``"iid"``,
         ``"HC1"``, ``"cluster"``.
-    vcov_backend : {"fixest", "stata"}, default "fixest"
-        Small-sample convention for the reported variance (rule-15 toggle).
-        Only rescales the cluster/robust variance — point estimates, deviance,
-        and log-likelihood are identical.
+    convention : {"stata", "r"}, default "stata"
+        Small-sample convention for the reported variance (see
+        :mod:`open_econs.core.convention`).  Point estimates, deviance and
+        log-likelihood are identical under both.
 
-        - ``"fixest"`` (default): matches R ``fixest::fepois`` /
-          ``pyfixest.fepois`` defaults (``k_adj=True, G_adj=True``).
-        - ``"stata"``: matches Stata ``ppmlhdfe`` via
-          ``ssc(k_adj=False, G_adj=True, k_fixef="none")``.
+        - ``"stata"`` (default): Stata ``ppmlhdfe``; ``ssc(k_adj=False,
+          G_adj=True, k_fixef="none")`` for clustered SEs and the
+          Correia-Guimaraes-Zylkin robust meat for non-clustered SEs.
+        - ``"r"``: R ``fixest::fepois`` / ``pyfixest.fepois`` defaults
+          (``k_adj=True, G_adj=True``, ``"hetero"``).
 
         See ``methodology/limited/poisson.md`` for the derivation.
     offset : str, optional
@@ -105,6 +108,7 @@ def poisson(
         accepted={"iid", "HC1", "cluster"},
     )
     _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
+    _conv = resolve_convention(convention, estimator="poisson()")
     result = _poisson_fit(
         formula=formula,
         data=data,
@@ -113,12 +117,12 @@ def poisson(
         time=time,
         cluster=_cluster_eff,
         cov_type=_internal_cov,
-        vcov_backend=vcov_backend,
+        vcov_backend={"stata": "stata", "r": "fixest"}[_conv],
         offset=offset,
         weights=weights,
         separation_check=separation_check,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_convention(stamp_vcov(result, vcov_token), _conv)
 
 
 def _poisson_fit(

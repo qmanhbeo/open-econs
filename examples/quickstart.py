@@ -53,13 +53,13 @@ def main() -> None:
         m = df["firm"] == e
         treat[m.values] = (df.loc[m, "year"] >= ad[e]).astype(float).values
     df["treat"] = treat
-    print(oe.did_cs(df, y="y", entity="firm", time="year", treatment="treat").summary())
+    print(oe.did_cs(df, outcome="y", entity="firm", time="year", treatment="treat").summary())
 
     # Regression discontinuity
     rx = rng.uniform(-1, 1, size=1000)
     ry = rx + 2.0 * (rx >= 0).astype(float) + rng.normal(size=1000)
     rdd_df = pd.DataFrame({"y": ry, "x": rx, "treat": (rx >= 0).astype(float)})
-    print(oe.rdd(rdd_df, y="y", running="x", cutoff=0.0).summary())
+    print(oe.rdd(rdd_df, outcome="y", running="x", cutoff=0.0).summary())
 
 
 if __name__ == "__main__":

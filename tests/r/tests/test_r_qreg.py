@@ -2,8 +2,8 @@
 
 Ground truth: ``tests/r/fixtures/expected/qreg.json`` produced by R's
 ``quantreg::rq(method="br")`` + ``summary.rq(se="ker", hs=TRUE)``.  Coefficients
-reproduce R to machine precision; ``se_method='ker'`` reproduces R's Powell
-kernel sandwich VCE to <=1e-6 (rule 2).  ``se_method='stata'`` intentionally
+reproduce R to machine precision; ``convention="r"`` reproduces R's Powell
+kernel sandwich VCE to <=1e-6 (rule 2).  ``convention="stata"`` intentionally
 follows Stata's sparsity VCE and is covered by the Stata fixture instead.
 """
 
@@ -24,9 +24,9 @@ R_TOL = 1e-6
 
 @pytest.mark.parametrize("tau, key", [(0.5, "q50"), (0.25, "q25")])
 def test_qreg_ker_matches_r(tau, key):
-    """Coefficients and R ``summary.rq(se="ker", hs=TRUE)`` == ``se_method='ker'``."""
+    """Coefficients and R ``summary.rq(se="ker", hs=TRUE)`` == ``convention="r"``."""
     ref = read_r("qreg")[key]
-    res = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=tau, se_method="ker")
+    res = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=tau, convention="r")
     npt.assert_allclose(res.coefficients.values, ref["coef"], atol=R_TOL)
     npt.assert_allclose(res.std_errors.values, ref["se"], atol=R_TOL)
     npt.assert_allclose(np.sqrt(np.diag(res.vcov().values)), ref["se"], atol=R_TOL)

@@ -3,7 +3,7 @@
 These tests do NOT require Stata or R. They pin the public API contract of the
 hand-rolled NB estimator (OE's compute backend for NB, since pyfixest 0.60.0
 has no fenegbin): input validation, dispersion handling, FE absorption,
-IRR / margins / predict algebra, and the ``vcov_backend`` toggle plumbing.
+IRR / margins / predict algebra, and the ``convention`` toggle plumbing.
 Cross-tool (Stata/R) parity lives in ``tests/stata/tests/test_stata_nbreg.py``
 and ``tests/r/tests/test_r_nbreg.py``.
 
@@ -36,11 +36,11 @@ def df_nb() -> pd.DataFrame:
 
 @pytest.mark.parametrize("formula, kwargs", [
     ("y ~ x1", {"dispersion": "bogus"}),
-    ("y ~ x1 + x2", {"vcov_backend": "bogus"}),
+    ("y ~ x1 + x2", {"convention": "bogus"}),
     ("y ~ x1 + x2", {"vcov": "HC9"}),
     ("y ~ 1", {}),
     ("y ~ nope", {}),
-], ids=["dispersion", "vcov_backend", "cov_type", "no_regressors", "missing_column"])
+], ids=["dispersion", "convention", "vcov", "no_regressors", "missing_column"])
 def test_input_validation(df_nb, formula, kwargs):
     with pytest.raises(ValueError):
         nbreg(formula, data=df_nb, **kwargs)
@@ -68,10 +68,10 @@ def test_dispersion_variants(df_nb):
 def test_vcov_backend_only_rescales_se(df_nb):
     a = nbreg("y ~ x1 + x2", data=df_nb, dispersion="const",
               fixed_effects=["firm", "year"], cluster="firm",
-              vcov_backend="fixest")
+              convention="r")
     b = nbreg("y ~ x1 + x2", data=df_nb, dispersion="const",
               fixed_effects=["firm", "year"], cluster="firm",
-              vcov_backend="stata")
+              convention="stata")
     npt.assert_allclose(a.coefficients.values, b.coefficients.values,
                         rtol=0, atol=1e-12)
     assert not np.allclose(a.std_errors.values, b.std_errors.values, atol=1e-6)

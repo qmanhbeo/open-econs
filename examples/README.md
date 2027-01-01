@@ -33,7 +33,7 @@ the relevant robust / cluster standard errors.
 | Script | Model | Key API | SE demonstrations |
 | --- | --- | --- | --- |
 | `ols_fe.py` | OLS + two-way fixed effects | `oe.ols`, `oe.fe` | `vcov="HC1"` (robust), `cluster="firm"`, `fixed_effects=["firm","year"]` (multi-way) |
-| `poisson.py` | Poisson / PPML | `oe.poisson` | `vcov="HC1"`, `cluster="firm"`, `vcov_backend="stata"` |
+| `poisson.py` | Poisson / PPML | `oe.poisson` | `vcov="HC1"`, `cluster="firm"`, `convention="stata"` (the default) |
 | `tobit.py` | Tobit (censored normal) | `oe.tobit` | `vcov="iid"`/`"HC1"`, `cluster="group"`; censoring via `left=` |
 | `ordered.py` | Ordered logit | `oe.ologit` | `vcov="iid"`/`"HC1"`; 3+ level ordered `y` |
 | `nbreg.py` | Negative binomial | `oe.nbreg` | `dispersion="const_stata"`, `vcov="HC1"`, `cluster="group"` |
@@ -46,9 +46,9 @@ the relevant robust / cluster standard errors.
   `entity=`/`time=` or `fixed_effects=`.
 - **DFBETAS** is exposed as a result method `result.dfbetas(backend=...)`,
   not as a top-level `oe.dfbetas` import.
-- **`vcov_backend`** on `oe.poisson` / `oe.nbreg` selects the
-  small-sample convention: `"fixest"` (default, R fixest) or `"stata"`
-  (Stata `ppmlhdfe` / `nbreg`). Point estimates are identical either way.
+- **`convention`** on `oe.poisson` / `oe.nbreg` selects the
+  small-sample convention: `"stata"` (default, Stata `ppmlhdfe` / `nbreg`)
+  or `"r"` (R fixest). Point estimates are identical either way.
 - Overdispersion in `oe.nbreg`: `dispersion="const"` (NB2), `"mean"`
   (NB1), or `"const_stata"` (Stata `nbreg, dispersion(constant)`, pooled
   only).

@@ -67,7 +67,7 @@ def model():
     """Estimate the UECM (case 3)."""
     return uecm_fit(
         DF,
-        "LRM",
+        outcome="LRM",
         exog=["LRY", "IBO", "IDE"],
         order={"LRY": 1, "IBO": 3, "IDE": 2},
         lags=3,

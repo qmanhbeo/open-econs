@@ -1,7 +1,7 @@
 """API / validation tests for quantile_reg() (no Stata or R required).
 
-Coefficients and both analytic SE branches (``se_method="stata"`` vs Stata
-qreg, ``se_method="ker"`` vs R rq) at tau in {0.25, 0.5}, and bootstrap
+Coefficients and both analytic SE branches (``convention="stata"`` vs Stata
+qreg, ``convention="r"`` vs R rq) at tau in {0.25, 0.5}, and bootstrap
 coefficients, are pinned in ``tests/stata/tests/test_stata_qreg.py`` and
 ``tests/r/tests/test_r_qreg.py``. This file covers the result API, argument
 validation and bootstrap seeding.
@@ -52,10 +52,10 @@ def test_result_api(df_qr):
     ("y ~ x1 + x2", {"tau": -0.1}, ValueError, "tau"),
     ("y ~ x1 + x2", {"tau": 1.5}, ValueError, "tau"),
     ("y ~ x1 + x2", {"method": "lasso"}, ValueError, "method"),
-    ("y ~ x1 + x2", {"se_method": "rank"}, ValueError, "se_method"),
+    ("y ~ x1 + x2", {"convention": "rank"}, ValueError, "convention"),
     ("y ~ x1 + x2", {"vcov": "HC1"}, ValueError, "vcov"),
     ("y ~ x1 + nope", {}, Exception, None),
-], ids=["tau_0", "tau_1", "tau_neg", "tau_gt1", "method", "se_method", "cov_type",
+], ids=["tau_0", "tau_1", "tau_neg", "tau_gt1", "method", "convention", "vcov",
         "missing_column"])
 def test_input_validation(df_qr, formula, kwargs, exc, match):
     with pytest.raises(exc, match=match):

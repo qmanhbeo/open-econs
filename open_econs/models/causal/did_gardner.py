@@ -206,7 +206,8 @@ def _gardner_two_stage_vce(
 
 def did_gardner(
     data: pd.DataFrame,
-    y: str,
+    *,
+    outcome: str,
     first_stage: str,
     second_stage: str,
     treatment: str,
@@ -228,7 +229,7 @@ def did_gardner(
     data : pd.DataFrame
         Analysis data.  Must contain columns for ``y``, the treatment
         indicator, and any variables in ``first_stage``/``second_stage``.
-    y : str
+    outcome : str
         Name of the outcome variable.
     first_stage : str
         RHS formula for the first-stage regression (estimated on
@@ -252,6 +253,7 @@ def did_gardner(
     Gardner, John. 2022. "Two-Stage Differences in Differences."
     arXiv:2207.05943. Working paper.
     """
+    y = outcome
     call = _capture_call(
         y=y,
         first_stage=first_stage,

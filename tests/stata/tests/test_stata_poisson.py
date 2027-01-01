@@ -2,7 +2,7 @@
 
 Source-verified against Stata SSC ``ppmlhdfe`` (Correia, Guimaraes & Zylkin
 2020, v2.3.3). ``oe.poisson`` matches ``ppmlhdfe`` when run with
-``vcov_backend="stata"`` (rule 15 toggle): that branch applies
+``convention="stata"`` (rule 15 toggle): that branch applies
 ``ssc(k_adj=False, G_adj=True, k_fixef="none")`` which reproduces ppmlhdfe's
 cluster and iid small-sample factors to 1e-6.
 
@@ -39,9 +39,9 @@ DF = pd.read_csv("tests/r/fixtures/inputs/poisson_input.csv")
 
 def test_poisson_cluster_matches_ppmlhdfe():
     """Point estimates, cluster(firm) SEs (ppmlhdfe default), deviance and log
-    pseudolikelihood with ``vcov_backend='stata'`` (one fit)."""
+    pseudolikelihood with ``convention="stata"`` (one fit)."""
     r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"], cluster="firm",
-                vcov_backend="stata")
+                convention="stata")
     npt.assert_allclose(
         [r.coefficients["x1"], r.coefficients["x2"],
          r.std_errors["x1"], r.std_errors["x2"], r.deviance, r.llf],
@@ -52,10 +52,10 @@ def test_poisson_cluster_matches_ppmlhdfe():
 
 
 def test_poisson_nonclustered_se_matches_ppmlhdfe():
-    """oe vcov_backend='stata' non-clustered SEs vs ppmlhdfe *non-clustered* SEs.
+    """oe convention="stata" non-clustered SEs vs ppmlhdfe *non-clustered* SEs.
 
     ppmlhdfe without ``cluster()`` reports a *robust (sandwich)* SE, not an OIM
-    iid SE. ``oe.poisson(..., vcov_backend="stata", cluster=None)`` wraps
+    iid SE. ``oe.poisson(..., convention="stata", cluster=None)`` wraps
     ppmlhdfe's exact nonlinear-Poisson (Correia-Guimaraes-Zylkin 2019) robust
     meat — ``meat = Σ_i (y_i − μ_i)^2 / μ_i · x_i x_i'`` with the OIM bread and
     the ``k_adj = (N−1)/(N−K)`` small-sample factor — so it matches ppmlhdfe's
@@ -63,6 +63,6 @@ def test_poisson_nonclustered_se_matches_ppmlhdfe():
     methodology/limited/poisson.md §2.4.
     """
     r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"],
-                vcov="iid", vcov_backend="stata")
+                vcov="iid", convention="stata")
     npt.assert_allclose([r.std_errors["x1"], r.std_errors["x2"]],
                         [STATA["se_x1_iid"], STATA["se_x2_iid"]], rtol=0, atol=1e-6)

@@ -93,9 +93,9 @@ def test_reference_aliases(df_oaxaca, alias, ref):
 
 
 def test_bootstrap_std(df_oaxaca):
-    d1 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, bootstrap_n=50, seed=99)
-    d2 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, bootstrap_n=50, seed=99)
-    d3 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, bootstrap_n=50, seed=7)
+    d1 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, reps=50, seed=99)
+    d2 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, reps=50, seed=99)
+    d3 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", std=True, reps=50, seed=7)
     assert isinstance(d1.std, pd.Series)
     assert len(d1.std) == 2  # unexplained, explained
     npt.assert_allclose(d1.std.values, d2.std.values, rtol=1e-10)
@@ -107,7 +107,7 @@ def test_bootstrap_std(df_oaxaca):
     assert "Std Err" in d1.tidy().columns
 
     d_three = oe.oaxaca(FORMULA, data=df_oaxaca, by="female",
-                        decomposition_type="three-fold", std=True, bootstrap_n=50, seed=42)
+                        decomposition_type="three-fold", std=True, reps=50, seed=42)
     assert len(d_three.std) == 3  # endowment, coefficients, interaction
 
 

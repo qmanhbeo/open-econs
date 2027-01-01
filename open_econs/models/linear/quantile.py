@@ -28,17 +28,19 @@ from open_econs._internal import errors
 from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.convention import resolve_convention, stamp_convention
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 
 
 def quantile_reg(
     formula: str,
     data: pd.DataFrame,
+    *,
     tau: float = 0.5,
     method: str = "qreg",
     reps: int = 20,
-    seed: int | None = None,
-    se_method: str = "stata",
+    seed: int | np.random.Generator | None = None,
+    convention: str = "stata",
     vcov: str | None = None,
 ) -> "QuantileResult":
     """Estimate a quantile (including median) regression.
@@ -72,19 +74,20 @@ def quantile_reg(
           single-*tau* ``sqreg`` is numerically equivalent to ``bsqreg``.
     reps : int, default 20
         Bootstrap replications for ``sqreg`` / ``bsqreg`` (Stata default 20).
-    seed : int, optional
+    seed : int or numpy.random.Generator, optional
         RNG seed for the bootstrap.  REQUIRED for reproducible bootstrap SEs;
         Stata's bootstrap RNG is not portable, so bootstrap SEs are compared
         only to a documented tolerance in the parity tests.
-    se_method : {"stata", "ker"}, default "stata"
-        Analytic-VCE convention for ``method="qreg"`` (rule-15 toggle):
+    convention : {"stata", "r"}, default "stata"
+        Analytic-VCE convention for ``method="qreg"`` (see
+        :mod:`open_econs.core.convention`):
 
         - ``"stata"`` (default) — Stata ``qreg`` default VCE
           (``vce(iid, fitted hsheather)``): the Koenker-Bassett sparsity
           sandwich ``V = s^2 * tau*(1-tau) * (X'X)^{-1}`` with the *fitted*
           sparsity ``s = mean(X (b(tau+h) - b(tau-h))) / (2h)`` and the
           Hall-Sheather bandwidth ``h``.  Reproduces Stata to <=1e-6.
-        - ``"ker"`` — R ``quantreg::summary.rq(se="ker", hs=TRUE)`` Powell
+        - ``"r"`` — R ``quantreg::summary.rq(se="ker", hs=TRUE)`` Powell
           Gaussian-kernel sandwich
           ``V = tau*(1-tau) * (X'FX)^{-1} X'X (X'FX)^{-1}`` with
           ``F = diag(phi(u_i/h)/h)`` and R's kernel bandwidth rescaling.
@@ -117,6 +120,7 @@ def quantile_reg(
         vcov, estimator="quantile_reg()", accepted={"iid"}, robust=None,
     )
     _internal_cov = "nonrobust"
+    _conv = resolve_convention(convention, estimator="quantile_reg()")
     result = _quantile_reg_fit(
         formula=formula,
         data=data,
@@ -124,10 +128,10 @@ def quantile_reg(
         method=method,
         reps=reps,
         seed=seed,
-        se_method=se_method,
+        se_method={"stata": "stata", "r": "ker"}[_conv],
         cov_type=_internal_cov,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_convention(stamp_vcov(result, vcov_token), _conv)
 
 
 def _quantile_reg_fit(
@@ -136,7 +140,7 @@ def _quantile_reg_fit(
     tau: float = 0.5,
     method: str = "qreg",
     reps: int = 20,
-    seed: int | None = None,
+    seed: int | np.random.Generator | None = None,
     se_method: str = "stata",
     cov_type: str = "nonrobust",
 ) -> "QuantileResult":
@@ -348,7 +352,7 @@ def _cov_ker(y: np.ndarray, X: np.ndarray, tau: float, beta: np.ndarray) -> np.n
 # ── bootstrap VCE (bsqreg / sqreg) ─────────────────────────────────────────
 
 def _bootstrap_cov(
-    y: np.ndarray, X: np.ndarray, tau: float, reps: int, seed: int | None,
+    y: np.ndarray, X: np.ndarray, tau: float, reps: int, seed: int | np.random.Generator | None,
 ) -> np.ndarray:
     """Paired (xy) bootstrap VCE for ``bsqreg`` / single-``tau`` ``sqreg``.
 

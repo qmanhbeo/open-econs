@@ -41,7 +41,7 @@ def _oe_result() -> oe.SaDiDResult:
     df = pd.read_csv(INPUT_CSV)
     return oe.did_sa(
         data=df,
-        y="y",
+        outcome="y",
         cohort="cohort",
         period="time",
         ref_period=-1,

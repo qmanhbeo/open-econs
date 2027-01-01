@@ -52,7 +52,7 @@ def _oe_result() -> oe.GardnerResult:
     ).astype(int)
     return oe.did_gardner(
         data=df,
-        y="y",
+        outcome="y",
         first_stage="0 + C(entity) + C(time)",
         second_stage="treat",
         treatment="treat",

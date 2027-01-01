@@ -141,7 +141,7 @@ def _make_panel_with_outlier_donor() -> dict:
 
 def _fit(p: dict, predictors=None):
     return synth(
-        p["df"], "y", p["treated"], p["donors"],
+        p["df"], outcome="y", treated_unit=p["treated"], donor_pool=p["donors"],
         entity="unit", time="time", pre_period=p["pre_period"],
         post_period=p["post_period"], predictors=predictors,
     )
@@ -177,7 +177,7 @@ def test_placebo_space_contract_and_consistency(small, tmp_path):
     # A placebo run must reproduce a direct synth() call on the same config.
     d0 = "d0"
     direct = synth(
-        p["df"], "y", treated_unit=d0, donor_pool=[u for u in p["donors"] if u != d0],
+        p["df"], outcome="y", treated_unit=d0, donor_pool=[u for u in p["donors"] if u != d0],
         entity="unit", time="time", pre_period=p["pre_period"],
         post_period=p["post_period"], predictors=["x1", "x2"],
     )

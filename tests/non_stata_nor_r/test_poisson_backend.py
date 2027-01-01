@@ -2,8 +2,8 @@
 
 These tests do NOT require Stata or R. They pin the public API contract:
 input validation, IRR / margins / predict algebra, multi-way clustering, and
-the ``vcov_backend`` toggle plumbing. Coefficient and SE parity for both
-``vcov_backend`` branches lives in ``tests/stata/tests/test_stata_poisson.py``
+the ``convention`` toggle plumbing. Coefficient and SE parity for both
+``convention`` branches lives in ``tests/stata/tests/test_stata_poisson.py``
 and ``tests/r/tests/test_r_poisson.py``.
 
 Tier 1 of the three-tier parity layout (rule 7).
@@ -35,10 +35,10 @@ def df_poisson() -> pd.DataFrame:
 @pytest.mark.parametrize("formula, kwargs", [
     ("y ~ x1", {}),
     ("y ~ x1 + x2", {"fixed_effects": ["firm"], "entity": "firm"}),
-    ("y ~ x1 + x2", {"fixed_effects": ["firm"], "vcov_backend": "bogus"}),
+    ("y ~ x1 + x2", {"fixed_effects": ["firm"], "convention": "bogus"}),
     ("y ~ x1 + x2", {"fixed_effects": ["firm"], "vcov": "HC2"}),
     ("y ~ nope", {"fixed_effects": ["firm"]}),
-], ids=["requires_fe", "entity_and_fe", "vcov_backend", "cov_type", "missing_column"])
+], ids=["requires_fe", "entity_and_fe", "convention", "vcov", "missing_column"])
 def test_input_validation(df_poisson, formula, kwargs):
     with pytest.raises(ValueError):
         poisson(formula, data=df_poisson, **kwargs)
@@ -46,9 +46,9 @@ def test_input_validation(df_poisson, formula, kwargs):
 
 def test_vcov_backend_only_rescales_se(df_poisson):
     a = poisson("y ~ x1 + x2", data=df_poisson, fixed_effects=["firm", "year"],
-                cluster="firm", vcov_backend="fixest")
+                cluster="firm", convention="r")
     b = poisson("y ~ x1 + x2", data=df_poisson, fixed_effects=["firm", "year"],
-                cluster="firm", vcov_backend="stata")
+                cluster="firm", convention="stata")
     # point estimates identical across toggles
     npt.assert_allclose(a.coefficients.values, b.coefficients.values, rtol=0, atol=1e-12)
     # SEs differ (fixest vs stata convention) -> toggle is doing its job
@@ -94,7 +94,7 @@ def test_separated_group_matches_fit_without_it(df_poisson, cluster):
     df = df_poisson.copy()
     df.loc[df["firm"] == 3, "y"] = 0
     df.index = df.index * 10 + 7
-    kw = {"entity": "firm", "vcov_backend": "stata", "cluster": cluster}
+    kw = {"entity": "firm", "convention": "stata", "cluster": cluster}
     with pytest.warns(Warning):
         r = poisson("y ~ x1 + x2", data=df, **kw)
     ref = poisson("y ~ x1 + x2", data=df[df["firm"] != 3], **kw)

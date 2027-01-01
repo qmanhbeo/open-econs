@@ -55,7 +55,7 @@ def case(request):
     df["treat"] = 0.0
     df.loc[(df["entity"] >= first_treated) & (df["time"] >= 3), "treat"] = 1.0
     res = oe.did_cs(
-        df, y="y", entity="entity", time="time", treatment="treat",
+        df, outcome="y", entity="entity", time="time", treatment="treat",
         covariates=["x", "z"], method="dripw",
         control_cohorts="never_treated",
     )

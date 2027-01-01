@@ -664,7 +664,8 @@ methodology/linear/robust_reg.md. No further work required.
 
 ## iv(): `debiased` has no effect on FE-IV cluster-robust SEs
 
-- **What:** with `entity=`/FE and `cluster=` (or the default
+- **What:** (2.0: `debiased=` is now `convention="stata"`/`"r"`.) With
+  `entity=`/FE and `cluster=` (or the default
   `fe_robust="xtivreg"` robust path), `iv()` sent pyfixest
   `{"CRV1": col, "debiased": debiased}`. pyfixest 0.60 read only the first
   key and silently ignored `debiased`; 0.70 rejects the dict. The key was
@@ -732,7 +733,4 @@ fixed as part of the trim; each needs its own change.
   checked against Stata `xtreg, re vce(robust)` (which clusters on the panel
   id). Generate that fixture, confirm the small-sample factor, then switch the
   default.
-- **robust_reg `vcov=`:** still the Stata/R convention switch (`"stata"` /
-  `"rlm"`), not the 2.0 covariance vocabulary. Fold it into the 2.0
-  `convention=` argument (roadmap item 2.5) before 2.0 ships.
 

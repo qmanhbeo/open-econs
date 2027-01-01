@@ -46,6 +46,7 @@ def _wls_t(x: np.ndarray, y: np.ndarray, w: np.ndarray) -> tuple[float, float]:
 
 def balance(
     data: pd.DataFrame,
+    *,
     treatment: str,
     covariates: list[str] | None = None,
     weights: str | None = None,

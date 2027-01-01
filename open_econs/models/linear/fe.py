@@ -17,6 +17,7 @@ from open_econs.core.cov_type import validate_cov_type
 def fe(
     formula: str,
     data: pd.DataFrame,
+    *,
     entity: str | None = None,
     time: str | None = None,
     fixed_effects: list[str] | None = None,
