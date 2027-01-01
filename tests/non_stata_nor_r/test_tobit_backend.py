@@ -80,5 +80,5 @@ def test_prediction_algebra_and_margins(df_tobit):
     m = r.margins()
     pr_mean = r.fitted_pr.mean()
     for name in b.index:
-        npt.assert_allclose(m.loc[m["Variable"] == name, "dy/dx"].iloc[0],
+        npt.assert_allclose(m.loc[m["term"] == name, "estimate"].iloc[0],
                             b[name] * pr_mean, rtol=0, atol=1e-9)

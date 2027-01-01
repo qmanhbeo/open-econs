@@ -40,8 +40,8 @@ pytestmark = pytest.mark.r
 R = read_r("gmm")
 
 
-_EID = "y ~ x1 + x2 | z1 + z2"                    # 3 instruments = 3 params
-_OID = "y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5"     # 6 instruments, 3 df
+_EID = "y ~ 1 | x1 + x2 ~ z1 + z2"                    # 3 instruments = 3 params
+_OID = "y ~ 1 | x1 + x2 ~ z1 + z2 + z3 + z4 + z5"  # 6 instruments, 3 df
 
 
 @pytest.fixture(scope="module")

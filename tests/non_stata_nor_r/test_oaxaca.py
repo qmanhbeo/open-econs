@@ -29,15 +29,15 @@ def test_two_fold_result_api(df_oaxaca, tmp_path):
     assert len(d.by_groups) == 2 and set(d.by_groups) <= {"0.0", "1.0"}
 
     tidy = d.tidy()
-    assert list(tidy.columns) == ["Component", "Effect"]
-    assert list(tidy["Component"]) == ["Explained", "Unexplained", "Total Gap"]
-    assert list(d.tidy(detail=False).columns) == ["Component", "Effect"]
+    assert list(tidy.columns) == ["term", "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high"]
+    assert list(tidy["term"]) == ["explained", "unexplained", "total_gap"]
+    assert tidy["std_error"].isna().all()  # no reps= -> no SEs
 
     detail = d.variable_detail
-    assert {"Variable", "Explained", "Unexplained"} <= set(detail.columns)
-    assert set(detail["Variable"]) == {"Intercept", "education", "age"}
+    assert {"term", "explained", "unexplained"} <= set(detail.columns)
+    assert set(detail["term"]) == {"Intercept", "education", "age"}
     detail_tidy = d.tidy(detail=True)
-    assert "Variable" in detail_tidy.columns and len(detail_tidy) == len(detail)
+    assert "term" in detail_tidy.columns and len(detail_tidy) == len(detail)
 
     assert "Oaxaca-Blinder" in d.summary()
     path = tmp_path / "decomp.json"
@@ -54,12 +54,12 @@ def test_three_fold_identities(df_oaxaca, reverse):
     d = oe.oaxaca(FORMULA, data=df_oaxaca, by="female",
                   decomposition_type="three-fold", reverse=reverse)
     assert d.type == "three-fold"
-    assert list(d.tidy()["Component"]) == ["Endowment", "Coefficients", "Interaction", "Total Gap"]
+    assert list(d.tidy()["term"]) == ["endowment", "coefficients", "interaction", "total_gap"]
     assert abs(d.explained + d.unexplained + d.interaction - d.total_gap) < 1e-12
     detail = d.variable_detail
-    assert abs(detail["Endowment"].sum() - d.explained) < 1e-12
-    assert abs(detail["Coefficients"].sum() - d.unexplained) < 1e-12
-    assert abs(detail["Interaction"].sum() - d.interaction) < 1e-12
+    assert abs(detail["endowment"].sum() - d.explained) < 1e-12
+    assert abs(detail["coefficients"].sum() - d.unexplained) < 1e-12
+    assert abs(detail["interaction"].sum() - d.interaction) < 1e-12
 
     d2 = oe.oaxaca(FORMULA, data=df_oaxaca, by="female")
     assert abs(d.total_gap - d2.total_gap) < 1e-10
@@ -75,8 +75,8 @@ def test_three_fold_identities(df_oaxaca, reverse):
 def test_two_fold_reference_identities(df_oaxaca, ref):
     d = oe.oaxaca(FORMULA, data=df_oaxaca, by="female", reference=ref)
     assert abs(d.explained + d.unexplained - d.total_gap) < 1e-12
-    assert abs(d.variable_detail["Explained"].sum() - d.explained) < 1e-12
-    assert abs(d.variable_detail["Unexplained"].sum() - d.unexplained) < 1e-12
+    assert abs(d.variable_detail["explained"].sum() - d.explained) < 1e-12
+    assert abs(d.variable_detail["unexplained"].sum() - d.unexplained) < 1e-12
 
 
 @pytest.mark.parametrize("alias, ref", [
@@ -104,7 +104,13 @@ def test_bootstrap_std(df_oaxaca):
     npt.assert_allclose(d1.std[["Unexplained", "Explained"]].values,
                         [0.9763462417060145, 0.6223678260789991], rtol=1e-10)
     assert not (d1.std.values == d3.std.values).all()
-    assert "Std Err" in d1.tidy().columns
+    # statsmodels returns the two-fold SEs as [unexplained, explained];
+    # tidy() must pair each SE with its own component (before 2.0 they were
+    # swapped).
+    t1 = d1.tidy().set_index("term")
+    assert t1.loc["explained", "std_error"] == d1.std["Explained"]
+    assert t1.loc["unexplained", "std_error"] == d1.std["Unexplained"]
+    assert "Std Err" in d1.summary()
 
     d_three = oe.oaxaca(FORMULA, data=df_oaxaca, by="female",
                         decomposition_type="three-fold", std=True, reps=50, seed=42)

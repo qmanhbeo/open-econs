@@ -40,7 +40,7 @@ def test_event_study_api(df_event):
     # Period -1 is the omitted reference and must not appear as a coefficient.
     assert -1.0 not in ev.index
     # The only post-treatment event period is 0; close to the true ATT of 0.8.
-    assert np.isclose(ev.loc[0.0, "coef"], 0.8, atol=0.3)
+    assert np.isclose(ev.loc[0.0, "estimate"], 0.8, atol=0.3)
     r.plot()
 
 
@@ -89,7 +89,7 @@ def test_event_study_hac(df_event_panel):
     npt.assert_allclose(r_hac.std_errors.values, r_lower.std_errors.values, rtol=1e-12)
     assert not np.allclose(r_hac.std_errors, r_nonr.std_errors, rtol=1e-10)
     npt.assert_allclose(
-        r_hac.event_coefficients["coef"].values,
-        r_nonr.event_coefficients["coef"].values,
+        r_hac.event_coefficients["estimate"].values,
+        r_nonr.event_coefficients["estimate"].values,
         rtol=1e-12,
     )

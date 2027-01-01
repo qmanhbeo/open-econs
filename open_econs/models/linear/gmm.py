@@ -31,6 +31,7 @@ from open_econs.core.cov_type import validate_cov_type
 from open_econs.models.linear.iv import _warn_once
 from open_econs.models._gmm_core import estimate_gmm as _estimate_gmm
 from open_econs.models.linear.iv import _parse_iv_formula
+from open_econs.core.tidy import stata_table
 
 
 class GMMResult(BaseModel):
@@ -86,13 +87,13 @@ class GMMResult(BaseModel):
     def tidy(self) -> pd.DataFrame:
         """R-broom-style coefficient table (Variable, Coef, Std Err, z, P>|z|, CI)."""
         df = pd.DataFrame({
-            "Variable": self.coefficients.index,
-            "Coef": self.coefficients.values,
-            "Std Err": self.std_errors.values,
-            "z": self.z_stats.values,
-            "P>|z|": self.p_values.values,
-            "0.025": self.conf_int["lower"].values,
-            "0.975": self.conf_int["upper"].values,
+            "term": self.coefficients.index,
+            "estimate": self.coefficients.values,
+            "std_error": self.std_errors.values,
+            "statistic": self.z_stats.values,
+            "p_value": self.p_values.values,
+            "conf_low": self.conf_int["lower"].values,
+            "conf_high": self.conf_int["upper"].values,
         })
         df.index.name = None
         return df
@@ -111,7 +112,7 @@ class GMMResult(BaseModel):
             f"p={self.hansen_j_pvalue:.4f})\n"
             f"======================================================================\n"
         )
-        tbl = self.tidy().to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False)
         return header + tbl + "\n======================================================================\n"
 
     def vcov(self) -> pd.DataFrame:
@@ -156,9 +157,8 @@ def gmm(
         IV/2SLS grammar ``y ~ exog | endog ~ instruments``.  Variables left of
         ``|`` (outside the inner ``~``) are exogenous controls; those left of
         the inner ``~`` are endogenous regressors; those to the right of the
-        inner ``~`` are the instruments.  The simpler legacy form
-        ``y ~ rhs | instruments`` is accepted (treating all RHS variables as
-        endogenous) for backward compatibility with :func:`iv`.
+        inner ``~`` are the instruments.  The old ``y ~ rhs | instruments``
+        form was removed in 2.0, as in :func:`iv`.
     data : pd.DataFrame
         Data containing all variables referenced in *formula*.
     step : {"one-step", "two-step"}, default "two-step"

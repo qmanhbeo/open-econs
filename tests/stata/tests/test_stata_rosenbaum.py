@@ -39,7 +39,7 @@ def test_rosenbaum_pairs_parity():
     tidy = result.tidy()
     actual, expected = [], []
     for g in (1, 2, 3):
-        row = tidy.query(f"abs(Gamma - {g}.0) < 1e-12")
+        row = tidy.query(f"abs(gamma - {g}.0) < 1e-12")
         actual += [row["upper_bound_p"].values[0], row["lower_bound_p"].values[0]]
         expected += [S[f"g{g}_sigp"], S[f"g{g}_sigm"]]
     npt.assert_allclose(actual, expected, rtol=1e-6)

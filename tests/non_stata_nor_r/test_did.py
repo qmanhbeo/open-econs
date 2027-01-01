@@ -53,7 +53,7 @@ def test_did_result_api(df_did, tmp_path):
     assert len(r.coefficients) == 4
     assert r.did_coefficient > 0
     tidy = r.tidy()
-    assert set(tidy.columns) == {"Variable", "Coef", "Std Err", "t", "P>|t|", "0.025", "0.975"}
+    assert set(tidy.columns) == {"term", "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high"}
     assert len(tidy) == 4
     assert "Difference-in-Differences" in str(r)
     assert r.vcov().shape == (4, 4)

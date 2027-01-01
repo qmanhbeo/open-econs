@@ -55,9 +55,11 @@ print(r.tidy().to_string(index=False))
 r.export("coefficients.csv")
 ```
 
-In the `education` row, `Coef` is the estimated change in income per additional
-year of education, holding age fixed. `Std Err` is the HC1 standard error, and
-`0.025` and `0.975` are the endpoints of the 95% confidence interval. The same
+In the `education` row, `estimate` is the estimated change in income per
+additional year of education, holding age fixed. `std_error` is the HC1 standard
+error, and `conf_low` and `conf_high` are the endpoints of the 95% confidence
+interval. Every result's `tidy()` uses these same seven columns, so tables from
+different models stack; `summary()` keeps Stata's labels. The same
 table is saved to `coefficients.csv` in your current directory.
 
 For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.md)

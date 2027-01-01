@@ -198,7 +198,7 @@ def test_synth_result_contract(_synth_panel, _synth_result, tmp_path):
     with pytest.raises(NotImplementedError):
         r.vcov()
     t = r.tidy()
-    assert list(t.columns) == ["Donor", "Weight"] and len(t) == len(p["donors"])
+    assert list(t.columns) == ["donor", "weight"] and len(t) == len(p["donors"])
     assert isinstance(r.summary(), str)
     export_path = tmp_path / "synth.json"
     r.export(str(export_path))

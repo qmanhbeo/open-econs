@@ -64,7 +64,7 @@ def test_event_study_parity(df_es, prefix, formula, extra):
             # flat coefficient arrays.
             period = _period_from_oe_name(oe_name)
             assert period in ev.index, f"Period {period} not found in event_coefficients"
-            coef, ci_l, ci_u = (ev.loc[period, k] for k in ("coef", "ci_lower", "ci_upper"))
+            coef, ci_l, ci_u = (ev.loc[period, k] for k in ("estimate", "conf_low", "conf_high"))
         else:
             coef = r.coefficients[oe_name]
             ci_l, ci_u = float(ci.loc[oe_name, "lower"]), float(ci.loc[oe_name, "upper"])

@@ -28,8 +28,8 @@ def test_panelcontext_result_api(df_panel, tmp_path):
 
     # Random effects
     t = re.tidy()
-    assert list(t.columns) == ["Variable", "Coef", "Std Err", "z", "P>|z|", "0.025", "0.975"]
-    assert "x" in t["Variable"].values
+    assert list(t.columns) == ["term", "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high"]
+    assert "x" in t["term"].values
     assert isinstance(re.summary(), str)
     assert re.n_entities > 0 and re.n_time > 0
     assert re.sigma2_effects >= 0.0 and re.sigma2_eps >= 0.0
@@ -43,7 +43,7 @@ def test_panelcontext_result_api(df_panel, tmp_path):
 
     # Hausman
     h = pc.hausman(fe, re)
-    assert list(h.tidy().columns) == ["term", "value"]
+    assert list(h.tidy().columns) == ["test", "statistic", "df", "p_value", "rejected"]
     assert isinstance(h.summary(), str)
     assert h.df == 2
     assert h.rejected_at(0.05) in (True, False)
@@ -60,7 +60,7 @@ def test_panelcontext_result_api(df_panel, tmp_path):
 
 def test_panelcontext_gmm_cluster_defaults(df_panel):
     pc = oe.PanelContext(df_panel, entity="entity", time="time")
-    formula = "y ~ x | z"
+    formula = "y ~ 1 | x ~ z"
     # ctx.gmm(formula) with no explicit cluster must be identical to calling the
     # top-level gmm() directly with cluster=<entity col> and vcov="cluster".
     delegated = pc.gmm(formula)

@@ -79,7 +79,7 @@ class TestEventStudyDRParity:
         ev_col = [c for c in r.coefficients.index if "event_cat" in c][0]
         npt.assert_allclose(
             [r.r_squared, r.coefficients["Intercept"], r.std_errors["Intercept"],
-             ev.loc[0.0, "coef"], r.std_errors[ev_col]],
+             ev.loc[0.0, "estimate"], r.std_errors[ev_col]],
             [R_ES["m1_r2"], R_ES["m1_coef_(Intercept)"], R_ES["m1_se_(Intercept)"],
              R_ES["m1_coef_post"], R_ES["m1_se_post"]],
             rtol=RTOL,

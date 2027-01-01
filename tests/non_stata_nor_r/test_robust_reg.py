@@ -83,7 +83,7 @@ def test_result_api():
     )
     npt.assert_allclose(r.predict(newdata=new).values, expected, atol=1e-8)
     assert list(r.tidy().columns) == [
-        "Variable", "Coef", "Std Err", "t", "P>|t|", "0.025", "0.975",
+        "term", "estimate", "std_error", "statistic", "p_value", "conf_low", "conf_high",
     ]
     s = r.summary()
     assert "Robust Regression" in s and "M-estimate scale" in s

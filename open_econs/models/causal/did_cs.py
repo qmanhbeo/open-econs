@@ -24,6 +24,44 @@ from open_econs.core.cov_type import validate_cov_type
 _MIN_PARALLEL_ITEMS = 8
 
 
+def _tidy_att(frame: pd.DataFrame, keys: list[str]) -> pd.DataFrame:
+    """Standard tidy columns for a table of ATTs.
+
+    ``term`` labels each row (``g=2004``, ``e=-1``, ``g=2004,t=2006``),
+    the key columns are kept after the seven standard columns, and
+    ``conf_low``/``conf_high`` are pointwise normal 95% intervals
+    (``estimate ± 1.96 · std_error``).  R's ``did`` package reports uniform
+    (simultaneous) bands by default, so these are narrower than its
+    ``conf.low``/``conf.high``.
+    """
+    est = frame["att"].to_numpy(dtype=float)
+    se = frame["se"].to_numpy(dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        stat = np.where(se > 0, est / se, np.nan)
+    if "p_value" in frame.columns:
+        pval = frame["p_value"].to_numpy(dtype=float)
+    else:
+        pval = 2 * (1 - _norm.cdf(np.abs(stat)))
+    short = {"cohort": "g", "time": "t", "lead": "e"}
+    labels = [
+        ",".join(f"{short.get(k, k)}={int(v) if float(v).is_integer() else v}" for k, v in zip(keys, row))
+        for row in frame[keys].itertuples(index=False, name=None)
+    ]
+    z = float(_norm.ppf(0.975))
+    out = pd.DataFrame({
+        "term": labels,
+        "estimate": est,
+        "std_error": se,
+        "statistic": stat,
+        "p_value": pval,
+        "conf_low": est - z * se,
+        "conf_high": est + z * se,
+    })
+    for k in keys:
+        out[k] = frame[k].to_numpy()
+    return out
+
+
 class AggteResult(BaseModel):
     """Result of aggregating group-time ATTs following Callaway & Sant'Anna (2021).
 
@@ -63,7 +101,8 @@ class AggteResult(BaseModel):
         self._freeze()
 
     def tidy(self) -> pd.DataFrame:
-        return self.att_by
+        """Per-level ATTs in the standard tidy columns (see :func:`_tidy_att`)."""
+        return _tidy_att(self.att_by, [self.att_by.columns[0]])
 
     def summary(self) -> str:
         type_label = {"dynamic": "Event-Time", "group": "Group", "calendar": "Calendar"}
@@ -135,7 +174,8 @@ class CsDiDResult(BaseModel):
         self._freeze()
 
     def tidy(self) -> pd.DataFrame:
-        return self.att_group_time
+        """Group-time ATTs in the standard tidy columns (see :func:`_tidy_att`)."""
+        return _tidy_att(self.att_group_time, ["cohort", "time"])
 
     def summary(self) -> str:
         label = {

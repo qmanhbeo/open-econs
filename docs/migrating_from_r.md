@@ -17,7 +17,7 @@ mental model you build once transfers across methods — the same goal as the
 | `plm(y ~ x, model="random")` | `.re("y ~ x")` |
 | `plm(y ~ x, model="pooling")` | `.pooled("y ~ x")` |
 | `fixest::feols(y ~ x \| firm + year)` | `.fe("y ~ x")` after encoding `firm`/`year` in the formula, or `.fe("y ~ x + C(firm) + C(year)")` |
-| `AER::ivreg(y ~ x \| z)` | `oe.iv("y ~ x \| z", data=df)` |
+| `AER::ivreg(y ~ x \| z)` | `oe.iv("y ~ 1 \| x ~ z", data=df)` |
 | `fixest::did(y ~ treat * post)` | `oe.did("y ~ treat*post", data=df, treatment="treat", post="post")` |
 | `fixest::eventstudydid(...)` | `oe.event_study("y ~ treat*period", data=df, treatment="treat", post="post")` |
 | `did::att_gt` / `csdid` (staggered) | `oe.did_cs(df, outcome="y", entity="firm", time="year", treatment="treat")` |
