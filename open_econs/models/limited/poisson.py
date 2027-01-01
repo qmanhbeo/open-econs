@@ -7,6 +7,7 @@ import pandas as pd
 
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs._internal import errors
+from open_econs._internal import pyfixest_compat as _pfc
 from open_econs.core.results import CountResult
 
 
@@ -193,6 +194,13 @@ def poisson(
         separation_check=separation_check,
     )
 
+    # pyfixest drops observations it finds separated (e.g. every outcome in a
+    # fixed-effect group is zero), as ppmlhdfe does.  Rows are dropped by
+    # position in `work`, so `est` is the estimation sample with `work`'s
+    # labels; everything sample-sized below (y, fitted values, absorbed DOF)
+    # uses it.
+    est = work.iloc[np.delete(np.arange(len(work)), _pfc.dropped_positions(fit))]
+
     # ---- extract ----
     coef_dict = fit.coef().to_dict()
     se_dict = fit.se().to_dict()
@@ -221,7 +229,7 @@ def poisson(
     # ≤1e-6. The fixest backend (default) is untouched. See
     # methodology/limited/poisson.md §2.4.
     if cluster is None and vcov_backend == "stata":
-        V = _ppmlhdfe_robust_vcov(fit, work, lhs, cols)
+        V = _ppmlhdfe_robust_vcov(fit, est, lhs, cols)
         se_arr = np.sqrt(np.diag(V))
         from scipy import stats as _st
         z_arr = coef_arr / se_arr
@@ -232,20 +240,20 @@ def poisson(
         _cov = pd.DataFrame(V, index=cols, columns=cols)
         cov_label = "robust"
 
-    n = int(fit._N)
+    n = _pfc.n_obs(fit)
     k = len(cols)
-    n_absorbed = _count_absorbed_dof(work, fe_parts)
+    n_absorbed = _count_absorbed_dof(est, fe_parts)
     df_resid = max(n - n_absorbed - k, 1)
 
     if not (cluster is None and vcov_backend == "stata"):
-        _cov = pd.DataFrame(fit._vcov, index=cols, columns=cols)
+        _cov = pd.DataFrame(_pfc.vcov(fit), index=cols, columns=cols)
 
     mu = np.asarray(fit.predict(type="response"))
-    fitted_values = pd.Series(mu, index=work.index, name="fitted_mean")
+    fitted_values = pd.Series(mu, index=est.index, name="fitted_mean")
 
-    llf = float(getattr(fit, "_loglik", float("nan")))
-    deviance = float(getattr(fit, "deviance", float("nan")))
-    pseudo_r2 = float(getattr(fit, "_pseudo_r2", float("nan")))
+    llf = _pfc.loglik(fit)
+    deviance = _pfc.deviance(fit)
+    pseudo_r2 = _pfc.pseudo_r2(fit)
 
     result = CountResult(
         formula=formula,
@@ -281,7 +289,7 @@ def _count_absorbed_dof(df: pd.DataFrame, fe_cols: list[str]) -> int:
     return n_groups - (len(fe_cols) - 1)
 
 
-def _ppmlhdfe_robust_vcov(fit: Any, work: pd.DataFrame, lhs: str, cols: list[str]) -> np.ndarray:
+def _ppmlhdfe_robust_vcov(fit: Any, est: pd.DataFrame, lhs: str, cols: list[str]) -> np.ndarray:
     """ppmlhdfe non-clustered robust (sandwich) variance for Poisson PML.
 
     Wraps Stata ``ppmlhdfe``'s exact robust bread (Correia-Guimaraes-Zylkin
@@ -292,26 +300,22 @@ def _ppmlhdfe_robust_vcov(fit: Any, work: pd.DataFrame, lhs: str, cols: list[str
 
         meat = Σ_i (y_i − μ_i)^2 / μ_i · x_i x_i'
 
-    combined with the OIM bread ``(X'WX)^{-1}`` (``fit._bread``, ``W =
+    combined with the OIM bread ``(X'WX)^{-1}`` (``_pfc.bread(fit)``, ``W =
     diag(μ)``) and the small-sample ``k_adj = (N−1)/(N−K)`` factor that
-    ppmlhdfe applies to its non-clustered robust SE. ``fit._X`` is the
-    fixed-effects-residualized regressor matrix, and ``mu`` is the fitted
-    conditional mean on the original outcome scale (``fit.predict(type=
-    "response")``). ``y`` is taken from *work* and aligned to the estimation
-    sample by dropping the row labels recorded in ``fit.na_index`` (NA and
-    separated observations).
+    ppmlhdfe applies to its non-clustered robust SE.
+    ``_pfc.glm_weighted_design(fit)`` is the fixed-effects-residualized
+    regressor matrix scaled by ``sqrt(μ)`` (IRLS weights), and ``mu`` is the
+    fitted conditional mean on the original outcome scale (``fit.predict(type=
+    "response")``). ``y`` is taken from *est*, the estimation sample left after
+    pyfixest drops separated observations.
     """
-    X = np.asarray(fit._X, dtype=float)
+    X = _pfc.glm_weighted_design(fit)
     mu = np.asarray(fit.predict(type="response"), dtype=float).ravel()
     mu = np.maximum(mu, np.finfo(float).tiny)
 
-    na = np.asarray(fit.na_index)
-    ys = work[lhs]
-    if na.size:
-        ys = ys.drop(na.astype(int))
-    y = np.asarray(ys.values, dtype=float).ravel()
+    y = np.asarray(est[lhs].values, dtype=float).ravel()
 
-    bread = np.asarray(fit._bread, dtype=float)
+    bread = _pfc.bread(fit)
     resid = y - mu
     meat = ((resid ** 2) / mu)[:, None, None] * (X[:, :, None] * X[:, None, :])
     meat = meat.sum(axis=0)

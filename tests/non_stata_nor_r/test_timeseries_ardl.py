@@ -92,8 +92,10 @@ def test_uecm_backend_identity(u, sm_uecm):
 
 def test_bounds_f_stat_matches_statsmodels_all_cases(u, sm_uecm):
     for case in (1, 2, 3, 4, 5):
-        npt.assert_allclose(u.bounds_test(case).f_stat,
-                            float(sm_uecm.bounds_test(case=case, asymptotic=True).stat),
+        bt = sm_uecm.bounds_test(case=case, asymptotic=True)
+        # statsmodels 0.15 renamed `stat` to `statistic`.
+        sm_f = bt.statistic if hasattr(bt, "statistic") else bt.stat
+        npt.assert_allclose(u.bounds_test(case).f_stat, float(sm_f),
                             rtol=0, atol=1e-10, err_msg=f"case {case}")
 
 

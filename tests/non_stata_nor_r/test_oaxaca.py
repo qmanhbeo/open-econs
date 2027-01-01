@@ -99,6 +99,10 @@ def test_bootstrap_std(df_oaxaca):
     assert isinstance(d1.std, pd.Series)
     assert len(d1.std) == 2  # unexplained, explained
     npt.assert_allclose(d1.std.values, d2.std.values, rtol=1e-10)
+    # A seed gives the same draws on statsmodels 0.14 (global NumPy seed) and
+    # 0.15 (explicit rng); these values come from 0.14.6 and must not move.
+    npt.assert_allclose(d1.std[["Unexplained", "Explained"]].values,
+                        [0.9763462417060145, 0.6223678260789991], rtol=1e-10)
     assert not (d1.std.values == d3.std.values).all()
     assert "Std Err" in d1.tidy().columns
 

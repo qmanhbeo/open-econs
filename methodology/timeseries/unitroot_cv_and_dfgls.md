@@ -90,7 +90,24 @@ flip and must become real passing assertions.
 Arch 9's `mackinnonp` and `mackinnoncrit` use new simulations for the one-root
 ADF and Phillips–Perron tau tests. Arch 8 uses the original MacKinnon (1994)
 p-value response surface and the MacKinnon (2010) critical-value tables for
-these cases. The wrapper forwards the backend p-value and labels the critical
-values with the older vintage. The dependency is bounded to `<9` until the
-wrapper can preserve the Stata p-value convention and label the new tables
-accurately. The existing Stata assertions and fixtures guard the old convention.
+these cases, which is what Stata's "MacKinnon approximate p-value" uses. Under
+arch 9 the ADF Z(t) p-values move by up to ~8e-4 (e.g. 0.260203 -> 0.260990 on
+the `adf-c` fixture), far outside the 1e-6 rule.
+
+**Resolution (2027-01):** `adf()` and `pp(test_type="tau")` no longer forward
+arch's p-value and critical values. They read them from
+`statsmodels.tsa.adfvalues.mackinnonp` / `mackinnoncrit` (MacKinnon 1994
+p-values, MacKinnon 2010 CVs), which equal arch 8's values to machine
+precision for every trend (checked for `n`, `c`, `ct`, `ctt`). The Stata parity
+anchor is therefore fixed whichever arch release is installed, and the
+`"MacKinnon (2010)"` label stays true.
+
+Arch 9 also re-simulated the ADF-z (PP Z(rho)) and DF-GLS surfaces. Neither
+has a Stata p-value to anchor on (Stata prints critical values only), so those
+two forward arch's values and name the arch release in `cv_vintage`, e.g.
+`"MacKinnon (DF-GLS simulation, arch 9 tables)"`. Results for those two can
+differ in the third decimal between arch 8 and 9; the label says which.
+
+GARCH: arch lower-cases `mean=`/`vol=` at runtime in both releases, but arch 8
+annotates `"Constant"`/`"GARCH"` and arch 9 only `"constant"`/`"garch"`.
+`garch.py` passes lower-case strings typed as `Any`, valid for both.

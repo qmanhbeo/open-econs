@@ -17,17 +17,21 @@ from arch.univariate.base import ARCHModelResult
 #   * no ARMA mean model exists (only Constant/Zero/AR/ARX/HAR/HARX/LS).
 # arch's type stubs only list the Capital spellings, so we keep open_econs's
 # lowercase API and map to arch's canonical identifiers at the call site.
-_MEAN_MAP: dict[str, Literal["Constant", "Zero", "LS", "AR", "ARX", "HAR", "HARX", "constant", "zero"]] = {
-    "constant": "Constant",
-    "zero": "Zero",
-    "ar": "AR",
-    "harx": "HARX",
+# arch lower-cases ``mean=`` and ``vol=`` at runtime in both arch 8 and 9, but
+# the two releases annotate different spellings (arch 8: "Constant"/"GARCH",
+# arch 9: "constant"/"garch" only).  Passing lower-case strings typed as Any
+# keeps one call valid for both type checkers and both runtimes.
+_MEAN_MAP: dict[str, Any] = {
+    "constant": "constant",
+    "zero": "zero",
+    "ar": "ar",
+    "harx": "harx",
 }
-_VOL_MAP: dict[str, Literal["GARCH", "ARCH", "EGARCH", "FIGARCH", "APARCH", "HARCH"]] = {
-    "GARCH": "GARCH",
-    "EGARCH": "EGARCH",
-    "ARCH": "ARCH",
-    "HARCH": "HARCH",
+_VOL_MAP: dict[str, Any] = {
+    "GARCH": "garch",
+    "EGARCH": "egarch",
+    "ARCH": "arch",
+    "HARCH": "harch",
 }
 
 

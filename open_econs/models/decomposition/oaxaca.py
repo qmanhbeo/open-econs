@@ -1,4 +1,7 @@
 
+import inspect
+from typing import Any
+
 import numpy as np
 import pandas as pd
 from statsmodels.stats.oaxaca import OaxacaBlinder
@@ -183,7 +186,17 @@ def oaxaca(
             )
     hasconst = any("Intercept" in c for c in XX.columns)
 
-    if seed is not None:
+    # Bootstrap draws.  statsmodels 0.15 takes an explicit ``rng`` and no
+    # longer reads NumPy's global state; a ``RandomState(seed)`` passed there
+    # reproduces exactly the draws that ``np.random.seed(seed)`` gave under
+    # statsmodels 0.14 (both call ``randint(0, n, n)``), so a given seed
+    # returns the same standard errors on either release.  0.14 has no
+    # ``rng`` argument, so the global seed is still set there.
+    ob_kwargs: dict[str, Any] = {}
+    if "rng" in inspect.signature(OaxacaBlinder).parameters:
+        if seed is not None:
+            ob_kwargs["rng"] = np.random.RandomState(seed)
+    elif seed is not None:
         np.random.seed(seed)
 
     model = OaxacaBlinder(
@@ -192,6 +205,7 @@ def oaxaca(
         bifurcate=bifurcate_idx,
         hasconst=hasconst,
         swap=swap,
+        **ob_kwargs,
     )
 
     if decomposition_type == "two-fold":

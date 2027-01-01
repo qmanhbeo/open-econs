@@ -79,3 +79,29 @@ jobs:
       # 3.10 and 3.13 legs select an identical, deterministic test set.
       - name: Run fast test suite (not slow, not synth_placebo)
         run: python -m pytest -m "not slow and not synth_placebo" tests/ ${{ steps.covflag.outputs.cov }} -v --tb=short
+
+  # The declared lower bounds in pyproject.toml are a promise: this leg installs
+  # exactly those minimum versions (uv's `lowest-direct` resolution) on the
+  # oldest supported Python and runs the same fast suite.  The `test` job above
+  # resolves to the newest releases, so together they cover both ends of every
+  # dependency range.  The pyfixest, statsmodels and arch adapters
+  # (open_econs/_internal/pyfixest_compat.py, ardl.py, oaxaca.py, unitroot.py)
+  # have branches for both ends; this is where the old branches run.
+  test-min-deps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install the minimum declared dependency versions
+        run: |
+          pip install uv
+          uv pip install --system --resolution lowest-direct -e ".[dev]"
+          uv pip list --system | grep -E -i "^(numpy|pandas|scipy|statsmodels|formulaic|linearmodels|pyfixest|arch|jinja2) "
+
+      - name: Run fast test suite (not slow, not synth_placebo)
+        run: python -m pytest -m "not slow and not synth_placebo" tests/ -q --tb=short
