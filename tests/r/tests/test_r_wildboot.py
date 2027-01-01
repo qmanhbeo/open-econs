@@ -10,7 +10,7 @@ The confidence interval is the set of nulls the test does not reject; R finds
 its bounds with a root finder run to ``tol = 1e-10``, verimetrics by bisection
 on the same step function.
 
-No Stata ``boottest`` fixture yet (it would need a Stata run).
+The Stata ``boottest`` counterpart is ``tests/stata/tests/test_stata_boottest.py``.
 """
 
 from __future__ import annotations

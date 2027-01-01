@@ -776,6 +776,18 @@ fixed as part of the trim; each needs its own change.
   instrument.
 - `did`, `event_study`, `abond`, `did_sa` and `did_gardner` keep their own
   handling (`did_sa` already mirrors fixest's sequential projection).
-- No Stata/R fixture covers a collinear design yet: add one `regress` and one
-  `xtreg, fe` run with a duplicated and an absorbed regressor to pin which
-  one is omitted.
+- The Stata fixture for collinear designs is written
+  (`tests/stata/generate-fixtures/collinear.do`: `regress` and `xtreg, fe`
+  with an exact combination, a duplicated and an absorbed regressor) and its
+  tests skip until `collinear.dta` is generated with Stata and committed.
+
+## Stata fixtures waiting for a Stata run
+
+These `.do` files and their tests are committed; the tests skip until the
+`.dta` is generated and committed (`OE_REGENERATE_FIXTURES=1` with StataMP,
+or run the `.do` from the repo root).
+
+- `boottest.do`: wild cluster restricted bootstrap against Stata `boottest`
+  (needs `ssc install boottest`). Same data and cases as the R
+  `fwildclusterboot` fixture.
+- `collinear.do`: which regressor `regress` and `xtreg, fe` omit.
