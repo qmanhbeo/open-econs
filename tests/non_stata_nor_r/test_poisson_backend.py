@@ -36,7 +36,7 @@ def df_poisson() -> pd.DataFrame:
     ("y ~ x1", {}),
     ("y ~ x1 + x2", {"fixed_effects": ["firm"], "entity": "firm"}),
     ("y ~ x1 + x2", {"fixed_effects": ["firm"], "vcov_backend": "bogus"}),
-    ("y ~ x1 + x2", {"fixed_effects": ["firm"], "cov_type": "HC2"}),
+    ("y ~ x1 + x2", {"fixed_effects": ["firm"], "vcov": "HC2"}),
     ("y ~ nope", {"fixed_effects": ["firm"]}),
 ], ids=["requires_fe", "entity_and_fe", "vcov_backend", "cov_type", "missing_column"])
 def test_input_validation(df_poisson, formula, kwargs):

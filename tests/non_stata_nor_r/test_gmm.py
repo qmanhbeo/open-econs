@@ -65,12 +65,12 @@ def clustered():
 # ── Hansen J p-value convention ─────────────────────────────────────────────
 
 def test_hansen_j_pvalue(exactly_identified, overidentified):
-    r = oe.gmm("y ~ 1 | x ~ z", data=exactly_identified, step="two-step", cov_type="robust")
+    r = oe.gmm("y ~ 1 | x ~ z", data=exactly_identified, step="two-step", vcov="robust")
     assert r.hansen_j_dof == 0
     assert np.isnan(r.hansen_j_pvalue)
 
     r = oe.gmm("y ~ 1 | x ~ z1 + z2", data=overidentified, step="two-step",
-               cov_type="robust")
+               vcov="robust")
     assert r.hansen_j_dof == 1
     assert r.hansen_j_pvalue == pytest.approx(stats.chi2.sf(r.hansen_j, 1), rel=1e-10)
 
@@ -80,9 +80,9 @@ def test_hansen_j_pvalue(exactly_identified, overidentified):
 @pytest.mark.parametrize(
     "kwargs, match",
     [
-        ({"cov_type": "cluster"}, None),
-        ({"cov_type": "robust", "cluster": "cid"},
-         "cluster= is only used when cov_type='cluster'"),
+        ({"vcov": "cluster"}, None),
+        ({"vcov": "robust", "cluster": "cid"},
+         "cluster= was given together with vcov"),
     ],
     ids=["cluster_requires_cluster_arg", "cluster_arg_unused_with_robust"],
 )
@@ -94,13 +94,13 @@ def test_cluster_argument_validation(clustered, kwargs, match):
 # ── HAC ─────────────────────────────────────────────────────────────────────
 
 def test_hac_toggles_and_interface(clustered):
-    hac = dict(cov_type="HAC", time="z", cluster="cid")
+    hac = dict(vcov="HAC", time="z", cluster="cid")
     one = oe.gmm("y ~ 1 | x ~ z", data=clustered, step="one-step", lags=2, **hac)
     two = oe.gmm("y ~ 1 | x ~ z", data=clustered, step="two-step", lags=2, **hac)
     # exactly identified: step does not matter for either point estimate or HAC SE
     assert np.allclose(one.coefficients.values, two.coefficients.values, atol=1e-10)
     assert np.allclose(one.std_errors.values, two.std_errors.values, rtol=1e-8)
-    assert two.cov_type == "HAC(2)"
+    assert two.vcov_label == "HAC(2)"
     assert "HAC" in two.summary()
     assert np.allclose(np.diag(two.vcov()), two.std_errors.values ** 2)
 
@@ -115,7 +115,7 @@ def test_hac_toggles_and_interface(clustered):
 # ── result-class interface ──────────────────────────────────────────────────
 
 def test_result_interface(exactly_identified, tmp_path):
-    r = oe.gmm("y ~ 1 | x ~ z", data=exactly_identified, step="two-step", cov_type="robust")
+    r = oe.gmm("y ~ 1 | x ~ z", data=exactly_identified, step="two-step", vcov="robust")
 
     t = r.tidy()
     assert list(t.columns) == [

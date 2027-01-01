@@ -63,9 +63,6 @@ def test_did_result_api(df_did, tmp_path):
     r.export(str(path))
     assert path.exists()
 
-    ctx = oe.Context(df_did).did("y ~ treated * post", treatment="treated", post="post")
-    assert ctx.did_coefficient == pytest.approx(r.did_coefficient)
-
     cov = oe.did("y ~ treated * post + x1", data=df_did, treatment="treated", post="post")
     assert len(cov.coefficients) == 5
 
@@ -79,15 +76,14 @@ def test_balance_api(df_did):
     assert "t-statistic" in b.columns
     assert len(b) == 1
     assert b.iloc[0]["Variable"] == "x1"
-    assert len(oe.Context(df_did).balance(treatment="treated")) >= 1
 
 
 @pytest.mark.parametrize(
     "kwargs, match",
     [
         ({"formula": "y ~ nonexistent * post", "treatment": "nonexistent"}, "Column.*not found"),
-        ({"cov_type": "HAC", "lags": None, "time": "time"}, "lags"),
-        ({"cov_type": "HAC", "lags": 2, "time": None}, "time"),
+        ({"vcov": "HAC", "lags": None, "time": "time"}, "lags"),
+        ({"vcov": "HAC", "lags": 2, "time": None}, "time"),
     ],
     ids=["missing_column", "hac_requires_lags", "hac_requires_time"],
 )
@@ -120,13 +116,13 @@ def test_did_hac_matches_manual_newey_west(df_did_panel, hac_adjust):
 
     kw = dict(data=df_did_panel, treatment="treated", post="post", lags=2, time="time",
               hac_adjust=hac_adjust)
-    r = oe.did("y ~ treated * post", cov_type="HAC", **kw)
+    r = oe.did("y ~ treated * post", vcov="HAC", **kw)
     npt.assert_allclose(r.std_errors.values, manual_se, rtol=1e-10, atol=1e-12)
-    assert r.cov_type == "HAC(2)"
+    assert r.vcov_label == "HAC(2)"
 
-    r_lower = oe.did("y ~ treated * post", cov_type="hac", **kw)
+    r_lower = oe.did("y ~ treated * post", vcov="hac", **kw)
     npt.assert_allclose(r.std_errors.values, r_lower.std_errors.values, rtol=1e-12)
 
     r_nonr = oe.did("y ~ treated * post", data=df_did_panel, treatment="treated",
-                    post="post", cov_type="nonrobust")
+                    post="post", vcov="iid")
     npt.assert_allclose(r.did_coefficient, r_nonr.did_coefficient, rtol=1e-12)

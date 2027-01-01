@@ -33,14 +33,14 @@ def test_duplicate_panel_index_raises(df_panel_dup_index):
 
 @pytest.mark.parametrize("method", ["diff", "driscoll_kraay"])
 def test_context_panel_methods_require_entity_time(df_panel, method):
-    c = oe.Context(df_panel)
+    c = oe.PanelContext(df_panel)
     with pytest.raises(Exception):
         getattr(c, method)("y ~ x + z")
 
 
 def test_fe_degenerate_panels(df_panel_single_entity):
     # Single entity
-    r = oe.fe("y ~ x + z", data=df_panel_single_entity, entity="entity")
+    r = oe.fe("y ~ x + z", data=df_panel_single_entity, entity="entity", vcov="HC1")
     assert np.isfinite(r.coefficients).all()
     assert r.nobs == len(df_panel_single_entity)
 

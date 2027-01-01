@@ -83,9 +83,9 @@ def test_ols_result_api(df_ols, tmp_path):
 
 
 def test_cov_type_labels_and_hypothesis_tests(df_ols):
-    assert "cluster(province)" in oe.ols(FORMULA, data=df_ols, cluster="province").cov_type
-    r = oe.ols(FORMULA, data=df_ols, cov_type="nonrobust")
-    assert r.cov_type == "nonrobust"
+    assert "cluster(province)" in oe.ols(FORMULA, data=df_ols, cluster="province").vcov_label
+    r = oe.ols(FORMULA, data=df_ols, vcov="iid")
+    assert r.vcov_label == "nonrobust"
     w = r.wald_test("education = age")
     assert hasattr(w, "pvalue") and hasattr(w, "statistic")
     f = r.f_test("education = age")
@@ -116,13 +116,13 @@ def test_wls_matches_statsmodels(df_ols):
     w = np.random.default_rng(0).uniform(0.5, 1.5, len(df_ols))
     X = sm.add_constant(df_ols[["education", "age"]])
     sm_r = sm.WLS(df_ols["income"], X, weights=w).fit()
-    oe_r = oe.ols(FORMULA, data=df_ols, weights=w, cov_type="nonrobust")
+    oe_r = oe.ols(FORMULA, data=df_ols, weights=w, vcov="iid")
     npt.assert_allclose(oe_r.coefficients.values, sm_r.params, rtol=1e-10)
     npt.assert_allclose(oe_r.std_errors.values, sm_r.bse, rtol=1e-8)
     # A column name is equivalent to passing that column's values.
-    r_col = oe.ols(FORMULA, data=df_ols, weights="education", cov_type="nonrobust")
+    r_col = oe.ols(FORMULA, data=df_ols, weights="education", vcov="iid")
     r_arr = oe.ols(FORMULA, data=df_ols, weights=df_ols["education"].values,
-                   cov_type="nonrobust")
+                   vcov="iid")
     assert r_col.nobs == len(df_ols)
     npt.assert_allclose(r_col.coefficients.values, r_arr.coefficients.values, rtol=1e-12)
 

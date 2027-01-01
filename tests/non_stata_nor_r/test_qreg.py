@@ -53,7 +53,7 @@ def test_result_api(df_qr):
     ("y ~ x1 + x2", {"tau": 1.5}, ValueError, "tau"),
     ("y ~ x1 + x2", {"method": "lasso"}, ValueError, "method"),
     ("y ~ x1 + x2", {"se_method": "rank"}, ValueError, "se_method"),
-    ("y ~ x1 + x2", {"cov_type": "HC1"}, ValueError, "cov_type"),
+    ("y ~ x1 + x2", {"vcov": "HC1"}, ValueError, "vcov"),
     ("y ~ x1 + nope", {}, Exception, None),
 ], ids=["tau_0", "tau_1", "tau_neg", "tau_gt1", "method", "se_method", "cov_type",
         "missing_column"])

@@ -7,8 +7,8 @@ and OIM standard errors match Stata ``ologit`` / ``oprobit`` and R
 ``MASS::polr`` to ``1e-6`` (the raw statsmodels optimizer stops ~3e-5 short of
 Stata; see ``methodology/limited/ordered.md`` root cause).
 
-Supports ``formula`` + ``data``, ``cov_type`` in
-``{nonrobust, HC0, HC1, HC2, HC3}``, and ``distr`` (``"logit"`` / ``"probit"``).
+Supports ``formula`` + ``data``, ``vcov`` in
+``{iid, HC0, HC1, HC2, HC3}``, and ``distr`` (``"logit"`` / ``"probit"``).
 No fixed-effects arguments: Stata/R base ``ologit`` / ``oprobit`` have none.
 """
 
@@ -22,6 +22,7 @@ import pandas as pd
 from scipy.optimize import minimize
 
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs.core.results import OrderedResult
 from open_econs.core.cov_type import validate_cov_type
@@ -289,7 +290,7 @@ def _stats_norm_ppf(q: float) -> float:
     return float(_st.norm.ppf(q))
 
 
-def ologit(formula: str, data: pd.DataFrame, cov_type: str = "nonrobust") -> OrderedResult:
+def ologit(formula: str, data: pd.DataFrame, vcov: str | None = None) -> OrderedResult:
     """Estimate an ordered logit (proportional-odds) model.
 
     Wraps ``statsmodels.miscmodels.ordinal_model.OrderedModel`` with the
@@ -304,9 +305,11 @@ def ologit(formula: str, data: pd.DataFrame, cov_type: str = "nonrobust") -> Ord
         be an integer-coded ordered variable with at least 3 levels.
     data : pd.DataFrame
         Data containing all formula variables.
-    cov_type : str, default "nonrobust"
-        Covariance estimator. One of ``"nonrobust"`` (OIM), ``"HC0"``,
-        ``"HC1"``, ``"HC2"``, ``"HC3"``.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): HC1 (Stata ``ologit, vce(robust)``).  Also
+        ``"iid"`` (OIM), ``"HC0"``–``"HC3"``.
 
     Returns
     -------
@@ -320,10 +323,17 @@ def ologit(formula: str, data: pd.DataFrame, cov_type: str = "nonrobust") -> Ord
     >>> r = oe.ologit("y ~ x1 + x2 + x3", data=df)
     >>> r.tidy(); r.cutpoints; r.predict(type="probs")
     """
-    return _fit_ordered(formula, data, distr="logit", cov_type=cov_type)
+    vcov_token = resolve_vcov(
+        vcov, estimator="ologit()", accepted={"iid", "HC0", "HC1", "HC2", "HC3"},
+    )
+    result = _fit_ordered(
+        formula, data, distr="logit",
+        cov_type={"iid": "nonrobust"}.get(vcov_token, vcov_token),
+    )
+    return stamp_vcov(result, vcov_token)
 
 
-def oprobit(formula: str, data: pd.DataFrame, cov_type: str = "nonrobust") -> OrderedResult:
+def oprobit(formula: str, data: pd.DataFrame, vcov: str | None = None) -> OrderedResult:
     """Estimate an ordered probit model.
 
     Wraps ``statsmodels.miscmodels.ordinal_model.OrderedModel`` with the
@@ -337,9 +347,11 @@ def oprobit(formula: str, data: pd.DataFrame, cov_type: str = "nonrobust") -> Or
         Two-sided formula, e.g. ``"y ~ x1 + x2 + x3"``.
     data : pd.DataFrame
         Data containing all formula variables.
-    cov_type : str, default "nonrobust"
-        Covariance estimator. One of ``"nonrobust"``, ``"HC0"``, ``"HC1"``,
-        ``"HC2"``, ``"HC3"``.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): HC1 (Stata ``oprobit, vce(robust)``).  Also
+        ``"iid"`` (OIM), ``"HC0"``–``"HC3"``.
 
     Returns
     -------
@@ -347,4 +359,11 @@ def oprobit(formula: str, data: pd.DataFrame, cov_type: str = "nonrobust") -> Or
         Immutable result with ``.coefficients``, ``.cutpoints``, ``.tidy()``,
         ``.summary()``, ``.predict()``, and ``.margins()``.
     """
-    return _fit_ordered(formula, data, distr="probit", cov_type=cov_type)
+    vcov_token = resolve_vcov(
+        vcov, estimator="oprobit()", accepted={"iid", "HC0", "HC1", "HC2", "HC3"},
+    )
+    result = _fit_ordered(
+        formula, data, distr="probit",
+        cov_type={"iid": "nonrobust"}.get(vcov_token, vcov_token),
+    )
+    return stamp_vcov(result, vcov_token)

@@ -55,7 +55,7 @@ def test_density_auto_backend_and_rdresult_delegation():
         builtin = oe.density_test(df, "x", 0.0, backend="builtin")
         assert abs(r.theta - builtin.theta) < 1e-6
 
-    rd = oe.rdd(df, "y", "x", 0.0, bandwidth_select="ik", vce="ehw")
+    rd = oe.rdd(df, "y", "x", 0.0, bandwidth_select="ik", vcov="HC0")
     r = rd.density_test(df, backend="builtin")
     assert isinstance(r, DensityTestResult)
     assert r.n_left + r.n_right == len(df)

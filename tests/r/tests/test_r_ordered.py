@@ -43,7 +43,7 @@ _CUTS = ["cut1", "cut2", "cut3"]
 @pytest.fixture(scope="module", params=["ologit", "oprobit"])
 def fit(request):
     link = request.param
-    return link, getattr(oe, link)("y ~ x1 + x2 + x3", data=DF)
+    return link, getattr(oe, link)("y ~ x1 + x2 + x3", data=DF, vcov="iid")
 
 
 def test_loglik_and_oim_se(fit):

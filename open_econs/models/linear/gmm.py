@@ -26,6 +26,7 @@ from open_econs._version import __version__
 from open_econs._internal import errors
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs.core.cov_type import validate_cov_type
 from open_econs.models.linear.iv import _warn_once
 from open_econs.models._gmm_core import estimate_gmm as _estimate_gmm
@@ -62,7 +63,7 @@ class GMMResult(BaseModel):
     ) -> None:
         self.formula = formula
         self.data_shape = (n_obs, len(coefficients))
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -105,7 +106,7 @@ class GMMResult(BaseModel):
             f"Step:                        {self.step}\n"
             f"No. Observations:            {self.n_obs}\n"
             f"No. Instruments (L):         {self.n_instruments}\n"
-            f"Covariance Type:             {self.cov_type}\n"
+            f"Covariance Type:             {self.vcov_label}\n"
             f"Hansen J:                    {self.hansen_j:.4f} (df={self.hansen_j_dof}, "
             f"p={self.hansen_j_pvalue:.4f})\n"
             f"======================================================================\n"
@@ -137,7 +138,7 @@ def gmm(
     data: pd.DataFrame,
     *,
     step: str = "two-step",
-    cov_type: str = "robust",
+    vcov: str | None = None,
     cluster: str | None = None,
     lags: int | None = None,
     time: str | None = None,
@@ -164,31 +165,28 @@ def gmm(
         GMM step.  The one-step estimator with identity weighting is identical
         to 2SLS; the two-step estimator uses the efficient
         ``S = Σ (Zᵢ'eᵢ)(Zᵢ'eᵢ)'`` weighting.
-    cov_type : {"robust", "cluster", "HAC"}, default "robust"
-        Covariance estimator.  ``"robust"`` is the heteroskedasticity-robust
-        (White) sandwich -- this library's ``cov_type="robust"`` convention, not
-        Stata's ``wmatrix()`` naming.  ``"cluster"`` clusters the sandwich by
-        the variable named in *cluster*.  ``"HAC"`` uses Newey-West (1987)
-        autocorrelation-robust standard errors and, in two-step GMM, a
-        HAC-weighted efficient weighting matrix (Hansen 1982, Newey & West
-        1994).  Requires ``lags`` and ``time`` parameters.  ``"cluster"`` takes
-        precedence over ``"HAC"`` (if both ``cluster`` and ``cov_type="HAC"``
-        are given, cluster-robust SEs are used).
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): ``"robust"`` (heteroskedasticity-robust sandwich),
+        or cluster-robust when *cluster* is given.  Also ``"robust"``,
+        ``"cluster"``, ``"HAC"`` (set *lags* and *time*; combine with
+        *cluster* for panel HAC).
     cluster : str, optional
         Column name of the cluster/group variable.  Required when
-        ``cov_type="cluster"``; ignored otherwise.  When ``cov_type="HAC"``,
+        ``vcov="cluster"``; ignored otherwise.  When ``vcov="HAC"``,
         *cluster* names the entity grouping for the per-entity time-series HAC
         computation (the Newey-West estimator is computed within each entity
-        cluster and accumulated).  If omitted when ``cov_type="HAC"``, each
+        cluster and accumulated).  If omitted when ``vcov="HAC"``, each
         observation is treated as its own entity (HAC across the
         full time-ordered sample).
     lags : int, optional
         Number of Newey-West lags (bandwidth).  Required when
-        ``cov_type="HAC"``.
+        ``vcov="HAC"``.
     time : str, optional
         Column name of the time variable (used for time ordering within each
         entity when determining the HAC autocorrelation structure).  Required
-        when ``cov_type="HAC"``.
+        when ``vcov="HAC"``.
     hac_adjust : bool, default False
         If True, apply the ``N/(N-K)`` degrees-of-freedom correction to the
         HAC long-run variance matrix ``S`` (analogous to the adjustment
@@ -202,7 +200,7 @@ def gmm(
         default.  If False, skip the correction, reproducing Stata's ``gmm``
         command default (which does NOT apply Windmeijer — confirmed via
         gmm.ado source; contrast ``xtabond``/``xtdpd`` which DO apply it).
-        Ignored when ``step="one-step"`` or ``cov_type`` is not ``"robust"``.
+        Ignored when ``step="one-step"`` or ``vcov`` is not ``"robust"``.
     robust_meat : {"one-step", "two-step"}, default "one-step"
         Which residuals feed the robust **MEAT** of the two-step VCE sandwich.
         The literature and R's ``gmm`` package (``vcov="MDS"``) build the
@@ -215,13 +213,13 @@ def gmm(
         one-step residuals.  For exact Stata ``gmm`` parity, use BOTH
         ``robust_meat="two-step"`` and ``windmeijer=False``; setting only one
         of them yields a hybrid that matches neither R/literature nor Stata.
-        Ignored when ``step="one-step"`` or ``cov_type``
+        Ignored when ``step="one-step"`` or ``vcov``
         is not ``"robust"``.
     weight : {"stata", "iid"}, default "stata"
         Which covariance structure feeds the two-step efficient-weight BREAD.
         The default ``"stata"`` uses the same structure as the VCE (cluster S
-        for ``cov_type="cluster"``, HAC S for ``cov_type="HAC"``, iid S for
-        ``cov_type="robust"``), matching Stata's ``gmm`` command and making the
+        for ``vcov="cluster"``, HAC S for ``vcov="HAC"``, iid S for
+        ``vcov="robust"``), matching Stata's ``gmm`` command and making the
         two-step coefficient change across robust/cluster/HAC.  ``"iid"``
         instead always uses the plain heteroskedasticity-robust iid weight
         (each observation its own group), while the VCE meat keeps the
@@ -241,7 +239,7 @@ def gmm(
         ``gmm(vcov="HAC")``, which applies the Bartlett kernel to BOTH the
         efficient weight and the VCE over the pooled sample.  With
         ``hac_weighting=True`` the two-step coefficient and SE match R's HAC to
-        ≤1e-6.  Ignored unless ``cov_type="HAC"``.
+        ≤1e-6.  Ignored unless ``vcov="HAC"``.
 
     Returns
     -------
@@ -272,7 +270,7 @@ def gmm(
         uses the robust sandwich S matrix.  Both are valid; see
         :mod:`open_econs.models._gmm_core` for the full derivation.
       * **Windmeijer correction.**  For two-step GMM with
-        ``cov_type="robust"``, the ``windmeijer`` flag controls whether the
+        ``vcov="robust"``, the ``windmeijer`` flag controls whether the
         Windmeijer (2005) finite-sample correction is applied to the VCE.
         Default ``windmeijer=True`` matches the econometric literature's
         recommended practice and Stata's ``xtabond``/``xtdpd``.  Setting
@@ -280,6 +278,44 @@ def gmm(
         NOT apply the correction (confirmed via gmm.ado source).  See
         GMM-WC in ``FUTURE_WORK.md``.
     """
+    _cluster_eff = cluster
+    vcov_token = resolve_vcov(
+        vcov, estimator="gmm()", cluster=cluster, robust="robust",
+        accepted={"robust", "cluster", "HAC"},
+    )
+    _internal_cov = vcov_token
+    result = _gmm_fit(
+        formula=formula,
+        data=data,
+        step=step,
+        cov_type=_internal_cov,
+        cluster=_cluster_eff,
+        lags=lags,
+        time=time,
+        hac_adjust=hac_adjust,
+        windmeijer=windmeijer,
+        robust_meat=robust_meat,
+        weight=weight,
+        hac_weighting=hac_weighting,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _gmm_fit(
+    formula: str,
+    data: pd.DataFrame,
+    *,
+    step: str = "two-step",
+    cov_type: str = "robust",
+    cluster: str | None = None,
+    lags: int | None = None,
+    time: str | None = None,
+    hac_adjust: bool = False,
+    windmeijer: bool = True,
+    robust_meat: str = "one-step",
+    weight: str = "stata",
+    hac_weighting: bool = False,
+) -> GMMResult:
     if step not in ("one-step", "two-step"):
         raise ValueError("step must be 'one-step' or 'two-step'.")
     cov_type = validate_cov_type(

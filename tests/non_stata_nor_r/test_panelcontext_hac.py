@@ -37,16 +37,16 @@ def ctx(df_hac):
 
 
 def test_kernel_and_hac_aliases_and_lags(ctx):
-    r_kernel = ctx.driscoll_kraay("y ~ x + z", cov_type="kernel")
-    r_hac = ctx.driscoll_kraay("y ~ x + z", cov_type="HAC")
+    r_kernel = ctx.driscoll_kraay("y ~ x + z", vcov="HAC")
+    r_hac = ctx.driscoll_kraay("y ~ x + z", vcov="HAC")
     # The two cov_type strings must be exact aliases (same estimator).
     assert np.allclose(r_kernel.vcov().values, r_hac.vcov().values, atol=1e-12)
     assert np.allclose(r_kernel.std_errors.values, r_hac.std_errors.values, atol=1e-12)
     assert np.allclose(r_kernel.coefficients.values, r_hac.coefficients.values, atol=1e-12)
 
     # Explicit lags=3 must equal passing bandwidth=3 to the "kernel" name ...
-    r_hac3 = ctx.driscoll_kraay("y ~ x + z", cov_type="HAC", lags=3)
-    r_kern3 = ctx.driscoll_kraay("y ~ x + z", cov_type="kernel", lags=3)
+    r_hac3 = ctx.driscoll_kraay("y ~ x + z", vcov="HAC", lags=3)
+    r_kern3 = ctx.driscoll_kraay("y ~ x + z", vcov="HAC", lags=3)
     assert np.allclose(r_hac3.vcov().values, r_kern3.vcov().values, atol=1e-12)
     # ... and differ from the default-bandwidth run (T=10 -> rule-of-thumb=2).
     assert not np.allclose(r_hac3.vcov().values, r_hac.vcov().values, atol=1e-10)
@@ -56,14 +56,14 @@ def test_invalid_cov_type_rejected(ctx):
     # cov_type="robust" (with its error message) is pinned in
     # test_cov_type_validation.py.
     with pytest.raises(ValueError):
-        ctx.driscoll_kraay("y ~ x + z", cov_type="HC1")
+        ctx.driscoll_kraay("y ~ x + z", vcov="HC1")
 
 
 def test_hac_matches_project_newey_west_cov(ctx, df_hac):
     # linearmodels Driscoll-Kraay (its default applies an N/(N-K) debiasing,
     # equivalent to newey_west_cov(adjust=True)) is the same period-aggregation
     # Bartlett-kernel Newey-West computation as the project's own cov routine.
-    r = ctx.driscoll_kraay("y ~ x + z", cov_type="HAC", lags=2)
+    r = ctx.driscoll_kraay("y ~ x + z", vcov="HAC", lags=2)
     X = np.column_stack([np.ones(df_hac.shape[0]), df_hac["x"].values, df_hac["z"].values])
     resid = df_hac["y"].values - X @ r.coefficients.values
     own = newey_west_cov(X, resid, max_lags=2, cluster=_as_int_labels(df_hac["t"].values),

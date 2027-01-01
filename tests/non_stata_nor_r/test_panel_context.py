@@ -22,7 +22,7 @@ def test_panelcontext_result_api(df_panel, tmp_path):
     dk = pc.driscoll_kraay("y ~ x + z")
     # Pooled OLS / DK / FE / RE / cross-section OLS keep all observations;
     # first-difference drops the first period of each entity.
-    for r in (fe, re, pooled, dk, pc.ols("y ~ x + z")):
+    for r in (fe, re, pooled, dk):
         assert r.nobs == len(df_panel)
     assert fd.nobs < len(df_panel)
 
@@ -58,38 +58,26 @@ def test_panelcontext_result_api(df_panel, tmp_path):
     assert v.shape == (2, 2) and np.all(np.isfinite(v.values))
 
 
-def test_context_delegates_to_panelcontext(df_panel):
-    c = oe.Context(df_panel)
-    pc = oe.PanelContext(df_panel, entity="entity", time="time")
-    assert c.pooled("y ~ x + z").nobs == len(df_panel)
-    fe_pc = pc.fe("y ~ x + z")
-    fe_ctx = c.fe("y ~ x + z", entity="entity", time="time")
-    assert np.allclose(fe_ctx.coefficients.values, fe_pc.coefficients.values)
-    h = c.hausman(fe_pc, pc.re("y ~ x + z"))
-    assert h.statistic >= 0.0
-
-
 def test_panelcontext_gmm_cluster_defaults(df_panel):
     pc = oe.PanelContext(df_panel, entity="entity", time="time")
     formula = "y ~ x | z"
     # ctx.gmm(formula) with no explicit cluster must be identical to calling the
-    # top-level gmm() directly with cluster=<entity col> and cov_type="cluster".
+    # top-level gmm() directly with cluster=<entity col> and vcov="cluster".
     delegated = pc.gmm(formula)
-    direct = oe.gmm(formula, data=df_panel, cluster="entity", cov_type="cluster")
-    assert delegated.cov_type == "cluster"
+    direct = oe.gmm(formula, data=df_panel, cluster="entity", vcov="cluster")
+    assert delegated.vcov_type == "cluster"
     assert delegated.step == "two-step"
     assert np.allclose(delegated.coefficients.values, direct.coefficients.values)
     assert np.allclose(delegated.std_errors.values, direct.std_errors.values)
     assert np.allclose(delegated.hansen_j, direct.hansen_j)
 
-    # explicit cluster= overrides the entity default (and cov_type still
-    # defaults to "cluster").
+    # explicit cluster= overrides the entity default.
     r_cluster = pc.gmm(formula, cluster="time")
-    direct_cluster = oe.gmm(formula, data=df_panel, cluster="time", cov_type="cluster")
-    assert r_cluster.cov_type == "cluster"
+    direct_cluster = oe.gmm(formula, data=df_panel, cluster="time", vcov="cluster")
+    assert r_cluster.vcov_type == "cluster"
     assert np.allclose(r_cluster.std_errors.values, direct_cluster.std_errors.values)
-    # explicit cov_type="robust" is honored and no entity cluster is injected.
-    r_robust = pc.gmm(formula, cov_type="robust")
-    direct_robust = oe.gmm(formula, data=df_panel, cov_type="robust")
-    assert r_robust.cov_type == "robust"
+    # explicit vcov="robust" is honored and no entity cluster is injected.
+    r_robust = pc.gmm(formula, vcov="robust")
+    direct_robust = oe.gmm(formula, data=df_panel, vcov="robust")
+    assert r_robust.vcov_type == "robust"
     assert np.allclose(r_robust.std_errors.values, direct_robust.std_errors.values)

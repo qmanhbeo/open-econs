@@ -10,9 +10,9 @@ mental model you build once transfers across methods — the same goal as the
 | R | open-econs |
 | --- | --- |
 | `stats::lm(y ~ x1 + x2)` | `oe.ols("y ~ x1 + x2", data=df)` |
-| `estimatr::lm_robust(y ~ x, se_type="HC2")` | `oe.ols("y ~ x", data=df, cov_type="HC2")` |
+| `estimatr::lm_robust(y ~ x, se_type="HC2")` | `oe.ols("y ~ x", data=df, vcov="HC2")` |
 | `estimatr::lm_robust(y ~ x, clusters = firm)` | `oe.ols("y ~ x", data=df, cluster="firm")` |
-| `sandwich::vcovHAC(lm, lag = 2)` / `NeweyWest` | `oe.ols("y ~ x", data=df, cov_type="HAC", lags=2, time="year")` |
+| `sandwich::vcovHAC(lm, lag = 2)` / `NeweyWest` | `oe.ols("y ~ x", data=df, vcov="HAC", lags=2, time="year")` |
 | `plm(y ~ x, model="within", index=c("firm","year"))` | `oe.PanelContext(df, "firm", "year").fe("y ~ x")` |
 | `plm(y ~ x, model="random")` | `.re("y ~ x")` |
 | `plm(y ~ x, model="pooling")` | `.pooled("y ~ x")` |
@@ -41,10 +41,10 @@ mental model you build once transfers across methods — the same goal as the
 
 ## v1.0 status notes
 
-- **`did_cs` HAC is experimental.** `cov_type="HAC"` is a *project
+- **`did_cs` HAC is experimental.** `vcov="HAC"` is a *project
   convention* (Newey-West on the aggregated influence function), **not**
   externally validated — there is no `fixest`/`Synth` reference for it. For
-  publication prefer the default `cov_type="cluster"`; a `UserWarning` is raised
+  publication prefer the default `vcov="cluster"`; a `UserWarning` is raised
   on HAC use.
 - **`nls` requires the optional `[nls]` extra** (`pip install "open-econs[nls]"`
   → pulls `sympy`).

@@ -8,6 +8,7 @@ import pandas as pd
 
 from open_econs._version import __version__
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs._internal import pyfixest_compat as _pfc
 from open_econs._internal.errors import VcovTypeNotSupportedError
@@ -56,7 +57,7 @@ class IVResult(BaseModel):
     ) -> None:
         self.formula = formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -116,7 +117,7 @@ class IVResult(BaseModel):
             f"No. Observations:            {self.nobs}\n"
             f"Df Residuals:                {self.df_resid}\n"
             f"Df Model:                    {self.df_model}\n"
-            f"Covariance Type:             {self.cov_type}\n"
+            f"Covariance Type:             {self.vcov_label}\n"
             f"======================================================================\n"
             f"First-stage F-statistics:\n{fs_block}\n"
             f"======================================================================\n"
@@ -158,7 +159,7 @@ class IVResult(BaseModel):
 def iv(
     formula: str,
     data: pd.DataFrame,
-    cov_type: str = "robust",
+    vcov: str | None = None,
     cluster: str | list[str] | None = None,
     lags: int | None = None,
     time: str | None = None,
@@ -187,33 +188,21 @@ def iv(
         ``z1, z2`` are instruments.
     data : pd.DataFrame
         Data containing all variables referenced in *formula*.
-    cov_type : str, default "robust"
-        Covariance estimator type.
-
-        ``"nonrobust"`` -- unadjusted (iid) standard errors.
-        ``"robust"`` / ``"HC1"`` -- HC1 robust standard errors (default,
-        matching Stata ``ivregress 2sls, robust``).
-        ``"HC0"`` -- HC0 (White) robust standard errors (without small-sample
-        correction).  Only available without absorbed fixed effects.
-        ``"HC2"`` / ``"HC3"`` -- higher-order HC corrections.  **Not supported
-        for models with absorbed fixed effects** (D2: the leverage adjustments
-        are invalid once FEs are absorbed; raises ``VcovTypeNotSupportedError``).
-        Only available without absorbed fixed effects.
-
-        Set ``cov_type="HAC"`` to use Newey-West (1987) heteroskedasticity-
-        and autocorrelation-robust standard errors with a Bartlett kernel;
-        the number of lags is given by *lags* and the time ordering by *time*.
-
-        ``cluster`` takes precedence over *cov_type*: when *cluster* is
-        supplied, cluster-robust standard errors are used regardless
-        of the *cov_type* value.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): ``"robust"``: Stata ``ivregress 2sls,
+        vce(robust)`` (scaled per *debiased*); with *entity*, cluster-robust
+        on the entity as Stata ``xtivreg, fe vce(robust)`` (see *fe_robust*);
+        cluster-robust when *cluster* is given.  Also ``"iid"``,
+        ``"HC0"``–``"HC3"``, ``"robust"``, ``"cluster"``, ``"HAC"``.
     cluster : str or list of str, optional
         Column name(s) for cluster-robust standard errors.  Pass a single
         column name (e.g. ``cluster="firm"``).  Multi-way clustering is
         supported (pass a list of column names).
-        Takes precedence over *cov_type*.
+        Takes precedence over *vcov*.
     lags : int, optional
-        Number of lags for Newey-West HAC (required when ``cov_type="HAC"``).
+        Number of lags for Newey-West HAC (required when ``vcov="HAC"``).
     time : str, optional
         Column with the time index used to order observations for Newey-West
         HAC.  Observations are sorted by this column before fitting.
@@ -263,7 +252,7 @@ def iv(
         on the demeaned data.
 
         This toggle is ignored when *cluster* is supplied (then *cluster*
-        wins) or when ``cov_type`` is ``nonrobust``/``HAC``.
+        wins) or when ``vcov`` is ``nonrobust``/``HAC``.
 
     Returns
     -------
@@ -282,7 +271,7 @@ def iv(
     dependency (used by ``gmm()``, ``abond()``, ``PanelContext``).
 
     **Breaking changes** (v1.1):
-    - The default ``cov_type`` changed from implicitly HC0 (via linearmodels
+    - The default ``vcov`` changed from implicitly HC0 (via linearmodels
       ``"robust"`` + ``debiased=False``) to ``"HC1"`` (matching Stata
       ``ivregress 2sls, robust``).  This aligns with D1'.
 
@@ -294,6 +283,43 @@ def iv(
     >>> r.first_stage()
     >>> r.cragg_donald_stat
     """
+    _cluster_eff = cluster
+    vcov_token = resolve_vcov(
+        vcov, estimator="iv()", cluster=cluster, robust="robust",
+        accepted={"iid", "HC0", "HC1", "HC2", "HC3", "robust", "cluster", "HAC"},
+    )
+    _internal_cov = {"iid": "nonrobust", "cluster": "robust"}.get(vcov_token, vcov_token)
+    result = _iv_fit(
+        formula=formula,
+        data=data,
+        cov_type=_internal_cov,
+        cluster=_cluster_eff,
+        lags=lags,
+        time=time,
+        hac_adjust=hac_adjust,
+        debiased=debiased,
+        entity=entity,
+        time_fe=time_fe,
+        fixed_effects=fixed_effects,
+        fe_robust=fe_robust,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _iv_fit(
+    formula: str,
+    data: pd.DataFrame,
+    cov_type: str = "robust",
+    cluster: str | list[str] | None = None,
+    lags: int | None = None,
+    time: str | None = None,
+    hac_adjust: bool = False,
+    debiased: bool = False,
+    entity: str | None = None,
+    time_fe: str | None = None,
+    fixed_effects: list[str] | None = None,
+    fe_robust: str = "xtivreg",
+) -> IVResult:
     call = _capture_call(
         formula=formula, cov_type=cov_type, cluster=cluster, lags=lags,
         time=time, hac_adjust=hac_adjust, debiased=debiased,

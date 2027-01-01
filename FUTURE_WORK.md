@@ -717,3 +717,22 @@ fixed as part of the trim; each needs its own change.
   depends on set ordering. The test now uses deterministic inputs.
 - **Synth placebo R parity is the one slow test left** (~110s of ~175s for the
   full suite). It is kept because it is the only placebo parity crosscheck.
+
+## 2.0 standard-error defaults: checks still owed to Stata
+
+- **logit / probit robust (HC1):** now the ML sandwich times N/(N-1), Stata's
+  `vce(robust)` convention. The same factor is pinned to 1e-8 by the
+  `mlogit_basic` Stata fixture (`test_mlogit.py`), but there is no
+  `logit_robust` / `probit_robust` fixture yet. Add `vce(robust)` and
+  `vce(cluster)` runs to `logit_basic.do` / `probit_basic.do` the next time
+  Stata is available, and assert them at 1e-6.
+- **PanelContext.re default:** stays `"iid"` (Stata `xtreg, re`). The 2.0
+  rule is to cluster panel estimators on the entity, but linearmodels'
+  `RandomEffects(cov_type="clustered", cluster_entity=True)` has not been
+  checked against Stata `xtreg, re vce(robust)` (which clusters on the panel
+  id). Generate that fixture, confirm the small-sample factor, then switch the
+  default.
+- **robust_reg `vcov=`:** still the Stata/R convention switch (`"stata"` /
+  `"rlm"`), not the 2.0 covariance vocabulary. Fold it into the 2.0
+  `convention=` argument (roadmap item 2.5) before 2.0 ships.
+

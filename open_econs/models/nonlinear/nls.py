@@ -11,14 +11,14 @@ numerical Jacobian (and the result records ``jacobian_method="numerical"``).
 
 Standard errors follow the library's existing convention:
 
-* ``cov_type="nonrobust"`` -- naive Gauss-Newton variance ``sigma^2 (J'J)^-1``
+* ``vcov="iid"`` -- naive Gauss-Newton variance ``sigma^2 (J'J)^-1``
   with ``sigma^2 = SSR / (n - k)`` (matches :func:`scipy.optimize.curve_fit`).
-* ``cov_type`` in ``{"HC0","HC1","HC2","HC3"}`` -- heteroskedasticity-robust
+* ``vcov`` in ``{"HC0","HC1","HC2","HC3"}`` -- heteroskedasticity-robust
   MacKinnon-White sandwich (see :func:`open_econs.core.cov.white_cov`).
-* ``cov_type="cluster"`` -- multi-way cluster-robust via
+* ``vcov="cluster"`` -- multi-way cluster-robust via
   :func:`open_econs.core.cov.multiway_cluster_cov` with the solution Jacobian
   playing the role of the design matrix.
-* ``cov_type="HAC"`` -- Newey-West HAC via
+* ``vcov="HAC"`` -- Newey-West HAC via
   :func:`open_econs.core.cov.newey_west_cov`.
 
 This is new, additive code only: no existing estimator is modified.
@@ -49,6 +49,7 @@ from open_econs._internal import errors
 from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs.core.cov import white_cov
 from open_econs.core.cov_type import validate_cov_type
 
@@ -94,7 +95,7 @@ class NLSResult(BaseModel):
         self.formula = formula
         self.rhs_formula = rhs_formula
         self.data_shape = (n_obs, len(coefficients))
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -158,7 +159,7 @@ class NLSResult(BaseModel):
             f"======================================================================\n"
             f"Dep. Variable:               {self.formula.split('~')[0].strip()}\n"
             f"No. Observations:            {self.n_obs}\n"
-            f"Covariance Type:             {self.cov_type}\n"
+            f"Covariance Type:             {self.vcov_label}\n"
             f"Jacobian:                    {self.jacobian_method}\n"
             f"Method:                      Gauss-Newton (scipy least_squares)\n"
             f"Converged:                   {self.success}\n"
@@ -201,7 +202,7 @@ def nls(
     data: pd.DataFrame,
     start_values: dict[str, float],
     *,
-    cov_type: str = "HC2",
+    vcov: str | None = None,
     cluster: str | list[str] | None = None,
     max_lags: int | None = None,
     time: str | None = None,
@@ -223,19 +224,21 @@ def nls(
         RHS is a parameter if and only if its name is a key here.  Parameter
         names become the rows of the coefficient/SE series, in this dict's
         insertion order.
-    cov_type : {"nonrobust", "HC0", "HC1", "HC2", "HC3", "cluster", "HAC"}, default "HC2"
-        Covariance estimator.  ``"HC2"`` (default) matches the library's
-        standard robust SE.  ``"cluster"`` requires *cluster*; ``"HAC"``
-        requires *max_lags*.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): HC1, or cluster-robust when *cluster* is given.
+        Also ``"iid"``, ``"HC0"``–``"HC3"``, ``"cluster"``, ``"HAC"`` (set
+        *max_lags* and *time*).
     cluster : str or list of str, optional
         Column name(s) for cluster-robust standard errors.  Required (and only
-        used) when ``cov_type="cluster"``.
+        used) when ``vcov="cluster"``.
     max_lags : int, optional
-        Number of lags for Newey-West HAC (required when ``cov_type="HAC"``).
+        Number of lags for Newey-West HAC (required when ``vcov="HAC"``).
     time : str, optional
         Column with the time index used to order observations for Newey-West
         HAC (or the panel time id when combined with ``cluster``).  Ignored
-        unless ``cov_type="HAC"``; when omitted, HAC uses the data's current
+        unless ``vcov="HAC"``; when omitted, HAC uses the data's current
         row order.  Mirrors :func:`open_econs.ols`'s ``time=`` for HAC.
     **solver_kwargs
         Extra keyword arguments forwarded verbatim to
@@ -262,6 +265,36 @@ def nls(
     model falls back to ``least_squares``'s numerical Jacobian and the result
     records ``jacobian_method="numerical"`` (never silent).
     """
+    _cluster_eff = cluster
+    vcov_token = resolve_vcov(
+        vcov, estimator="nls()", cluster=cluster,
+        accepted={"iid", "HC0", "HC1", "HC2", "HC3", "cluster", "HAC"},
+    )
+    _internal_cov = {"iid": "nonrobust"}.get(vcov_token, vcov_token)
+    result = _nls_fit(
+        formula=formula,
+        data=data,
+        start_values=start_values,
+        cov_type=_internal_cov,
+        cluster=_cluster_eff,
+        max_lags=max_lags,
+        time=time,
+        **solver_kwargs,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _nls_fit(
+    formula: str,
+    data: pd.DataFrame,
+    start_values: dict[str, float],
+    *,
+    cov_type: str = "HC2",
+    cluster: str | list[str] | None = None,
+    max_lags: int | None = None,
+    time: str | None = None,
+    **solver_kwargs: Any,
+) -> NLSResult:
     if not _HAVE_SYMPY:
         raise ImportError(
             "nls() requires the `sympy` package (pip install open-econs[nls])."

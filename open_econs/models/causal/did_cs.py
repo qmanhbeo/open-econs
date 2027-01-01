@@ -9,6 +9,7 @@ from scipy.stats import norm as _norm
 from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs.core.cov_type import validate_cov_type
 
 # Below which the bootstrap permutation loop is run sequentially.  Each
@@ -126,7 +127,7 @@ class CsDiDResult(BaseModel):
         self.control_cohorts = control_cohorts
         self.method = method
         self.call = call
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.timestamp = __import__("datetime").datetime.now()
         self.package_version = __version__
         self._freeze()
@@ -144,7 +145,7 @@ class CsDiDResult(BaseModel):
             "=" * 66,
             f"  Overall ATT           : {self.att:.4f} (se {self.att_se:.4f}, p {self.att_p:.3f})",
             f"  Method                : {self.method}",
-            f"  Cov. type             : {self.cov_type}",
+            f"  Cov. type             : {self.vcov_label}",
             f"  Cohorts               : {sorted(self.cohorts)}",
             f"  Time periods          : {self.n_periods}",
             f"  Observations          : {self.n_obs}",
@@ -637,7 +638,7 @@ def did_cs(
     covariates: list[str] | None = None,
     method: str | None = None,
     cluster: str | None = None,
-    cov_type: str = "cluster",
+    vcov: str | None = None,
     lags: int | None = None,
     control_cohorts: str = "not_yet_treated",
     bootstrap: bool = False,
@@ -679,15 +680,15 @@ def did_cs(
         provided, ``"reg"`` otherwise.
     cluster : str, optional
         Column for clustered standard errors (defaults to *entity*).
-    cov_type : {"cluster", "HAC"}, default "cluster"
-        Covariance estimator for the overall aggregated ATT. ``"cluster"``
-        (default) uses entity-clustered influence-function standard errors.
-        ``"HAC"`` applies a Newey-West (1987) Bartlett-kernel temporal
-        correction on top of the cluster-robust base -- see the *HAC caveat*
-        note below. ``lags`` is required when ``cov_type="HAC"``.
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): cluster-robust on *cluster*, or on *entity* when
+        no cluster is named.  Also ``"cluster"``, ``"HAC"`` (experimental; set
+        *lags*).
     lags : int, optional
-        Number of Newey-West lags for ``cov_type="HAC"``. Required (and must be
-        ``>= 1``) when ``cov_type="HAC"``.
+        Number of Newey-West lags for ``vcov="HAC"``. Required (and must be
+        ``>= 1``) when ``vcov="HAC"``.
     control_cohorts : {"not_yet_treated", "never_treated"}, default "not_yet_treated"
         Control group definition.  ``"not_yet_treated"`` uses both not-yet-treated
         and never-treated units as controls (the CS universal base);
@@ -746,7 +747,7 @@ def did_cs(
     (``1/K``) and applies the same full-sample IF variance.
 
     **HAC caveat (experimental, project convention -- not externally
-    validated).**  ``cov_type="HAC"`` is accepted for API symmetry with the
+    validated).**  ``vcov="HAC"`` is accepted for API symmetry with the
     other estimators, but it is *not* a canonical staggered-DiD variance.  The
     cluster-robust SE already absorbs arbitrary within-entity (across-time)
     correlation by summing each entity's influence function before aggregation.
@@ -757,7 +758,7 @@ def did_cs(
     positive autocorrelation.  No Stata/R reference implements staggered-DiD HAC
     (the area is contested: Bacon decomposition, Callaway-Sant'Anna, etc.), so
     this is a documented project convention only.  A ``UserWarning`` is raised
-    whenever ``cov_type="HAC"`` is used.  Prefer ``cov_type="cluster"`` for
+    whenever ``vcov="HAC"`` is used.  Prefer ``vcov="cluster"`` for
     publication.
 
     csdid parity (aggregated SE).  The aggregated ATT and its SE are validated
@@ -779,6 +780,50 @@ def did_cs(
     estimator that the ``did`` package does not implement and that differs from
     the influence-function aggregation above.
     """
+    # Cluster on the entity unless another cluster is named (Callaway-Sant'Anna).
+    _cluster_eff = cluster if cluster is not None else entity
+    vcov_token = resolve_vcov(
+        vcov, estimator="did_cs()", cluster=_cluster_eff, robust=None,
+        accepted={"cluster", "HAC"},
+    )
+    _internal_cov = vcov_token
+    result = _did_cs_fit(
+        data=data,
+        y=y,
+        entity=entity,
+        time=time,
+        treatment=treatment,
+        covariates=covariates,
+        method=method,
+        cluster=_cluster_eff,
+        cov_type=_internal_cov,
+        lags=lags,
+        control_cohorts=control_cohorts,
+        bootstrap=bootstrap,
+        bootstrap_reps=bootstrap_reps,
+        seed=seed,
+        parallel=parallel,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _did_cs_fit(
+    data: pd.DataFrame,
+    y: str,
+    entity: str,
+    time: str,
+    treatment: str,
+    covariates: list[str] | None = None,
+    method: str | None = None,
+    cluster: str | None = None,
+    cov_type: str = "cluster",
+    lags: int | None = None,
+    control_cohorts: str = "not_yet_treated",
+    bootstrap: bool = False,
+    bootstrap_reps: int = 500,
+    seed: int | None = None,
+    parallel: bool = False,
+    ) -> CsDiDResult:
     if method is None:
         method = "dripw" if (covariates is not None and len(covariates) > 0) else "reg"
 
@@ -1000,11 +1045,3 @@ def did_cs(
         call=call,
         cov_type=cov_type,
     )
-
-
-def staggered_did(*args: Any, **kwargs: Any) -> object:
-    warnings.warn(
-        "`staggered_did` is deprecated; use `did_cs` instead.",
-        FutureWarning, stacklevel=2,
-    )
-    return did_cs(*args, **kwargs)

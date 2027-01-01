@@ -53,7 +53,7 @@ class TestFeHacStatsmodels:
     def test_fe_hac_raw_v_matches_cov_nw_groupsum(self):
         df = _make_panel()
         r = oe.fe("y ~ x + z", data=df, entity="entity", time="time",
-                  cov_type="HAC", lags=2)
+                  vcov="HAC", lags=2)
         yd = _two_way_demean(df["y"].values, df["entity"].values, df["time"].values)
         Xd = np.column_stack([
             _two_way_demean(df[c].values, df["entity"].values, df["time"].values)
@@ -69,8 +69,8 @@ class TestFeHacStatsmodels:
     def test_fe_hac_time_only_fe_works(self):
         # time required for HAC; entity may be omitted (one-way time FE + HAC).
         df = _make_panel()
-        r = oe.fe("y ~ x + z", data=df, time="time", cov_type="HAC", lags=1)
-        assert r.cov_type == "HAC(1)"
+        r = oe.fe("y ~ x + z", data=df, time="time", vcov="HAC", lags=1)
+        assert r.vcov_label == "HAC(1)"
         assert np.all(np.isfinite(r.std_errors.values))
 
 
@@ -78,9 +78,9 @@ class TestFeHacAdjust:
     def test_hac_adjust_scales_se_by_n_over_nk(self):
         df = _make_panel()
         r0 = oe.fe("y ~ x + z", data=df, entity="entity", time="time",
-                   cov_type="HAC", lags=2, hac_adjust=False)
+                   vcov="HAC", lags=2, hac_adjust=False)
         r1 = oe.fe("y ~ x + z", data=df, entity="entity", time="time",
-                   cov_type="HAC", lags=2, hac_adjust=True)
+                   vcov="HAC", lags=2, hac_adjust=True)
         nobs = len(df)
         k = 2  # x, z (intercept dropped after demeaning)
         factor = np.sqrt(nobs / (nobs - k))
@@ -95,7 +95,7 @@ class TestFeHacValidation:
     ])
     def test_missing_required_arg(self, kwargs, msg):
         with pytest.raises(ValueError, match=msg):
-            oe.fe("y ~ x + z", data=_make_panel(), cov_type="HAC", **kwargs)
+            oe.fe("y ~ x + z", data=_make_panel(), vcov="HAC", **kwargs)
 
 
 class TestFeHacRParity:
@@ -103,7 +103,7 @@ class TestFeHacRParity:
     def test_fe_hac_matches_r(self):
         df = _make_panel()
         r = oe.fe("y ~ x + z", data=df, entity="entity", time="time",
-                  cov_type="HAC", lags=2)
+                  vcov="HAC", lags=2)
         raw_V = r._cov.values * (r.df_resid / (r.nobs - len(r.coefficients)))
 
         ref = read_r("fe_hac_parity")

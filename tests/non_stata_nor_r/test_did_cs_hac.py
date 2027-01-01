@@ -47,11 +47,11 @@ def _fit(df, **kw):
 
 def test_hac_lags0_equals_cluster_se():
     df = _sim_staggered(seed=1)
-    base = _fit(df, cov_type="cluster")
+    base = _fit(df, vcov="cluster")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        hac = _fit(df, cov_type="HAC", lags=0)
-    assert hac.cov_type == "HAC"
+        hac = _fit(df, vcov="HAC", lags=0)
+    assert hac.vcov_label == "HAC"
     assert base.att_se == hac.att_se
 
 
@@ -61,7 +61,7 @@ def test_hac_finite_nonnegative_and_warns(method):
     kw = {} if method is None else {"method": method}
     with warnings.catch_warnings(record=True) as record:
         warnings.simplefilter("always")
-        hac = _fit(df, cov_type="HAC", lags=2, **kw)
+        hac = _fit(df, vcov="HAC", lags=2, **kw)
     assert any(
         issubclass(w.category, UserWarning) and "HAC" in str(w.message)
         for w in record
@@ -72,7 +72,7 @@ def test_hac_finite_nonnegative_and_warns(method):
 
 @pytest.mark.parametrize(
     "kwargs, needle",
-    [({"cov_type": "hacx"}, "cov_type"), ({"cov_type": "HAC"}, "lags")],
+    [({"vcov": "hacx"}, "vcov"), ({"vcov": "HAC"}, "lags")],
     ids=["invalid_cov_type", "hac_without_lags"],
 )
 def test_invalid_hac_args_raise(kwargs, needle):

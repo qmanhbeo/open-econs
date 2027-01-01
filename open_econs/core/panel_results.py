@@ -69,7 +69,7 @@ class RandomEffectsResult(BaseModel):
         self.formula = formula
         self.rhs_formula = rhs_formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -124,7 +124,7 @@ class RandomEffectsResult(BaseModel):
             f"No. Observations:            {self.nobs}\n"
             f"No. Entities:                {self.n_entities}\n"
             f"No. Time periods:            {self.n_time}\n"
-            f"Covariance Type:             {self.cov_type}\n"
+            f"Covariance Type:             {self.vcov_label}\n"
             f"R-squared (overall):       {self.r_squared_overall:.6f}\n"
             f"R-squared (overall, corr): {self.r_squared_overall_corr:.6f}\n"
             f"R-squared (within):        {self.r_squared_within:.6f}\n"
@@ -192,7 +192,7 @@ class HausmanResult(BaseModel):
     ) -> None:
         self.formula = formula
         self.data_shape = (len(common_terms), 1)
-        self.cov_type = "hausman"
+        self.vcov_label = "hausman"
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -297,7 +297,7 @@ class ArellanoBondResult(BaseModel):
     ) -> None:
         self.formula = formula
         self.data_shape = (n_obs, len(coefficients))
-        self.cov_type = f"arellano-bond-{step}"
+        self.vcov_label = f"arellano-bond-{step}"
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__

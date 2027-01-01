@@ -34,7 +34,7 @@ def df_ordered() -> pd.DataFrame:
 @pytest.mark.parametrize("formula, kwargs", [
     ("y2 ~ x1 + x2 + x3", {}),
     ("y ~ nope", {}),
-    ("y ~ x1 + x2 + x3", {"cov_type": "HC9"}),
+    ("y ~ x1 + x2 + x3", {"vcov": "HC9"}),
 ], ids=["binary_depvar", "missing_column", "cov_type"])
 def test_input_validation(df_ordered, formula, kwargs):
     with pytest.raises(ValueError):

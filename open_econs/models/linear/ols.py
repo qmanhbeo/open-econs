@@ -9,13 +9,14 @@ from open_econs._internal import errors
 from open_econs._internal import pyfixest_compat as _pfc
 from open_econs.core.results import OLSResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.core.vcov import resolve_vcov, stamp_vcov
 
 
 def ols(
     formula: str,
     data: pd.DataFrame,
     cluster: str | list[str] | None = None,
-    cov_type: str = "HC2",
+    vcov: str | None = None,
     weights: str | np.ndarray | pd.Series | None = None,
     lags: int | None = None,
     time: str | None = None,
@@ -29,39 +30,21 @@ def ols(
         Two-sided formula string, e.g. ``"income ~ education + age"``.
     data : pd.DataFrame
         Data containing all variables referenced in *formula*.
-    cluster : str, optional
-        Column name for cluster-robust standard errors.
-    cov_type : str, default "HC2"
-        Covariance estimator type. Common choices: ``"HC2"`` (default,
-        leverage-adjusted small-sample; note: Stata's ``regress, robust``
-        uses HC1), ``"HC1"`` (classic White SE), ``"HC0"``, ``"HC3"``,
-        ``"nonrobust"``.  Ignored when *cluster* is provided (cluster-robust
-        is used instead).
-
-        Set ``cov_type="HAC"`` to use Newey-West (1987) heteroskedasticity-
-        and autocorrelation-robust standard errors; the number of lags is
-        given by *lags* and the time ordering by *time* (or *cluster* for
-        panel HAC).
-
-        **Why HC2 is the default (not ``nonrobust``):**
-
-        OE defaults to HC2 rather than Stata's bare ``nonrobust`` default
-        because defaulting to non-robust standard errors is widely considered
-        poor applied practice — it silently understates uncertainty under
-        heteroskedasticity, the single most common applied-econometrics
-        footgun.  Users who want exact Stata-default parity should pass
-        ``cov_type='nonrobust'`` explicitly.  This preserves both the parity
-        promise (the *option* to exactly match Stata is one keyword away,
-        fully documented) and sound econometric defaults (robust-by-default
-        protects users who don't think to ask for it).
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): HC1 (Stata ``regress, robust``), or cluster-robust
+        when *cluster* is given.  Also ``"iid"``, ``"HC0"``–``"HC3"``,
+        ``"cluster"``, ``"HAC"`` (Newey-West; set *lags* and *time*, or
+        *cluster* for panel HAC).
 
     cluster : str or list of str, optional
         Column name(s) for cluster-robust standard errors.  Passing a *list*
         requests multi-way clustering (e.g. ``["firm", "year"]``), implemented
         via the Cameron-Gelbach-Miller (2011) minik estimator.  Ignored when
-        ``cov_type="HAC"``.
+        ``vcov="HAC"``.
     lags : int, optional
-        Number of lags for Newey-West HAC (required when ``cov_type="HAC"``).
+        Number of lags for Newey-West HAC (required when ``vcov="HAC"``).
     time : str, optional
         Column with the time index used to order observations for Newey-West
         HAC (or the panel time id when combined with *cluster*).
@@ -124,6 +107,38 @@ def ols(
     >>> result.tidy()
     >>> result.coefficients["education"]
     """
+    # A one-element list is one-way clustering; the multi-way path needs 2+.
+    _cluster_eff = (
+        cluster[0] if isinstance(cluster, (list, tuple)) and len(cluster) == 1 else cluster
+    )
+    vcov_token = resolve_vcov(
+        vcov, estimator="ols()", cluster=_cluster_eff,
+        accepted={"iid", "HC0", "HC1", "HC2", "HC3", "cluster", "HAC"},
+    )
+    _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
+    result = _ols_fit(
+        formula=formula,
+        data=data,
+        cluster=_cluster_eff,
+        cov_type=_internal_cov,
+        weights=weights,
+        lags=lags,
+        time=time,
+        hac_adjust=hac_adjust,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _ols_fit(
+    formula: str,
+    data: pd.DataFrame,
+    cluster: str | list[str] | None = None,
+    cov_type: str = "HC2",
+    weights: str | np.ndarray | pd.Series | None = None,
+    lags: int | None = None,
+    time: str | None = None,
+    hac_adjust: bool = False,
+) -> OLSResult:
     cov_type = validate_cov_type(
         cov_type,
         accepted={"nonrobust", "HC0", "HC1", "HC2", "HC3", "HAC"},

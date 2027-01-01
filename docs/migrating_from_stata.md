@@ -8,17 +8,17 @@ every estimator, so the mental model you build once transfers across methods.
 
 | Stata | open-econs |
 | --- | --- |
-| `reg y x1 x2` | `oe.ols("y ~ x1 + x2", data=df)` |
-| `reg y x, robust` | `oe.ols("y ~ x", data=df, cov_type="HC2")` |
+| `reg y x1 x2` | `oe.ols("y ~ x1 + x2", data=df, vcov="iid")` |
+| `reg y x, robust` | `oe.ols("y ~ x", data=df)` (HC1 is the default) |
 | `reg y x, cluster(firm)` | `oe.ols("y ~ x", data=df, cluster="firm")` |
 | `reg y x, cluster(firm year)` | `oe.ols("y ~ x", data=df, cluster=["firm", "year"])` |
-| `newey y x, lag(2)` | `oe.ols("y ~ x", data=df, cov_type="HAC", lags=2, time="year")` |
-| `xtset firm year` + `xtreg y x, fe` | `oe.PanelContext(df, "firm", "year").fe("y ~ x")` |
+| `newey y x, lag(2)` | `oe.ols("y ~ x", data=df, vcov="HAC", lags=2, time="year")` |
+| `xtset firm year` + `xtreg y x, fe` | `oe.PanelContext(df, "firm", "year").fe("y ~ x", vcov="iid")` |
 | `xtreg y x, re` | `.re("y ~ x")` |
 | `xtreg y x, be` | `.fe("y ~ x")` after mean-centering, or pooled OLS |
 | `ivregress 2sls y (x = z)` | `oe.iv("y ~ x | z", data=df)` |
 | `xtabond / xtdpdsys` (dynamic panel) | `oe.abond("y ~ x", data=df, entity="firm", time="year")` |
-| `logit y x` / `probit y x` | `oe.logit("y ~ x", data=df)` / `oe.probit(...)` |
+| `logit y x` / `probit y x` | `oe.logit("y ~ x", data=df, vcov="iid")` / `oe.probit(..., vcov="iid")` |
 | `did` (two-period) | `oe.did("y ~ treat*post", data=df, treatment="treat", post="post")` |
 | `did_multiplegt` / `csdid` (staggered) | `oe.did_cs(df, y="y", entity="firm", time="year", treatment="treat")` |
 | `rdrobust y x, c(0)` | `oe.rdd(df, y="y", running="x", cutoff=0.0)` |
@@ -44,10 +44,10 @@ every estimator, so the mental model you build once transfers across methods.
   core point estimator + ADH placebo-in-space / placebo-in-time inference).
   It is no longer "planned"; see `docs/api_stability.md` for limitations
   (`synth.predict()` / `synth.plot()` remain `NotImplementedError` by design).
-- **`did_cs` HAC is experimental.** `did_cs(..., cov_type="HAC")`
+- **`did_cs` HAC is experimental.** `did_cs(..., vcov="HAC")`
   is a *project convention* (Newey-West temporal correction on the aggregated
   influence function), **not** externally validated. For publication prefer the
-  default `cov_type="cluster"`. A `UserWarning` is raised on HAC use.
+  default `vcov="cluster"`. A `UserWarning` is raised on HAC use.
 - **`nls` requires the optional `[nls]` extra** (`pip install "open-econs[nls]"`
   → pulls `sympy`). It is not a hard dependency.
 - **`nlogit` (nested logit) is deferred** — documented in `docs/nlogit-recon.md`.

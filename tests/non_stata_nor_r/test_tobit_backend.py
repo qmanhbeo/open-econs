@@ -33,7 +33,7 @@ def df_tobit() -> pd.DataFrame:
 
 
 @pytest.mark.parametrize("formula, kwargs", [
-    ("y ~ x1 + x2", {"cov_type": "HC9"}),
+    ("y ~ x1 + x2", {"vcov": "HC9"}),
     ("y ~ nope", {}),
     ("y ~ x1 + x2", {"cluster": "nope"}),
 ], ids=["cov_type", "missing_column", "cluster_column"])

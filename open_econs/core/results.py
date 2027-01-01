@@ -90,7 +90,7 @@ class OLSResult(BaseModel):
         self.formula = formula
         self.rhs_formula = rhs_formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -144,11 +144,11 @@ class OLSResult(BaseModel):
             f"No. Observations:            {self.nobs}\n"
             f"Df Residuals:                {self.df_resid}\n"
             f"Df Model:                    {self.df_model}\n"
-            f"Covariance Type:             {self.cov_type}\n"
+            f"Covariance Type:             {self.vcov_label}\n"
             f"R-squared:                   {self.r_squared:.6f}\n"
             f"Adj. R-squared:           {self.adj_r_squared:.6f}\n"
             f"Condition No.:               {self._fmt(self.condition_number, '.2e')}\n"
-f"F-statistic ({self.cov_type}):     {self._fmt(self.f_statistic, '.4f')}\n"
+f"F-statistic ({self.vcov_label}):     {self._fmt(self.f_statistic, '.4f')}\n"
 f"Prob (F-statistic):          {self._fmt(self.f_p_value, '.6e')}\n"
             f"Log-Likelihood:              {llf_str}\n"
             f"AIC:                         {aic_str}\n"
@@ -630,7 +630,7 @@ class BinaryResult(BaseModel):
         self.formula = formula
         self.rhs_formula = rhs_formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -760,7 +760,7 @@ class CountResult(BaseModel):
 
     Notes
     -----
-    ``vcov_backend`` (recorded in ``cov_type``) controls the cluster/robust
+    ``vcov_backend`` (recorded in ``vcov_label``) controls the cluster/robust
     small-sample factor only; point estimates, deviance, and log-likelihood are
     identical across the ``"fixest"`` (R-parity, default) and ``"stata"``
     (``ppmlhdfe``-parity) conventions. See ``methodology/limited/poisson.md``.
@@ -794,7 +794,7 @@ class CountResult(BaseModel):
         self.formula = formula
         self.rhs_formula = rhs_formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -869,7 +869,7 @@ class CountResult(BaseModel):
             f"No. Observations:            {self.nobs}\n"
             f"Df Residuals:                {self.df_resid}\n"
             f"Df Model:                    {self.df_model}\n"
-            f"Std. Errors:                 {self.cov_type}\n"
+            f"Std. Errors:                 {self.vcov_label}\n"
             f"Pseudo R-squared:          {self.pseudo_r2:.6f}\n"
             f"Deviance:                    {dev_str}\n"
             f"Log-pseudolikelihood:        {llf_str}\n"
@@ -983,7 +983,7 @@ class OrderedResult(BaseModel):
         self.formula = formula
         self.rhs_formula = rhs_formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -1034,7 +1034,7 @@ class OrderedResult(BaseModel):
             f"No. Observations:            {self.nobs}\n"
             f"Df Residuals:                {self.df_resid}\n"
             f"Df Model:                    {self.df_model}\n"
-            f"Std. Errors:                 {self.cov_type}\n"
+            f"Std. Errors:                 {self.vcov_label}\n"
             f"Log-Likelihood:              {llf_str}\n"
             f"======================================================================\n"
         )
@@ -1217,7 +1217,7 @@ class NegBinResult(BaseModel):
         self.formula = formula
         self.rhs_formula = rhs_formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -1318,7 +1318,7 @@ class NegBinResult(BaseModel):
             f"No. Observations:            {self.nobs}\n"
             f"Df Residuals:                {self.df_resid}\n"
             f"Df Model:                    {self.df_model}\n"
-            f"Std. Errors:                 {self.cov_type}\n"
+            f"Std. Errors:                 {self.vcov_label}\n"
             f"alpha (overdisp):            {self._alpha:.6f}\n"
             f"ln(alpha):                   {self.lnalpha():.6f}\n"
             f"theta (1/alpha):             {self.theta():.6f}\n"
@@ -1448,7 +1448,7 @@ class TobitResult(BaseModel):
         self.formula = formula
         self.rhs_formula = rhs_formula
         self.data_shape = (nobs, coefficients.shape[0] + 1)
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -1509,7 +1509,7 @@ class TobitResult(BaseModel):
             f"Right-censored obs:          {self.n_right}\n"
             f"Df Residuals:                {self.df_resid}\n"
             f"Df Model:                    {self.df_model}\n"
-            f"Std. Errors:                 {self.cov_type}\n"
+            f"Std. Errors:                 {self.vcov_label}\n"
             f"Log-Likelihood:              {llf_str}\n"
             f"Log(scale):                  {self.log_scale:.6f}\n"
             f"sigma:                       {self.sigma:.6f}\n"
@@ -1690,7 +1690,7 @@ class OaxacaResult(BaseModel):
     ) -> None:
         self.formula = formula
         self.data_shape = (nobs, n_params)
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -1799,7 +1799,7 @@ class MultinomialResult(BaseModel):
         self.formula = formula
         self.rhs_formula = rhs_formula
         self.data_shape = (nobs, coefficients.size)
-        self.cov_type = cov_type
+        self.vcov_label = cov_type
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__
@@ -1880,7 +1880,7 @@ class MultinomialResult(BaseModel):
             f"Log-Likelihood:              {llf_str}\n"
             f"AIC:                         {aic_str}\n"
             f"BIC:                         {bic_str}\n"
-            f"Covariance Type:             {self.cov_type}\n"
+            f"Covariance Type:             {self.vcov_label}\n"
             f"======================================================================\n"
         )
         tbl = self.tidy().to_string(index=False)
@@ -2071,7 +2071,7 @@ class SynthResult(BaseModel):
     ) -> None:
         self.formula = formula
         self.data_shape = (len(weights) + 1, len(predictor_names))
-        self.cov_type = "synthetic control"
+        self.vcov_label = "synthetic control"
         self.call = call
         self.timestamp = datetime.now()
         self.package_version = __version__

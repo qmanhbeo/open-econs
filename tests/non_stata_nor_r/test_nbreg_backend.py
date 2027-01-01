@@ -37,7 +37,7 @@ def df_nb() -> pd.DataFrame:
 @pytest.mark.parametrize("formula, kwargs", [
     ("y ~ x1", {"dispersion": "bogus"}),
     ("y ~ x1 + x2", {"vcov_backend": "bogus"}),
-    ("y ~ x1 + x2", {"cov_type": "robust"}),
+    ("y ~ x1 + x2", {"vcov": "HC9"}),
     ("y ~ 1", {}),
     ("y ~ nope", {}),
 ], ids=["dispersion", "vcov_backend", "cov_type", "no_regressors", "missing_column"])

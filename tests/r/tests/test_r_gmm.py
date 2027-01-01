@@ -80,7 +80,7 @@ _FLAVORS = [
                          ids=[f[0] for f in _FLAVORS])
 def test_gmm_flavor_matches_r(fit, key, formula, step, j_dof):
     ref = R[key]
-    res = fit(formula, step=step, cov_type="robust")
+    res = fit(formula, step=step, vcov="robust")
     npt.assert_allclose(res.coefficients.values, ref["coef"], atol=1e-6)
     npt.assert_allclose(res.std_errors.values, ref["se"], atol=1e-6)
     assert res.hansen_j_dof == j_dof
@@ -117,7 +117,7 @@ class TestGmmROverIdentifiedHAC:
         # Guard: OE's default (per-entity) HAC coefficient must differ from
         # R's pooled-sample HAC coefficient.  If this fails, a hac_weighting
         # default changed and the R-parity assertion must move accordingly.
-        res = fit(_OID, step="two-step", cov_type="HAC", lags=3, time="t")
+        res = fit(_OID, step="two-step", vcov="HAC", lags=3, time="t")
         assert res.hansen_j_dof == 3
         assert res.hansen_j > 0
         gap = np.max(np.abs(res.coefficients.values - np.array(R["oid_hac_2s"]["coef"])))
@@ -131,7 +131,7 @@ class TestGmmROverIdentifiedHAC:
         computed over the full sample as one time series, matching R's
         kernel-in-both-W-and-VCE convention."""
         ref = R["oid_hac_2s"]
-        res = fit(_OID, step="two-step", cov_type="HAC", lags=3, time="t",
+        res = fit(_OID, step="two-step", vcov="HAC", lags=3, time="t",
                   windmeijer=False, robust_meat="two-step", hac_weighting=True)
         # Coefficient matches R's pooled-sample HAC to <=1e-6.  R's two-step
         # coefficient is optimized with a HAC weight W=S^-1 built from the
@@ -175,7 +175,7 @@ class TestGmmWeightToggleIid:
     ``[0.870, 2.027, 1.464]``.
     """
 
-    _KW = dict(step="two-step", cov_type="robust", windmeijer=False,
+    _KW = dict(step="two-step", vcov="robust", windmeijer=False,
                robust_meat="two-step")
 
     def test_iid_matches_r(self, fit):

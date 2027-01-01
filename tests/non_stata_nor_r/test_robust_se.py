@@ -61,7 +61,7 @@ def test_multiway_cluster_matches_manual_minik(clusters):
     groups = [df[c].values.astype(int) for c in clusters]
     np.testing.assert_allclose(r.std_errors.values, _manual_minik(Xv, resid, groups),
                                rtol=1e-9, equal_nan=True)
-    assert r.cov_type.startswith("cluster(")
+    assert r.vcov_label.startswith("cluster(")
 
 
 def test_hac_adjust_lags0_matches_hc1():
@@ -70,19 +70,19 @@ def test_hac_adjust_lags0_matches_hc1():
     x = rng.normal(size=n)
     y = 0.5 * x + rng.normal(size=n)
     df = pd.DataFrame({"y": y, "x": x, "time": np.arange(n)})
-    r_hac = oe.ols("y ~ x", data=df, cov_type="HAC", lags=0, time="time", hac_adjust=True)
-    r_hc1 = oe.ols("y ~ x", data=df, cov_type="HC1")
+    r_hac = oe.ols("y ~ x", data=df, vcov="HAC", lags=0, time="time", hac_adjust=True)
+    r_hc1 = oe.ols("y ~ x", data=df, vcov="HC1")
     np.testing.assert_allclose(r_hac.std_errors.values, r_hc1.std_errors.values, rtol=1e-10)
 
 
 def test_hac_adjust_panel_cluster():
     df = _make_panel(n=10, T=12, seed=7)
-    r0 = oe.ols("y ~ x + z", data=df, cov_type="HAC", lags=1, time="time",
+    r0 = oe.ols("y ~ x + z", data=df, vcov="HAC", lags=1, time="time",
                 cluster="firm", hac_adjust=False)
-    r1 = oe.ols("y ~ x + z", data=df, cov_type="HAC", lags=1, time="time",
+    r1 = oe.ols("y ~ x + z", data=df, vcov="HAC", lags=1, time="time",
                 cluster="firm", hac_adjust=True)
     assert np.all(np.isfinite(r0.std_errors.values))
-    assert "HAC(1)" in r0.cov_type
+    assert "HAC(1)" in r0.vcov_label
     n_obs, k = len(df), 3  # intercept, x, z
     np.testing.assert_allclose(r1.std_errors.values / r0.std_errors.values,
                                np.sqrt(n_obs / (n_obs - k)), rtol=1e-10)

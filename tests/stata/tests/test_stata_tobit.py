@@ -45,7 +45,7 @@ XS = ["x1", "x2", "x3"]
 
 def test_tobit_left_censored():
     """Left-censored (ll(0)) Tobit: coefs / sigma / log-scale / OIM SE / ll / n_left."""
-    r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0)
+    r = tobit("y_left ~ x1 + x2 + x3", data=DF, left=0, vcov="iid")
     npt.assert_allclose(
         [*r.coefficients[XS], r.sigma, r.log_scale, *r.std_errors[XS], r.llf],
         [
@@ -62,7 +62,7 @@ def test_tobit_left_censored():
 
 def test_tobit_no_censoring():
     """No-censoring variant: Stata tobit ll(-1e15) ul(1e15) ~ OLS MLE."""
-    r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None)
+    r = tobit("y_nocens ~ x1 + x2 + x3", data=DF, left=None, vcov="iid")
     npt.assert_allclose(
         [*r.coefficients[XS], r.sigma, *r.std_errors[XS], r.llf],
         [
@@ -77,7 +77,7 @@ def test_tobit_no_censoring():
 
 @pytest.mark.parametrize(
     ("kwargs", "prefix"),
-    [({"cov_type": "HC1"}, "rse"), ({"cluster": "id"}, "cse")],
+    [({"vcov": "HC1"}, "rse"), ({"cluster": "id"}, "cse")],
     ids=["robust", "cluster"],
 )
 def test_tobit_robust_cluster_se(kwargs, prefix):

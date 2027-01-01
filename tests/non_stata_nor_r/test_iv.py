@@ -69,17 +69,17 @@ def test_iv_result_api(df_iv, tmp_path):
     # new syntax with an exogenous control, and the cluster label
     r = oe.iv("y ~ w | x ~ z1", data=df_iv, cluster="firm")
     assert list(r.coefficients.index) == ["Intercept", "w", "x"]
-    assert r.cov_type == "clustered(firm)"
+    assert r.vcov_label == "clustered(firm)"
     assert "clustered(firm)" in r.summary()
 
 
 @pytest.mark.parametrize(
     "kwargs",
     [
-        {"cov_type": "nonrobust"},
-        {"cov_type": "robust"},
-        {"cov_type": "HC2"},  # hand-rolled sandwich overwrites linearmodels SEs
-        {"cov_type": "HAC", "lags": 2},
+        {"vcov": "iid"},
+        {"vcov": "robust"},
+        {"vcov": "HC2"},  # hand-rolled sandwich overwrites linearmodels SEs
+        {"vcov": "HAC", "lags": 2},
         {"entity": "firm"},  # pyfixest FE path (intercept absorbed)
     ],
     ids=["nonrobust", "robust", "hc2", "hac", "fe"],
@@ -99,7 +99,7 @@ def test_iv_labels_coefficients_by_variable_name(df_iv, kwargs):
     [
         ("y ~ x", {}, ValueError, "three-part"),
         ("y ~ nonexistent | z1 + z2", {}, ValueError, "Column.*not found"),
-        ("y ~ w | x ~ z1", {"cov_type": "clustered"}, ValueError, "cluster"),
+        ("y ~ w | x ~ z1", {"vcov": "cluster"}, ValueError, "cluster"),
         ("y ~ w | x ~ z1", {"cluster": "nope"}, ValueError, "not found"),
         ("y ~ w | x ~ z1", {"cluster": ["firm", "w"]}, NotImplementedError, "multi-way"),
     ],
@@ -116,7 +116,7 @@ def test_just_identified_hac_matches_ols(df_hac, hac_adjust):
     # Just-identified IV HAC must reduce to OLS HAC (projection is identity).
     # hac_adjust=False: linearmodels debiased=False vs uncorrected NW in ols();
     # hac_adjust=True: linearmodels debiased=True vs newey_west_cov(adjust=True).
-    kw = dict(data=df_hac, cov_type="HAC", lags=2, time="time", hac_adjust=hac_adjust)
+    kw = dict(data=df_hac, vcov="HAC", lags=2, time="time", hac_adjust=hac_adjust)
     r_iv = oe.iv("y ~ 1 | x ~ z", **kw)
     r_ols = oe.ols("y ~ x", **kw)
     np.testing.assert_allclose(
@@ -126,8 +126,8 @@ def test_just_identified_hac_matches_ols(df_hac, hac_adjust):
 
 
 def test_iv_hac_interface(df_hac):
-    r = oe.iv("y ~ 1 | x ~ z", data=df_hac, cov_type="HAC", lags=3)  # time not required
-    assert r.cov_type == "HAC(3)"
+    r = oe.iv("y ~ 1 | x ~ z", data=df_hac, vcov="HAC", lags=3)  # time not required
+    assert r.vcov_label == "HAC(3)"
     assert "HAC(3)" in r.summary()
     from_se = np.sqrt(np.diag(r.vcov().values))
     pd.testing.assert_series_equal(

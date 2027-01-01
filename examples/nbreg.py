@@ -27,7 +27,7 @@ print("=" * 70)
 print("Negative binomial (Stata constant dispersion) with HC1 SEs")
 print("=" * 70)
 nb_stata = oe.nbreg("y ~ x1 + x2", data=df,
-                    dispersion="const_stata", cov_type="HC1")
+                    dispersion="const_stata", vcov="HC1")
 print(nb_stata.summary())
 print("alpha:", nb_stata.alpha(), " theta (1/alpha):", nb_stata.theta())
 

@@ -32,11 +32,11 @@ the relevant robust / cluster standard errors.
 
 | Script | Model | Key API | SE demonstrations |
 | --- | --- | --- | --- |
-| `ols_fe.py` | OLS + two-way fixed effects | `oe.ols`, `oe.fe` | `cov_type="HC1"` (robust), `cluster="firm"`, `fixed_effects=["firm","year"]` (multi-way) |
-| `poisson.py` | Poisson / PPML | `oe.poisson` | `cov_type="HC1"`, `cluster="firm"`, `vcov_backend="stata"` |
-| `tobit.py` | Tobit (censored normal) | `oe.tobit` | `cov_type="nonrobust"`/`"HC1"`, `cluster="group"`; censoring via `left=` |
-| `ordered.py` | Ordered logit | `oe.ologit` | `cov_type="nonrobust"`/`"HC1"`; 3+ level ordered `y` |
-| `nbreg.py` | Negative binomial | `oe.nbreg` | `dispersion="const_stata"`, `cov_type="HC1"`, `cluster="group"` |
+| `ols_fe.py` | OLS + two-way fixed effects | `oe.ols`, `oe.fe` | `vcov="HC1"` (robust), `cluster="firm"`, `fixed_effects=["firm","year"]` (multi-way) |
+| `poisson.py` | Poisson / PPML | `oe.poisson` | `vcov="HC1"`, `cluster="firm"`, `vcov_backend="stata"` |
+| `tobit.py` | Tobit (censored normal) | `oe.tobit` | `vcov="iid"`/`"HC1"`, `cluster="group"`; censoring via `left=` |
+| `ordered.py` | Ordered logit | `oe.ologit` | `vcov="iid"`/`"HC1"`; 3+ level ordered `y` |
+| `nbreg.py` | Negative binomial | `oe.nbreg` | `dispersion="const_stata"`, `vcov="HC1"`, `cluster="group"` |
 | `diagnostics.py` | Influence | `result.dfbetas(backend="stata_r")` | standardized DFBETAS on a small OLS fit |
 
 ## Notes on the API used

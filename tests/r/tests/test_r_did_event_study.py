@@ -72,7 +72,7 @@ class TestEventStudyDRParity:
 
     def test_m1(self, df):
         r = oe.event_study("y ~ treated * post", data=df,
-                           treatment="treated", post="post")
+                           treatment="treated", post="post", vcov="HC2")
         assert r.nobs == R_ES["m1_N"]
         npt.assert_equal(r.nobs - len(r.coefficients), R_ES["m1_df_r"])
         ev = r.event_coefficients.set_index("period")
@@ -87,7 +87,7 @@ class TestEventStudyDRParity:
 
     def test_m2(self, df):
         r = oe.event_study("y ~ treated * post + x", data=df,
-                           treatment="treated", post="post")
+                           treatment="treated", post="post", vcov="HC2")
         assert r.nobs == R_ES["m2_N"]
         npt.assert_allclose(
             [r.r_squared, r.coefficients["x"], r.std_errors["x"]],

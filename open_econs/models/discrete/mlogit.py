@@ -6,6 +6,7 @@ from scipy.stats import norm as _norm
 from typing import Any
 
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.vcov import resolve_vcov, stamp_vcov, statsmodels_mle_cov
 from open_econs._internal import errors
 from open_econs.core.results import MultinomialResult
 from open_econs.core.cov_type import validate_cov_type
@@ -16,7 +17,7 @@ def mlogit(
     data: pd.DataFrame,
     *,
     base: object = None,
-    cov_type: str = "HC2",
+    vcov: str | None = None,
     cluster: str | None = None,
     **kwargs: Any,
 ) -> MultinomialResult:
@@ -44,14 +45,17 @@ def mlogit(
            Stata's ``baseoutcome()``) so the two agree — otherwise coefficients
            and marginal effects will differ purely because of the baseline
            convention, not the estimation.
-    cov_type : str, default "HC2"
-        Covariance estimator type.  One of ``"nonrobust"``, ``"HC0"``–``"HC3"``.
-        Ignored when *cluster* is supplied (see below).
+    vcov : str, optional
+        Standard errors; the vocabulary is shared by every estimator
+        and case-insensitive (see :mod:`open_econs.core.vcov`).
+        Default (``None``): HC1, as Stata ``mlogit, vce(robust)``;
+        cluster-robust (Stata ``vce(cluster)``, G/(G-1)) when *cluster* is
+        given.  Also ``"iid"``, ``"HC0"``, ``"HC1"``, ``"cluster"``.
     cluster : str, default None
         Name of a column in *data* identifying clusters.  When given,
-        ``mlogit`` fits with ``cov_type="cluster"`` and passes the cluster labels
+        ``mlogit`` fits with ``vcov="cluster"`` and passes the cluster labels
         to statsmodels via ``cov_kwds={"groups": <array>}``.  (A bare
-        ``cov_type="cluster"`` string raises ``ValueError`` in statsmodels'
+        ``vcov="cluster"`` string raises ``ValueError`` in statsmodels'
         ``MNLogit.fit`` — the cluster groups must be supplied this way.)
 
     Returns
@@ -70,6 +74,32 @@ def mlogit(
     >>> r.margins()[2]          # AMEs for outcome 2
     >>> r.predict()             # (n, K) probability DataFrame
     """
+    _cluster_eff = cluster
+    vcov_token = resolve_vcov(
+        vcov, estimator="mlogit()", cluster=cluster,
+        accepted={"iid", "HC0", "HC1", "cluster"},
+    )
+    _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
+    result = _mlogit_fit(
+        formula=formula,
+        data=data,
+        base=base,
+        cov_type=_internal_cov,
+        cluster=_cluster_eff,
+        **kwargs,
+    )
+    return stamp_vcov(result, vcov_token)
+
+
+def _mlogit_fit(
+    formula: str,
+    data: pd.DataFrame,
+    *,
+    base: object = None,
+    cov_type: str = "HC2",
+    cluster: str | None = None,
+    **kwargs: Any,
+) -> MultinomialResult:
     call = _capture_call(
         formula=formula, base=base, cov_type=cov_type,
         cluster=cluster, model_type="mlogit",
@@ -154,7 +184,13 @@ def mlogit(
 
     _check_collinearity(XX)
 
-    cov_type_eff, cov_kwds = _build_mnlogit_cov(cov_type, cluster, cluster_arr)
+    # Stata conventions: HC1 = sandwich * N/(N-1); cluster = cluster sandwich
+    # * G/(G-1).  See open_econs.core.vcov.statsmodels_mle_cov.
+    cov_type_eff, cov_kwds = statsmodels_mle_cov(
+        "cluster" if cluster is not None else
+        {"nonrobust": "iid"}.get(cov_type, cov_type),
+        int(len(y_codes)), cluster_arr,
+    )
 
     fit_kwargs = {"disp": False, "cov_type": cov_type_eff}
     if cov_kwds:
@@ -216,24 +252,6 @@ def mlogit(
         call=call,
         _fit=fitted,
     )
-
-
-def _build_mnlogit_cov(
-    cov_type: str,
-    cluster: str | None,
-    cluster_arr: np.ndarray | None,
-) -> tuple[str, dict]:
-    """Translate (cov_type, cluster) into statsmodels MNLogit.fit kwargs.
-
-    statsmodels' ``MNLogit.fit`` raises ``ValueError`` for a bare
-    ``cov_type="cluster"`` — the cluster groups must be passed through
-    ``cov_kwds={"groups": <array>}``.  When *cluster* is supplied we force
-    ``cov_type="cluster"`` and build that dict; otherwise *cov_type* is passed
-    through as-is (``nonrobust`` / ``HC0``–``HC3``).
-    """
-    if cluster is not None:
-        return "cluster", {"groups": np.asarray(cluster_arr)}
-    return cov_type, {}
 
 
 def _check_collinearity(XX: pd.DataFrame) -> None:

@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import warnings as _warnings
-from typing import Any
-
 from ._version import __version__
 from ._internal.errors import VcovTypeNotSupportedError
 from .models.linear.ols import ols
@@ -33,7 +30,6 @@ from .models.causal.sensitivity import rosenbaum_bounds
 from .models.causal.rdd import density_test, rdd
 from .models.causal.synth import synth, SynthResult
 from .models.causal.placebo import placebo_space, placebo_time
-from .core.context import Context
 from .core.panel_context import PanelContext
 from .models.timeseries import (
     TimeSeriesContext,
@@ -61,22 +57,6 @@ from .models.timeseries import (
 reg = ols
 
 
-def staggered_did(*args: Any, **kwargs: Any) -> object:
-    _warnings.warn(
-        "`staggered_did` is deprecated; use `did_cs` instead.",
-        FutureWarning, stacklevel=2,
-    )
-    return did_cs(*args, **kwargs)
-
-
-def did_sun_abraham(*args: Any, **kwargs: Any) -> object:
-    _warnings.warn(
-        "`did_sun_abraham` is deprecated; use `did_sa` instead.",
-        FutureWarning, stacklevel=2,
-    )
-    return did_sa(*args, **kwargs)
-
-
 __all__ = [
     "ols", "reg", "quantile_reg", "QuantileResult", "logit", "probit", "mlogit", "poisson", "CountResult", "ologit", "oprobit", "OrderedResult", "tobit", "TobitResult", "nbreg", "NegBinResult", "fe", "iv", "oaxaca",
     "did", "event_study", "balance", "abond", "did_cs", "density_test", "cem",
@@ -84,10 +64,9 @@ __all__ = [
     "nls", "NLSResult",
     "synth", "SynthResult", "AggteResult", "CsDiDResult", "did_gardner", "GardnerResult",
     "did_sa", "SaDiDResult",
-    "staggered_did", "did_sun_abraham",
     "placebo_space", "placebo_time",
     "robust_reg", "RobustRegResult", "VcovTypeNotSupportedError",
-    "Context", "PanelContext", "TimeSeriesContext", "__version__",
+    "PanelContext", "TimeSeriesContext", "__version__",
     "adf", "pp", "kpss", "dfgls", "zivot_andrews",
     "garch", "arima", "arma",
     "var_fit", "var_select_order", "johansen_cointegration",
