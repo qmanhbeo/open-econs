@@ -43,13 +43,13 @@ df = (y.reset_index().melt(id_vars="unit")
 
 ## 2. Fit the synthetic control
 
-`oe.synth` takes the panel, outcome, treated unit, and donor pool as
-**positionals**. `pre_period` is the last pre-treatment period; `post_period`
-is the first post-treatment period.
+`oe.synth` takes the panel positionally and everything else by name.
+`pre_period` is the last pre-treatment period; `post_period` is the first
+post-treatment period.
 
 ```python
 res = oe.synth(
-    df, "y", treated, donors,
+    df, outcome="y", treated_unit=treated, donor_pool=donors,
     entity="unit", time="year",
     pre_period=1999, post_period=2000,
 )

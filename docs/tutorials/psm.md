@@ -91,7 +91,7 @@ cem_res.summary()
 m = cem_res.matched.values.astype(bool)
 md = df.loc[m].copy()
 md["cem_w"] = cem_res.weights.loc[m].values
-att = oe.ols("y ~ treat", data=md, weights="cem_w", cov_type="HC3")
+att = oe.ols("y ~ treat", data=md, weights="cem_w", vcov="HC3")
 att.tidy()                      # the `treat` coefficient is the ATT
 
 cem_res.balance(covariates=["x1", "x2"])   # balance on the CEM-matched sample

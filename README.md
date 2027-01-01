@@ -93,6 +93,7 @@ For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhb
 
 Full mapping: [docs/stata-r-mapping.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/stata-r-mapping.md). Migration
 guides: [Stata](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_stata.md) / [R](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_r.md).
+Upgrading from 1.x: [what changed in 2.0](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_to_2.0.md).
 
 ## Stata and R reference coverage
 

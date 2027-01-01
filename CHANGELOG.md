@@ -23,6 +23,23 @@
   `drop`, `stats`, `stars` (default 10/5/1 percent) and `digits`. The
   numbers are exactly those of each result's `tidy()`.
 
+### Documentation
+
+- **Every tutorial runs on 2.0.** The OLS, FE, IV, DiD, RDD, PSM,
+  synthetic-control and Applied Micro Tour tutorials were rewritten for the
+  2.0 API (most no longer ran), and a test now executes every Python block
+  in the tutorials and the README. The Colab notebook is generated from the
+  Markdown tour (`.github/scripts/md_to_notebook.py`).
+- **Migration page:** `docs/migrating_to_2.0.md` lists every 2.0 change.
+  The Stata and R cheat sheets and the API stability policy are updated.
+
+### Changed
+
+- `oaxaca(..., by="g")` no longer needs `g` in the formula, as Stata's
+  `oaxaca y x, by(g)`. The result equals writing `g` at the end.
+- `rdd` warns when CCT bandwidths are requested but `rdrobust` is not
+  installed, instead of falling back to IK silently.
+
 ### 2.0 (breaking): one covariance argument, robust defaults
 
 2.0 makes every breaking change at once; a migration page lists them all.

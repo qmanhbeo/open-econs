@@ -141,3 +141,13 @@ def test_input_validation(df_oaxaca, formula, kwargs, transform, match):
     df = transform(df_oaxaca) if transform else df_oaxaca
     with pytest.raises(ValueError, match=match):
         oe.oaxaca(formula, data=df, **kwargs)
+
+
+def test_group_column_need_not_be_in_formula(df_oaxaca):
+    """Stata's ``oaxaca y x, by(g)`` form: leaving ``by`` out of the formula
+    gives exactly the result of writing it at the end."""
+    with_by = oe.oaxaca("income ~ education + age + female", data=df_oaxaca, by="female",
+                        reps=20, seed=1).tidy()
+    without = oe.oaxaca("income ~ education + age", data=df_oaxaca, by="female",
+                        reps=20, seed=1).tidy()
+    pd.testing.assert_frame_equal(with_by, without)

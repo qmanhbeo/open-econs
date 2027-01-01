@@ -1,6 +1,7 @@
 # Tutorial: Instrumental variables (2SLS)
 
-This tutorial fits a two-stage least-squares IV model with `oe.iv()`.
+This tutorial fits a two-stage least-squares IV model with `oe.iv()`. Every
+code block runs as written, in order.
 
 ## 1. Setup with endogeneity
 
@@ -11,59 +12,61 @@ import open_econs as oe
 
 rng = np.random.default_rng(1)
 n = 600
-z = rng.normal(size=n)                       # valid instrument
+z1 = rng.normal(size=n)                      # instruments
+z2 = rng.normal(size=n)
+w = rng.normal(size=n)                       # exogenous control
 u = rng.normal(size=n)
-x = 0.7 * z + 0.5 * u + rng.normal(size=n)   # endogenous regressor (correlated w/ u)
-y = 2.0 * x + u
+x = 0.6 * z1 + 0.4 * z2 + 0.5 * u + rng.normal(size=n)   # endogenous: correlated with u
+y = 2.0 * x + 0.5 * w + u
 
-df = pd.DataFrame({"y": y, "x": x, "z": z})
+df = pd.DataFrame({"y": y, "x": x, "w": w, "z1": z1, "z2": z2})
 ```
 
 ## 2. Fit 2SLS
 
-`oe.iv` uses R-style syntax with **three parts**: `y ~ exog | endog ~ instruments`.
-Variables left of the first `|` are exogenous regressors, between the bars are
-endogenous regressors, and right of the second `|` are the excluded instruments.
+The formula has three parts: `y ~ exog | endog ~ instruments`. Left of `|` are
+the exogenous regressors (with the intercept), then the endogenous regressors,
+then, after the second `~`, the excluded instruments.
 
 ```python
-res = oe.iv("y ~ 1 | x ~ z", data=df)   # intercept + endogenous x, instrumented by z
-res.summary()
+res = oe.iv("y ~ 1 | x ~ z1", data=df)          # intercept + endogenous x, instrumented by z1
+print(res.summary())
+
+res2 = oe.iv("y ~ w | x ~ z1 + z2", data=df)    # control w, two instruments (overidentified)
 ```
 
-You can include exogenous controls and multiple instruments:
-
-```python
-res2 = oe.iv("y ~ 1 + w | x ~ z1 + z2", data=df)   # w exogenous, x endogenous, z1/z2 instruments
-```
-
-> Note: the old two-part syntax `y ~ x | z`, which treated every regressor as
+> The old two-part syntax `y ~ x | z`, which treated every regressor as
 > endogenous, was removed in 2.0 and now raises an error. Write `y ~ 1 | x ~ z`.
-
-`oe.iv` shares `ols()`'s formula grammar. With exactly-identified systems the
-estimate equals `oe.ols("y ~ x", data=df).coefficients` on the instrumented `x`.
 
 ## 3. Inference and diagnostics
 
 ```python
-res.tidy()
-res.vcov()
-res.stage1_results      # first-stage estimates (if exposed)
+res2.tidy()
+res2.vcov()
+res2.first_stage()          # first-stage F statistic for each endogenous regressor
+res2.cragg_donald_stat      # weak-instrument test (Cragg-Donald Wald F)
+res2.hansen_j_stat          # overidentification test (Hansen J)
 ```
 
-`oe.iv` supports `cov_type` (e.g. `"HC2"`, `"robust"`) the same way as `ols()`,
-and `cov_type="HAC"` (validated canonical Newey-West) for panel/timeseries data
-with a `time` column and `lags`. One-way cluster-robust standard errors are
-available via the separate `cluster="<col>"` argument (mirroring `ols()`), which
-takes precedence over `cov_type`.
+Standard errors are heteroskedasticity-robust by default (Stata's
+`ivregress 2sls, vce(robust)`). Pass `vcov="iid"` for the classical ones,
+`cluster="<col>"` for cluster-robust, or `vcov="HAC", lags=..., time=...` for
+Newey-West. `convention="r"` uses R's small-sample scaling (`AER::ivreg` with
+`sandwich`) instead of Stata's.
+
+```python
+res_iid = oe.iv("y ~ w | x ~ z1 + z2", data=df, vcov="iid")
+res_r = oe.iv("y ~ w | x ~ z1 + z2", data=df, convention="r")
+```
 
 ## 4. Overidentification
 
-When instruments are overidentified, the Hansen J / Sargan test of
-overidentifying restrictions is reported (consistent with `ivreg2`'s `J`). Use
-it to sanity-check instrument validity.
+With more instruments than endogenous regressors, the Hansen J test of the
+overidentifying restrictions is reported (as `ivreg2`'s `J`). A small p-value
+suggests that at least one instrument is invalid.
 
 ## 5. Parity note
 
-Coefficients and SEs match Stata's `ivregress 2sls y (x = z)`, R's
-`AER::ivreg(y ~ x | z)`, and statsmodels' `IV2SLS`. `cov_type="HAC"` matches
-`ivregress, vce(hac ...)`.
+Coefficients and standard errors match Stata's
+`ivregress 2sls y w (x = z1 z2)` and R's `AER::ivreg(y ~ x + w | w + z1 + z2)`
+to 1e-6; `vcov="HAC"` matches `ivregress, vce(hac ...)`.

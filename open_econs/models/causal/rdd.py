@@ -460,7 +460,18 @@ def rdd(
         if bandwidth is not None:
             h = bandwidth
         elif bandwidth_select == "cct":
-            # CCT requested but rdrobust not installed – fall back to IK
+            # CCT requested but rdrobust not installed: use IK, and say so,
+            # because the two bandwidths (and so the estimates) differ.
+            import warnings as _w
+            _w.warn(
+                "rdd(): the CCT bandwidth needs the rdrobust package, which is "
+                "not installed, so the Imbens-Kalyanaraman bandwidth is used "
+                "instead and results will differ from rdrobust. Install "
+                "open-econs[rd], or pass bandwidth_select='ik' to choose IK "
+                "explicitly.",
+                UserWarning,
+                stacklevel=3,
+            )
             h = _ik_bandwidth(x, y_vals, cutoff)
         else:
             h = _ik_bandwidth(x, y_vals, cutoff)
