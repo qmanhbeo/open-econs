@@ -73,3 +73,20 @@ def test_degenerate_inputs_raise(df, formula, by, exc, match):
             vm.ols(formula, data=df)
         else:
             vm.oaxaca(formula, data=df, by=by)
+
+
+def test_fe_keeps_singleton_groups():
+    """Entities seen once stay in the sample, as in Stata xtreg and R fixest
+    (they used to crash fe because pyfixest drops them by default).  The
+    iid standard error equals the dummy-variable regression's."""
+    import statsmodels.formula.api as smf
+
+    rng = np.random.default_rng(1)
+    df = pd.DataFrame({"id": np.r_[np.repeat(np.arange(50), 5), np.arange(50, 100)]})
+    df["x"] = rng.normal(size=len(df))
+    df["y"] = df["x"] + rng.normal(size=len(df))
+    m = vm.fe("y ~ x", data=df, entity="id", vcov="iid")
+    lsdv = smf.ols("y ~ x + C(id)", data=df).fit()
+    assert m.nobs == len(df)
+    np.testing.assert_allclose(m.coefficients["x"], lsdv.params["x"], rtol=1e-10)
+    np.testing.assert_allclose(m.std_errors["x"], lsdv.bse["x"], rtol=1e-10)
