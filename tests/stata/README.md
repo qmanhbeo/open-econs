@@ -62,7 +62,7 @@ if ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
 
 ### 2. Export ALL coefficients (including intercept)
 
-When open-econs returns 3 coefficients `[intercept, x, z]` and your `.do` exports 2
+When verimetrics returns 3 coefficients `[intercept, x, z]` and your `.do` exports 2
 `[x, z]`, the test gets a shape mismatch.  **Always export the intercept.**
 
 ```stata
@@ -76,7 +76,7 @@ scalar s_bx  = _b[x]
 scalar s_bz  = _b[z]
 ```
 
-**Exception:** `oe.fe()` with one-way entity FE drops the intercept after demeaning.
+**Exception:** `vm.fe()` with one-way entity FE drops the intercept after demeaning.
 In that case, do NOT export `_b[_cons]` from the `.do` file.
 
 ### 3. Use `scalar` + `clear` + `set obs` + `replace` pattern
@@ -128,27 +128,27 @@ Do NOT assume command syntax. Common mistakes:
 ### 5. Use absolute paths in `.do` files
 
 ```stata
-import delimited "C:\Users\manhn\Desktop\open-econs\tests\stata\fixtures\df_ols.csv", clear
-save "C:\Users\manhn\Desktop\open-econs\tests\stata\do\ols_basic.dta", replace
+import delimited "C:\Users\manhn\Desktop\verimetrics\tests\stata\fixtures\df_ols.csv", clear
+save "C:\Users\manhn\Desktop\verimetrics\tests\stata\do\ols_basic.dta", replace
 ```
 
-### 6. Check the open-econs API before writing the test
+### 6. Check the verimetrics API before writing the test
 
 Do NOT guess the API. Read the source:
 
-- `oe.fe()` → `OLSResult` with `.coefficients`, `.std_errors`, etc.
-- `oe.fe()` default `cov_type="HC2"` — Stata uses conventional SEs by default. Match with
+- `vm.fe()` → `OLSResult` with `.coefficients`, `.std_errors`, etc.
+- `vm.fe()` default `cov_type="HC2"` — Stata uses conventional SEs by default. Match with
   `cov_type="nonrobust"`.
-- `oe.fe()` drops intercept after demeaning — only non-intercept coefficients returned.
-- `oe.balance()` returns a DataFrame with column `Difference` (not `mean_diff`).
-- `oe.event_study()` requires a `"{treatment}_event_time"` column in the data.
-- `oe.did_cs()` is OLS-based, **not** Callaway & Sant'Anna doubly-robust.
-- `oe.iv()` formula: `"y ~ exog | endog ~ instruments"` (new syntax).
+- `vm.fe()` drops intercept after demeaning — only non-intercept coefficients returned.
+- `vm.balance()` returns a DataFrame with column `Difference` (not `mean_diff`).
+- `vm.event_study()` requires a `"{treatment}_event_time"` column in the data.
+- `vm.did_cs()` is OLS-based, **not** Callaway & Sant'Anna doubly-robust.
+- `vm.iv()` formula: `"y ~ exog | endog ~ instruments"` (new syntax).
 
 ### 7. Match defaults exactly
 
-If open-econs uses `cov_type="HC2"` by default but Stata uses conventional SEs, either:
-- Pass `cov_type="nonrobust"` to open-econs, OR
+If verimetrics uses `cov_type="HC2"` by default but Stata uses conventional SEs, either:
+- Pass `cov_type="nonrobust"` to verimetrics, OR
 - Document why the tolerance is relaxed
 
 ### 8. File naming convention

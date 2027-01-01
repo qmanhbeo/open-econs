@@ -1,57 +1,62 @@
-# Migrating from R to open-econs
+# Migrating from R to verimetrics
 
-`open-econs` gives you one uniform, immutable result object
-(`tidy()` / `summary()` / `export()` / `vcov()`) across every estimator, so the
-mental model you build once transfers across methods — the same goal as the
-`fixest` / `estimatr` / `plm` ecosystem, but with a single consistent API.
+verimetrics covers much of what `fixest`, `estimatr`, `plm`, `did`,
+`rdrobust`, `MatchIt` and `Synth` do, with one kind of result object
+(`summary()`, `tidy()`, `vcov()`, `export()`). Numbers are checked against
+the R packages at 1e-6. Where Stata and R use different small-sample
+factors, the default follows Stata and `convention="r"` gives R's.
 
 ## Side-by-side cheat sheet
 
-| R | open-econs |
+| R | verimetrics |
 | --- | --- |
-| `stats::lm(y ~ x1 + x2)` | `oe.ols("y ~ x1 + x2", data=df)` |
-| `estimatr::lm_robust(y ~ x, se_type="HC2")` | `oe.ols("y ~ x", data=df, vcov="HC2")` |
-| `estimatr::lm_robust(y ~ x, clusters = firm)` | `oe.ols("y ~ x", data=df, cluster="firm")` |
-| `sandwich::vcovHAC(lm, lag = 2)` / `NeweyWest` | `oe.ols("y ~ x", data=df, vcov="HAC", lags=2, time="year")` |
-| `plm(y ~ x, model="within", index=c("firm","year"))` | `oe.PanelContext(df, "firm", "year").fe("y ~ x")` |
-| `plm(y ~ x, model="random")` | `.re("y ~ x")` |
-| `plm(y ~ x, model="pooling")` | `.pooled("y ~ x")` |
-| `fixest::feols(y ~ x \| firm + year)` | `.fe("y ~ x")` after encoding `firm`/`year` in the formula, or `.fe("y ~ x + C(firm) + C(year)")` |
-| `AER::ivreg(y ~ x \| z)` | `oe.iv("y ~ 1 \| x ~ z", data=df)` |
-| `fixest::did(y ~ treat * post)` | `oe.did("y ~ treat*post", data=df, treatment="treat", post="post")` |
-| `fixest::eventstudydid(...)` | `oe.event_study("y ~ treat*period", data=df, treatment="treat", post="post")` |
-| `did::att_gt` / `csdid` (staggered) | `oe.did_cs(df, outcome="y", entity="firm", time="year", treatment="treat")` |
-| `rdrobust::rdrobust(y, x, c=0)` | `oe.rdd(df, outcome="y", running="x", cutoff=0.0)` |
-| `rdl::density_test` (McCrary) | `oe.density_test(df, running="x", cutoff=0.0)` |
-| `MatchIt::matchit(treat ~ x1 + x2)` | `oe.psm(df, treatment="treat", covariates=["x1","x2"])` |
-| `Synth::synth(...)` | `oe.synth(df, outcome="y", treated_unit="A", entity="unit", time="year", pre_period=.., post_period=..)` |
+| `lm(y ~ x1 + x2)` | `vm.ols("y ~ x1 + x2", data=df, vcov="iid")` |
+| `estimatr::lm_robust(y ~ x)` (HC2) | `vm.ols("y ~ x", data=df, vcov="HC2")` |
+| `estimatr::lm_robust(y ~ x, clusters = firm)` | `vm.ols("y ~ x", data=df, cluster="firm")` |
+| `sandwich::NeweyWest(m, lag = 2)` | `vm.ols("y ~ x", data=df, vcov="HAC", lags=2, time="year")` |
+| `fixest::feols(y ~ x \| firm + year, vcov = ~firm)` | `vm.fe("y ~ x", data=df, fixed_effects=["firm", "year"], cluster="firm")` |
+| `plm(y ~ x, model = "within")` | `vm.fe("y ~ x", data=df, entity="firm", vcov="iid")` |
+| `plm(y ~ x, model = "random")` | `vm.PanelContext(df, "firm", "year").re("y ~ x")` |
+| `plm(y ~ x, model = "pooling")` | `vm.PanelContext(df, "firm", "year").pooled("y ~ x")` |
+| `fixest::feols(y ~ w \| x ~ z)` / `AER::ivreg` | `vm.iv("y ~ 1 + w \| x ~ z", data=df, convention="r")` |
+| `fixest::fepois(y ~ x \| firm + year)` | `vm.poisson("y ~ x", data=df, fixed_effects=["firm", "year"], convention="r")` |
+| `MASS::glm.nb(y ~ x)` | `vm.nbreg("y ~ x", data=df)` |
+| `glm(y ~ x, family = binomial)` | `vm.logit("y ~ x", data=df, vcov="iid")` |
+| `MASS::polr(y ~ x)` | `vm.ologit("y ~ x", data=df, vcov="iid")` |
+| `AER::tobit(y ~ x, left = 0)` | `vm.tobit("y ~ x", data=df, left=0, vcov="iid")` |
+| `quantreg::rq(y ~ x, tau = 0.5)` | `vm.quantile_reg("y ~ x", data=df, tau=0.5, convention="r")` |
+| `did::att_gt(yname, tname, idname, gname)` | `vm.did_cs(df, outcome="y", entity="firm", time="year", cohort="first")` |
+| `fixest::feols(y ~ sunab(first, year))` | `vm.did_sa(df, outcome="y", cohort="first", period="year", entity="firm", time="year")` |
+| `did2s::did2s(...)` | `vm.did_gardner(df, outcome="y", first_stage="0 + C(firm) + C(year)", second_stage="treat", treatment="treat")` |
+| `rdrobust::rdrobust(y, x, c = 0)` | `vm.rdd(df, outcome="y", running="x", cutoff=0.0)` |
+| `rddensity::rddensity(x, c = 0)` | `vm.density_test(df, running="x", cutoff=0.0)` |
+| `MatchIt::matchit(treat ~ x1 + x2)` | `vm.psm(df, treatment="treat", covariates=["x1", "x2"])` |
+| `Synth::synth(...)` | `vm.synth(df, outcome="y", treated_unit="A", donor_pool=[...], entity="unit", time="year", pre_period=..., post_period=...)` |
+| `fwildclusterboot::boottest(m, param = "x", clustid = "g", B = 9999)` | `vm.boottest(result, "x", data=df, cluster="g")` |
+| `fixest::etable(m1, m2)` / `modelsummary` | `vm.etable([m1, m2])` |
+
+The reference checks behind these rows are in
+[tests/r/tests](../tests/r/tests): each test file names the R function and
+version it was checked against.
 
 ## Differences to know
 
-- **Formula syntax** uses Python `formulaic` (R-style): `y ~ x1 + x2`. Factor
-  terms use `C(name)` (e.g. `C(firm)`); `fixest`-style `| firm + year` absorbs
-  are expressed by adding the factor terms to the formula (open-econs `fe()`
-  applies the within transform for the entity/time you declare on the
-  `PanelContext`).
-- **Results are immutable** and return named `pandas` Series/DataFrames, so they
-  are easy to consume programmatically and from AI agents.
-- **Inference is entity-clustered by default for panel-pooled OLS**, matching
-  modern applied practice.
-- **Export** any result with `result.export("out.json")` or `result.export("out.csv")`.
+- **Formulas** use `formulaic`, which reads R-style formulas. Factors are
+  `C(name)`. Absorbed fixed effects go in `fixed_effects=` rather than after
+  `|`; in `iv` and `gmm` the part after `|` is the first stage, as in
+  `fixest`.
+- **Robust by default.** HC1 for cross-section and maximum-likelihood
+  models, clustered on the entity for panel estimators. `lm`'s default is
+  `vcov="iid"`.
+- **Collinear regressors** are dropped with a warning and listed in
+  `result.omitted`, as `lm` reports `NA` and `fixest` drops them.
+- **Results are read-only** and return named pandas objects;
+  `tidy()` columns follow `broom` (`term`, `estimate`, `std_error`, ...).
 
-## v1.0 status notes
+## Status notes
 
-- **`did_cs` HAC is experimental.** `vcov="HAC"` is a *project
-  convention* (Newey-West on the aggregated influence function), **not**
-  externally validated — there is no `fixest`/`Synth` reference for it. For
-  publication prefer the default `vcov="cluster"`; a `UserWarning` is raised
-  on HAC use.
-- **`nls` requires the optional `[nls]` extra** (`pip install "open-econs[nls]"`
-  → pulls `sympy`).
-- **`nlogit` (nested logit) is deferred** — see `docs/nlogit-recon.md`.
-- **Synthetic control (`synth`) shipped in v0.9** (Abadie-Diamond-Hainmueller
-  point estimator + ADH placebo inference). `synth.predict()` / `synth.plot()`
-  remain `NotImplementedError` by design.
-- **Parity CI** runs `stata`/`r`-marked tests only where the optional
-  `[stata]`/`[r]` fixtures are installed; on free GitHub runners those tests
-  skip. Full parity needs self-hosted Stata/R runners — see `docs/api_stability.md`.
+- `did_cs(..., vcov="HAC")` is a project convention with no R or Stata
+  reference and warns with `ConventionWarning`. Use the default clustered
+  standard errors for publication.
+- `nls` needs the optional `[nls]` extra (`pip install "verimetrics[nls]"`).
+- Nested logit (`nlogit`) is not implemented yet.

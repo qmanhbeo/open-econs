@@ -20,7 +20,7 @@ failed on CI (Linux) but passed locally (Windows):
 Both were initially assumed to be fixture-provenance problems (R fixture
 generated on Windows, consumed on Linux CI). Root-cause investigation proved
 they are **not** fixture problems — they are a genuine, latent bug in
-`open_econs/models/causal/synth.py`'s cross-OS solver nondeterminism, exposed
+`verimetrics/models/causal/synth.py`'s cross-OS solver nondeterminism, exposed
 only now because both tests were previously `@pytest.mark.skipif(not R_AVAILABLE)`
 and therefore **skipped on CI** (CI has no R). The fixture migration removed that
 skip, which is what surfaced the bug.
@@ -93,7 +93,7 @@ migration's original zero-skip goal on CI.
 
 ## Fix Scope (future task — out of scope for PR #10)
 
-Location: `open_econs/models/causal/synth.py` — the SLSQP / `_optimize_v` /
+Location: `verimetrics/models/causal/synth.py` — the SLSQP / `_optimize_v` /
 `_solve_w` path.
 
 Candidate fixes (any one, verified cross-OS on Windows + Linux + CI):

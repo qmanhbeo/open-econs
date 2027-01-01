@@ -8,11 +8,11 @@ Context delegates to PanelContext, and the gmm() entity-cluster default.
 
 import numpy as np
 
-import open_econs as oe
+import verimetrics as vm
 
 
 def test_panelcontext_result_api(df_panel, tmp_path):
-    pc = oe.PanelContext(df_panel, entity="entity", time="time")
+    pc = vm.PanelContext(df_panel, entity="entity", time="time")
     assert "entity" in repr(pc) and "time" in repr(pc)
 
     fe = pc.fe("y ~ x + z")
@@ -52,19 +52,19 @@ def test_panelcontext_result_api(df_panel, tmp_path):
 
     # First difference
     assert fd.method == "first-difference"
-    assert isinstance(fd, oe.core.results.OLSResult)
+    assert isinstance(fd, vm.core.results.OLSResult)
     assert isinstance(fd.summary(), str)
     v = fd.vcov()
     assert v.shape == (2, 2) and np.all(np.isfinite(v.values))
 
 
 def test_panelcontext_gmm_cluster_defaults(df_panel):
-    pc = oe.PanelContext(df_panel, entity="entity", time="time")
+    pc = vm.PanelContext(df_panel, entity="entity", time="time")
     formula = "y ~ 1 | x ~ z"
     # ctx.gmm(formula) with no explicit cluster must be identical to calling the
     # top-level gmm() directly with cluster=<entity col> and vcov="cluster".
     delegated = pc.gmm(formula)
-    direct = oe.gmm(formula, data=df_panel, cluster="entity", vcov="cluster")
+    direct = vm.gmm(formula, data=df_panel, cluster="entity", vcov="cluster")
     assert delegated.vcov_type == "cluster"
     assert delegated.step == "two-step"
     assert np.allclose(delegated.coefficients.values, direct.coefficients.values)
@@ -73,11 +73,11 @@ def test_panelcontext_gmm_cluster_defaults(df_panel):
 
     # explicit cluster= overrides the entity default.
     r_cluster = pc.gmm(formula, cluster="time")
-    direct_cluster = oe.gmm(formula, data=df_panel, cluster="time", vcov="cluster")
+    direct_cluster = vm.gmm(formula, data=df_panel, cluster="time", vcov="cluster")
     assert r_cluster.vcov_type == "cluster"
     assert np.allclose(r_cluster.std_errors.values, direct_cluster.std_errors.values)
     # explicit vcov="robust" is honored and no entity cluster is injected.
     r_robust = pc.gmm(formula, vcov="robust")
-    direct_robust = oe.gmm(formula, data=df_panel, vcov="robust")
+    direct_robust = vm.gmm(formula, data=df_panel, vcov="robust")
     assert r_robust.vcov_type == "robust"
     assert np.allclose(r_robust.std_errors.values, direct_robust.std_errors.values)

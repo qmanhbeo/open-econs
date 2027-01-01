@@ -1,6 +1,6 @@
 # ARDL, UECM & the Pesaran-Shin-Smith Bounds Test in Python — Stata `ardl` / R `ARDL` Parity
 
-`open-econs` implements the **autoregressive distributed-lag (ARDL)** model, its
+`verimetrics` implements the **autoregressive distributed-lag (ARDL)** model, its
 **unrestricted error-correction (UECM / ECM)** reparameterization, and the
 **Pesaran-Shin-Smith (2001) bounds test for a level relationship**, wrapping
 `statsmodels.tsa.ardl` and reconciled to Stata's SSC `ardl` (Kripfganz &
@@ -174,14 +174,14 @@ order (what the bounds test needs) IC is irrelevant.
 ## 7. Usage (Stata-manual style)
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 
 # fixed-order ARDL(1, 1) of y on x, unrestricted constant (case 3)
-res = oe.ardl_fit(df, "y", exog=["x"], order=(1, 1), trend="c")
+res = vm.ardl_fit(df, "y", exog=["x"], order=(1, 1), trend="c")
 res.summary()
 
 # error-correction form + long-run coefficients (Stata `ardl, ec`)
-u = oe.uecm_fit(df, "y", exog=["x"], order=(1, 1), trend="c")
+u = vm.uecm_fit(df, "y", exog=["x"], order=(1, 1), trend="c")
 u.long_run          # −θ/ρ, Stata/R sign
 u.ec_term           # ρ, speed of adjustment
 
@@ -194,10 +194,10 @@ bt.t_stat, bt.t_crit_upper          # t-bounds (OE-computed)
 bt_sim = u.bounds_test(case=3, cv_vintage="statsmodels")
 
 # automatic order selection (pin IC for cross-tool parity)
-sel = oe.ardl_select_order(df, "y", exog=["x"], maxlag=4, maxorder=4, ic="bic")
+sel = vm.ardl_select_order(df, "y", exog=["x"], maxlag=4, maxorder=4, ic="bic")
 
 # via a TimeSeriesContext
-ctx = oe.TimeSeriesContext(df)
+ctx = vm.TimeSeriesContext(df)
 ctx.ardl_fit("y", exog=["x"], order=(1, 1))
 ```
 

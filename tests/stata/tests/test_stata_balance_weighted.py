@@ -19,7 +19,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-from open_econs.models.causal.balance import (
+from verimetrics.models.causal.balance import (
     _wls_t,
     _wmean,
     _wvar_iw,

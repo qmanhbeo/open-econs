@@ -39,8 +39,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from open_econs.models.causal.synth import synth
-from open_econs.core.results import SynthResult
+from verimetrics.models.causal.synth import synth
+from verimetrics.core.results import SynthResult
 from ..r_runner import read_r, R_INPUTS_DIR, r_available
 
 # All synth tests are excluded from default runs via the synth_placebo marker.
@@ -453,7 +453,7 @@ def test_synth_rank_deficient_qp_same_objective_different_w():
 # ── committed-fixture parity vs Stata synth (secondary) ──────────────
 # No Stata binary on free runners, so the live synth run is gone.  We validate
 # against the committed R-derived reference (synth_parity_explicit.json) built
-# from the SAME deterministic panel.  Both open_econs and R Synth are
+# from the SAME deterministic panel.  Both verimetrics and R Synth are
 # independent implementations, so agreement is meaningful; Stata's own
 # optimizer (expected to diverge) is regenerated only self-hosted.  See the
 # regeneration-gap note in .github/workflows/ci-parity.yml.

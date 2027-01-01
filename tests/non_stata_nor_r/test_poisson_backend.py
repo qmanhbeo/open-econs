@@ -1,4 +1,4 @@
-"""Backend tests for ``oe.poisson`` (FE-backed Poisson PPML).
+"""Backend tests for ``vm.poisson`` (FE-backed Poisson PPML).
 
 These tests do NOT require Stata or R. They pin the public API contract:
 input validation, IRR / margins / predict algebra, multi-way clustering, and
@@ -16,7 +16,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs.models.limited.poisson import poisson
+from verimetrics.models.limited.poisson import poisson
 
 
 @pytest.fixture(scope="module")

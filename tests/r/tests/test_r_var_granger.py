@@ -17,7 +17,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -32,7 +32,7 @@ RTOL = 1e-4
 
 @pytest.fixture(scope="module")
 def var_result():
-    return oe.var_fit(DF_VAR_INPUT, lags=2, trend="c")
+    return vm.var_fit(DF_VAR_INPUT, lags=2, trend="c")
 
 
 def test_granger_f_and_wald(var_result):
@@ -42,21 +42,21 @@ def test_granger_f_and_wald(var_result):
     cross-checked for internal consistency: ``Wald = df1 * F`` (exact for
     linear restrictions); the p-values are close for large df2.
     """
-    gc_f = oe.granger_causality(var_result, caused="y2", causing="y1", kind="f")
+    gc_f = vm.granger_causality(var_result, caused="y2", causing="y1", kind="f")
     npt.assert_allclose([gc_f.test_statistic, gc_f.pvalue],
                         [R_VAR["granger_f_stat"], R_VAR["granger_f_pvalue"]], rtol=RTOL)
     df1 = R_VAR["granger_f_df1"]
     assert gc_f.df[0] == df1
     assert gc_f.df[1] == R_VAR["granger_f_df2"]
 
-    gc_wald = oe.granger_causality(var_result, caused="y2", causing="y1", kind="wald")
+    gc_wald = vm.granger_causality(var_result, caused="y2", causing="y1", kind="wald")
     npt.assert_allclose(gc_wald.test_statistic, df1 * gc_f.test_statistic, rtol=1e-10)
     assert gc_wald.df == df1
     npt.assert_allclose(gc_wald.pvalue, gc_f.pvalue, rtol=0.01)
 
 
 def test_instantaneous_causality(var_result):
-    inst = oe.instantaneous_causality(var_result, causing="y1")
+    inst = vm.instantaneous_causality(var_result, causing="y1")
     npt.assert_allclose([inst.test_statistic, inst.pvalue],
                         [R_VAR["instant_chi2"], R_VAR["instant_pvalue"]], rtol=RTOL)
     assert inst.df == R_VAR["instant_df"]

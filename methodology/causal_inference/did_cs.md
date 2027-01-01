@@ -8,7 +8,7 @@ aliases:
   - group-time ATT
 category: causal_inference
 api:
-  - oe.did_cs()
+  - vm.did_cs()
 context_api: []
 problem:
   - heterogeneous treatment timing
@@ -30,13 +30,13 @@ references:
 
 # Callaway-Sant'Anna Staggered Difference-in-Differences (`did_cs`)
 
-> **Estimator summary**: open-econs implements the Callaway & Sant'Anna (2021) group-time average treatment effect estimator for staggered DiD settings, using the doubly-robust (DR) DiD approach of Sant'Anna & Zhao (2020) when covariates are present, and a simple outcome-regression 2×2 OLS interaction when they are not. The estimator handles heterogeneous treatment timing, provides influence-function-based cluster-robust standard errors, and supports never-treated or not-yet-treated control groups.
+> **Estimator summary**: verimetrics implements the Callaway & Sant'Anna (2021) group-time average treatment effect estimator for staggered DiD settings, using the doubly-robust (DR) DiD approach of Sant'Anna & Zhao (2020) when covariates are present, and a simple outcome-regression 2×2 OLS interaction when they are not. The estimator handles heterogeneous treatment timing, provides influence-function-based cluster-robust standard errors, and supports never-treated or not-yet-treated control groups.
 
 ## Overview
 
 Staggered difference-in-differences estimates the average treatment effect on the treated (ATT) in settings where units adopt treatment at different times (staggered adoption). The Callaway & Sant'Anna (2021) approach addresses a well-known problem with traditional two-way fixed effects (TWFE) DiD: when treatment timing is heterogeneous, TWFE regressions can produce biased estimates because already-treated units serve as controls for later-treated units.
 
-open-econs implements the CS2021 group-time ATT estimator with two estimation methods:
+verimetrics implements the CS2021 group-time ATT estimator with two estimation methods:
 
 - **`method="dripw"`** (default when covariates are provided): Doubly-robust DiD combining logit propensity score weighting with OLS outcome regression, following Sant'Anna & Zhao (2020) as implemented in the R `DRDID` package (`drdid_panel` / `trad` method).
 - **`method="reg"`** (default when no covariates): Simple 2×2 OLS interaction (post × treated) with entity-clustered standard errors.
@@ -148,17 +148,17 @@ Bootstrap is **not** the default; analytic influence-function SEs are used when 
 
 ### Technical Deviations from Stata csdid
 
-1. **`csdid_estat simple` is buggy**: Stata's `csdid_estat simple` command (csdid v1.6/v1.58) posts the raw per-(g,t) VCoV and prints element [1,1] — the first cell's SE — as the "simple" ATT SE. This is not an aggregation SE at all. open-econs matches the correct influence-function aggregation used by `csdid_stats simple` and the `did` R package's `aggte(type="simple")`. Users comparing against Stata should use `csdid_stats simple` or the `saverif(rif)` workflow, **not** `csdid_estat simple`.
+1. **`csdid_estat simple` is buggy**: Stata's `csdid_estat simple` command (csdid v1.6/v1.58) posts the raw per-(g,t) VCoV and prints element [1,1] — the first cell's SE — as the "simple" ATT SE. This is not an aggregation SE at all. verimetrics matches the correct influence-function aggregation used by `csdid_stats simple` and the `did` R package's `aggte(type="simple")`. Users comparing against Stata should use `csdid_stats simple` or the `saverif(rif)` workflow, **not** `csdid_estat simple`.
 
-2. **No `gvar` parameter**: Stata's `csdid` requires an explicit `gvar(treatment_year)` parameter. open-econs infers the treatment cohort from the binary treatment indicator by finding the first period in which each entity has `treatment=1`. This means entities that never have `treatment=1` are automatically treated as never-treated. Users migrating from Stata should ensure their treatment indicator is binary and correctly coded.
+2. **No `gvar` parameter**: Stata's `csdid` requires an explicit `gvar(treatment_year)` parameter. verimetrics infers the treatment cohort from the binary treatment indicator by finding the first period in which each entity has `treatment=1`. This means entities that never have `treatment=1` are automatically treated as never-treated. Users migrating from Stata should ensure their treatment indicator is binary and correctly coded.
 
-3. **No `ivar` parameter**: Stata's `csdid` requires `ivar(id)`. open-econs uses the `entity` parameter instead.
+3. **No `ivar` parameter**: Stata's `csdid` requires `ivar(id)`. verimetrics uses the `entity` parameter instead.
 
-4. **No `time` parameter in Stata**: Stata's `csdid` uses the `time()` option. open-econs uses the `time` parameter.
+4. **No `time` parameter in Stata**: Stata's `csdid` uses the `time()` option. verimetrics uses the `time` parameter.
 
-5. **No `saverif` option**: Stata's `csdid` can save per-entity influence functions via `saverif(rif)`. open-econs does not expose the per-entity RIFs in the result object (they are used internally for variance computation).
+5. **No `saverif` option**: Stata's `csdid` can save per-entity influence functions via `saverif(rif)`. verimetrics does not expose the per-entity RIFs in the result object (they are used internally for variance computation).
 
-6. **No `csdid_stats` equivalent**: Stata's `csdid_stats` command provides various aggregation schemes. open-econs provides only the "simple" equal-weighted aggregation.
+6. **No `csdid_stats` equivalent**: Stata's `csdid_stats` command provides various aggregation schemes. verimetrics provides only the "simple" equal-weighted aggregation.
 
 7. **No `plot()` method**: The `CsDiDResult` does not implement a `plot()` method. Users should extract the `event_study` DataFrame and plot manually.
 
@@ -170,19 +170,19 @@ Bootstrap is **not** the default; analytic influence-function SEs are used when 
 
 ### Stata
 
-| open-econs | Stata | Notes |
+| verimetrics | Stata | Notes |
 |------------|-------|-------|
-| `oe.did_cs(df, y="y", entity="id", time="t", treatment="treat", covariates=["x","z"])` | `csdid y x z, ivar(id) time(t) gvar(treat)` | Both default to doubly-robust `dripw` |
-| `oe.did_cs(..., control_cohorts="never_treated")` | `csdid y x z, ivar(id) time(t) gvar(treat), never` | Restricts to never-treated controls |
-| `oe.did_cs(..., method="reg")` | `csdid y, ivar(id) time(t) gvar(treat), method=reg` | Outcome-regression only |
+| `vm.did_cs(df, y="y", entity="id", time="t", treatment="treat", covariates=["x","z"])` | `csdid y x z, ivar(id) time(t) gvar(treat)` | Both default to doubly-robust `dripw` |
+| `vm.did_cs(..., control_cohorts="never_treated")` | `csdid y x z, ivar(id) time(t) gvar(treat), never` | Restricts to never-treated controls |
+| `vm.did_cs(..., method="reg")` | `csdid y, ivar(id) time(t) gvar(treat), method=reg` | Outcome-regression only |
 
 **Parameter mapping:**
 
-| open-econs | Stata csdid | Notes |
+| verimetrics | Stata csdid | Notes |
 |------------|-------------|-------|
 | `entity` | `ivar()` | Panel entity identifier |
 | `time` | `time()` | Time period variable |
-| `treatment` | `gvar()` | open-econs infers cohort from binary treatment indicator; Stata requires explicit `gvar` |
+| `treatment` | `gvar()` | verimetrics infers cohort from binary treatment indicator; Stata requires explicit `gvar` |
 | `covariates` | `xlist` | Covariates for the doubly-robust estimator |
 | `method="dripw"` | `method(dripw)` | Default in both |
 | `method="reg"` | `method(reg)` | Outcome-regression only |
@@ -191,19 +191,19 @@ Bootstrap is **not** the default; analytic influence-function SEs are used when 
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
-| `oe.did_cs(df, y="y", entity="id", time="t", treatment="treat", covariates=["x","z"])` | `did::att_gt(yname="y", tname="t", idname="id", gname="g", xformla=~x+z, data=df)` | Both default to doubly-robust |
-| `oe.did_cs(..., method="dripw")` | `DRDID::drdid_panel(y~x+z, t=t, treated=D, id=id, data=df, method="trad")` | Same DR estimator |
-| `oe.did_cs(..., control_cohorts="never_treated")` | `did::att_gt(..., control_group="never_treated")` | Restrict to never-treated controls |
+| `vm.did_cs(df, y="y", entity="id", time="t", treatment="treat", covariates=["x","z"])` | `did::att_gt(yname="y", tname="t", idname="id", gname="g", xformla=~x+z, data=df)` | Both default to doubly-robust |
+| `vm.did_cs(..., method="dripw")` | `DRDID::drdid_panel(y~x+z, t=t, treated=D, id=id, data=df, method="trad")` | Same DR estimator |
+| `vm.did_cs(..., control_cohorts="never_treated")` | `did::att_gt(..., control_group="never_treated")` | Restrict to never-treated controls |
 
 **Parameter mapping:**
 
-| open-econs | Stata csdid | R did | Notes |
+| verimetrics | Stata csdid | R did | Notes |
 |------------|-------------|-------|-------|
 | `entity` | `ivar()` | `idname` | Panel entity identifier |
 | `time` | `time()` | `tname` | Time period variable |
-| `treatment` | `gvar()` | `gname` | open-econs infers cohort from binary treatment; Stata/R require explicit cohort variable |
+| `treatment` | `gvar()` | `gname` | verimetrics infers cohort from binary treatment; Stata/R require explicit cohort variable |
 | `covariates` | `xlist` | `xformla` | Covariates for DR estimator |
 | `method="dripw"` | `method(dripw)` | `DRDID::drdid_panel(..., method="trad")` | Default doubly-robust |
 | `method="reg"` | `method(reg)` | `did::att_gt(..., est_method="reg")` | Outcome-regression only |
@@ -215,9 +215,9 @@ Bootstrap is **not** the default; analytic influence-function SEs are used when 
 ### Basic Staggered DiD with Covariates
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 
-result = oe.did_cs(
+result = vm.did_cs(
     data=df,
     y="y",
     entity="id",
@@ -233,7 +233,7 @@ print(result.event_study)
 ### Staggered DiD without Covariates (Outcome Regression)
 
 ```python
-result = oe.did_cs(
+result = vm.did_cs(
     data=df,
     y="y",
     entity="id",
@@ -246,7 +246,7 @@ result = oe.did_cs(
 ### Never-Treated Control Group Only
 
 ```python
-result = oe.did_cs(
+result = vm.did_cs(
     data=df,
     y="y",
     entity="id",
@@ -260,7 +260,7 @@ result = oe.did_cs(
 ### Bootstrap Standard Errors
 
 ```python
-result = oe.did_cs(
+result = vm.did_cs(
     data=df,
     y="y",
     entity="id",
@@ -293,7 +293,7 @@ print(result.summary())
 
 1. **No system GMM**: Only difference GMM is implemented. System GMM (Arellano-Bover 1995 / Blundell-Bond 1998) is not available. Users migrating from `xtabond2` with system GMM should use difference GMM only.
 
-2. **No multiple GMM variable groups**: `xtabond2` allows separate `gmm()` specifications with different lag structures. open-econs uses a single GMM-type block for all predetermined regressors.
+2. **No multiple GMM variable groups**: `xtabond2` allows separate `gmm()` specifications with different lag structures. verimetrics uses a single GMM-type block for all predetermined regressors.
 
 3. **No `h()` HAC bandwidth**: The covariance matrix does not support a HAC bandwidth parameter for the weighting matrix.
 

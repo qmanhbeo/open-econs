@@ -1,6 +1,6 @@
 """Check AR statistics vs fixture."""
 from tests.stata.stata_runner import read_stata
-import open_econs as oe
+import verimetrics as vm
 import pandas as pd
 
 S = read_stata("sysgmm")
@@ -15,7 +15,7 @@ flavors = {
 }
 
 for label, (step, robust) in flavors.items():
-    r = oe.abond(
+    r = vm.abond(
         "y ~ x + z", df, entity="entity", time="time",
         step=step, lags=1, exogenous=["x", "z"],
         collapse=True, robust=robust, system=True,

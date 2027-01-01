@@ -1,6 +1,6 @@
-# open-econs vs statsmodels, linearmodels, and fixest — Feature Comparison
+# verimetrics vs statsmodels, linearmodels, and fixest — Feature Comparison
 
-**open-econs is the only Python econometrics library that reproduces Stata and
+**verimetrics is the only Python econometrics library that reproduces Stata and
 R results to a verified numerical tolerance across the full empirical
 economics and causal-inference stack.** This page is the long-form companion to
 the README's short comparison: it shows, package by package, what each tool
@@ -20,7 +20,7 @@ Legend:
 
 ## Side-by-side feature matrix
 
-| Feature | statsmodels | linearmodels | fixest (R) | **open-econs** |
+| Feature | statsmodels | linearmodels | fixest (R) | **verimetrics** |
 |---|:---:|:---:|:---:|:---:|
 | OLS / WLS, robust & clustered SEs | ✅ | ✅ | ✅ | ✅ |
 | Fixed effects (one/two-way, RE, FD) | ⚠️ | ✅ | ✅ | ✅ |
@@ -37,7 +37,7 @@ Legend:
 | **Numerical parity vs Stata / R (550+ tests, CI-enforced)** | — | — | — | ✅ |
 | Reproducible exports (JSON / CSV / LaTeX / HTML) | ⚠️ | ⚠️ | — | ✅ |
 
-## Why open-econs?
+## Why verimetrics?
 
 - **Stata/R parity, not just "close."** Coefficients and standard errors are
   checked against `xtabond2`, `csdid`, `teffects psmatch`, `rdrobust`,

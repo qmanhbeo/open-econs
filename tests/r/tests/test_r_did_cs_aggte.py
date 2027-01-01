@@ -24,7 +24,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -39,12 +39,12 @@ R_UNBAL = read_r("did_cs_unbalanced")
 FIXTURES_DIR = Path(__file__).resolve().parents[2] / "stata" / "fixtures" / "inputs"
 
 
-def _oe_result(fname: str, n_ent: int, first_treated: int) -> oe.CsDiDResult:
+def _oe_result(fname: str, n_ent: int, first_treated: int) -> vm.CsDiDResult:
     df = pd.read_csv(FIXTURES_DIR / fname)
     df = df[df["entity"] < n_ent].copy()
     df["treat"] = 0.0
     df.loc[(df["entity"] >= first_treated) & (df["time"] >= 3), "treat"] = 1.0
-    return oe.did_cs(
+    return vm.did_cs(
         df, outcome="y", entity="entity", time="time", treatment="treat",
         covariates=["x", "z"], method="dripw",
         control_cohorts="never_treated",

@@ -30,7 +30,7 @@ HC4/HC4m/HC5 natively.
   than using `1 - h_ii` directly. This downweights observations with
   moderate leverage more gently than HC3, which can be overconservative.
 - **Reference implementation:** R `sandwich::vcovHC(model, type = "HC4")`.
-- **Where in OE:** New function `hc4_cov()` in `open_econs/core/cov.py`.
+- **Where in OE:** New function `hc4_cov()` in `verimetrics/core/cov.py`.
   Signature: `hc4_cov(residuals, X, hat_matrix) -> np.ndarray`. Same
   interface as existing `white_cov()`.
 - **Formula:** `Ω_HC4 = (1/(n-k)) Σ d_ii · e_i² · x_i x_i'` where
@@ -45,7 +45,7 @@ HC4/HC4m/HC5 natively.
   at some threshold. More conservative than HC4 when leverage is
   concentrated in a few observations.
 - **Reference implementation:** R `sandwich::vcovHC(model, type = "HC4m")`.
-- **Where in OE:** Add `hc4m_cov()` to `open_econs/core/cov.py`.
+- **Where in OE:** Add `hc4m_cov()` to `verimetrics/core/cov.py`.
 - **Formula:** `Ω_HC4m = (1/(n-k)) Σ d_ii · e_i² · x_i x_i'` where
   `d_ii = min(h_ii / h̄, m)` for some tuning constant `m`.
 - **Parity anchor:** R `sandwich::vcovHC` with `type = "HC4m"`.
@@ -56,7 +56,7 @@ HC4/HC4m/HC5 natively.
   robust to the presence of high-leverage observations even when the
   design matrix is nearly singular.
 - **Reference implementation:** R `sandwich::vcovHC(model, type = "HC5")`.
-- **Where in OE:** Add `hc5_cov()` to `open_econs/core/cov.py`.
+- **Where in OE:** Add `hc5_cov()` to `verimetrics/core/cov.py`.
 - **Parity anchor:** R `sandwich::vcovHC` with `type = "HC5"`.
 
 ---
@@ -74,7 +74,7 @@ available in R's `sandwich::NeweyWest` but not in OE.
   `w(j) = 2(1 - |j/L|)³` for `0.5 < |j/L| ≤ 1`.
 - **Reference:** R `sandwich::NeweyWest` with `kernel = "Parzen"`.
 - **Where in OE:** Add `kernel=` parameter to `newey_west_cov()` in
-  `open_econs/core/cov.py`.
+  `verimetrics/core/cov.py`.
 - **Parity anchor:** R `sandwich::NeweyWest(kernel = "Parzen")`.
 
 ### Quadratic Spectral (QS) Kernel
@@ -244,7 +244,7 @@ available in R's `sandwich::NeweyWest` but not in OE.
 
 ## Time-Series Backend (v1.1.0) — Flagged Gaps
 
-Two parity gaps in `open_econs/models/timeseries/` were identified during the
+Two parity gaps in `verimetrics/models/timeseries/` were identified during the
 v1.1.0 finish-line but intentionally **not** resolved this session (judgment
 calls 1–3 from the handoff). They are documented here, not papered over with
 relaxed tolerances (standing rule 2).
@@ -330,7 +330,7 @@ relaxed tolerances (standing rule 2).
 
 ## ABOND R-Parity (DEFERRED — plm `pgmm` broken; Stata parity complete, accepted as sufficient)
 
-- **Decision (2026-07-17):** R `plm::pgmm` parity for `oe.abond()` is
+- **Decision (2026-07-17):** R `plm::pgmm` parity for `vm.abond()` is
   **intentionally DEFERRED / accepted-incomplete**.  Stata `xtabond2` parity is
   fully covered (52 tests: 40 difference-GMM + 12 system-GMM, all green) and is
   the primary anchor for abond's users.  R parity adds little given low abond
@@ -338,7 +338,7 @@ relaxed tolerances (standing rule 2).
   This is a documented acceptance, NOT an open "todo" — do not treat it as
   pending work unless plm is fixed.
 
-- **What (rule 15 gap):** `oe.abond()` has full Stata `xtabond2` parity
+- **What (rule 15 gap):** `vm.abond()` has full Stata `xtabond2` parity
   (`tests/stata/tests/test_stata_abond.py`: 8 difference-GMM flavors × 5
   cross-checks = 40 tests, plus 4 system-GMM flavors × 3 cross-checks = 12
   tests; all green) but **no R parity**.  The canonical R anchor for
@@ -457,7 +457,7 @@ v1.4.2). ARDL write-up in
 
 ## v1.2 poisson: ppmlhdfe non-clustered robust SE (RESOLVED — 2026-07-20)
 
-- **What:** `oe.poisson(..., vcov_backend="stata", cluster=None)` (Stata
+- **What:** `vm.poisson(..., vcov_backend="stata", cluster=None)` (Stata
   `ppmlhdfe` non-clustered default) does **not** reproduce ppmlhdfe's SE to
   1e-6 via fixest/pyfixest. ppmlhdfe reports a *robust (sandwich) SE*, not an
   OIM iid SE, and its robust factor uses the Correia-Guimaraes-Zylkin (2019)
@@ -465,7 +465,7 @@ v1.4.2). ARDL write-up in
   k_fixef="none")` reproduces it only to ~4e-4 (x2: OE 0.03967 vs ppmlhdfe
   0.04183), even via R `fixest::fepois` directly.
 - **Resolution (option a):** wrapped ppmlhdfe's exact robust bread in
-  `open_econs/models/limited/poisson.py::_ppmlhdfe_robust_vcov`. For
+  `verimetrics/models/limited/poisson.py::_ppmlhdfe_robust_vcov`. For
   `vcov_backend="stata"` with no `cluster=`, the SE is now
   `sqrt((N-1)/(N-K)) * sqrt(diag( bread @ meat @ bread ))` with
   `meat = Σ_i (y_i − μ_i)^2 / μ_i · x_i x_i'` and `bread = (X'WX)^{-1}` (`X`
@@ -478,7 +478,7 @@ v1.4.2). ARDL write-up in
   case — matches ppmlhdfe to 1e-6 (`vcov_backend="stata"` + `cluster=...`).
   Verified: x1 0.041178 / x2 0.047180 (= ppmlhdfe). Point estimates, deviance,
   and log-pseudolikelihood match to 1e-6 across Stata/R/pyfixest.
-- **Where OE lives:** `open_econs/models/limited/poisson.py`; root cause written
+- **Where OE lives:** `verimetrics/models/limited/poisson.py`; root cause written
   up in `methodology/limited/poisson.md` §2.4.
 - **Status:** RESOLVED. `tests/stata/tests/test_stata_poisson.py::
   TestStataPoissonIidSE` now passes to 1e-6 (xfail removed, real pass). The
@@ -497,7 +497,7 @@ v1.4.2). ARDL write-up in
   coef/cutpoint assertions are skip-ped at 1e-6 with the exact magnitude
   recorded (rule 15). R log-likelihood and OIM SE match OE to 1e-6 and ARE
   asserted.
-- **What (b):** oe.ologit(..., cov_type="HC1") (and HC0/HC2/HC3) robust SEs
+- **What (b):** vm.ologit(..., cov_type="HC1") (and HC0/HC2/HC3) robust SEs
   diverge from Stata ologit, vce(robust) by ~4e-4 ? same root cause as the
   poisson non-clustered robust gap: numerical-score bread vs Stata's exact OIM
   bread + Stata's small-sample factor. OIM (nonrobust) SE matches Stata to
@@ -508,13 +508,13 @@ v1.4.2). ARDL write-up in
   increasing thresholds with P(Y<=j)=F(c_j - x'?) and the SAME sign. OE stores
   Stata convention; no negation. See methodology/limited/ordered.md (rule 18
   footgun).
-- **Where OE lives:** open_econs/models/limited/ordered.py; OrderedResult
-  in open_econs/core/results.py; root cause in methodology/limited/ordered.md.
+- **Where OE lives:** verimetrics/models/limited/ordered.py; OrderedResult
+  in verimetrics/core/results.py; root cause in methodology/limited/ordered.md.
 - **Status:** (b) RESOLVED 2026-07-20. The robust bread now uses Stata's exact
   OIM bread `inv(-H)` with the EXACT analytical observation scores over the
   full `(?, cut1..)` vector in Stata's cumulative-cutpoint parameterization
   (Jacobian-transformed from statsmodels' incremental-exponential threshold
-  params), and Stata's `n/(n-1)` small-sample factor for HC1. `oe.ologit("y ~
+  params), and Stata's `n/(n-1)` small-sample factor for HC1. `vm.ologit("y ~
   x1+x2+x3", cov_type="HC1")` now matches Stata `ologit, vce(robust)` to
   <=1e-6 (x1 5.8e-9, x2 2.8e-9, x3 1.3e-8). The `xfail(strict=True)` is
   removed and `TestStataOrderedRobustSE` is a real passing test. OIM (nonrobust)
@@ -527,7 +527,7 @@ v1.4.2). ARDL write-up in
 
 ## v1.2 tobit: robust/cluster SE open gap (RESOLVED — 2026-07-20)
 
-- **What:** oe.tobit(..., cov_type="HC0"|"HC1"|"HC2"|"HC3") and
+- **What:** vm.tobit(..., cov_type="HC0"|"HC1"|"HC2"|"HC3") and
   cluster= robust SEs are computed by a numerical-score sandwich (per-obs
   score via central numeric diff of the (beta, ln sigma) log-likelihood). They
   diverge from Stata 	obit's *exact* OIM-robust bread by ~1e-4 (same class of
@@ -536,7 +536,7 @@ v1.4.2). ARDL write-up in
 - **In scope / passing:** OIM SE, point estimates, sigma (cross-checked against
   Stata's ar(e.y)=sigma^2 5th e(b) element and R's summary()),
   Log(scale)=ln sigma, and log-likelihood all match Stata & R to ~1e-9.
-- **Where OE lives:** open_econs/models/limited/tobit.py; OIM via
+- **Where OE lives:** verimetrics/models/limited/tobit.py; OIM via
   inv(approx_hess(nll)) on (beta, sigma); robust via _sandwich_cov.
   Root cause in methodology/limited/tobit.md A3.
 - **Status:** RESOLVED 2026-07-20. `_sandwich_cov` now uses the exact analytic
@@ -554,11 +554,11 @@ v1.4.2). ARDL write-up in
 ## v1.2 nbreg: Stata `dispersion(constant)` MLE & non-clustered SE gaps (RESOLVED 2026-07-20)
 
 - **What (a) — Stata `dispersion(constant)` is a Stata-specific NB2 MLE:**
-  `oe.nbreg(dispersion="const")` implements the **textbook NB2 gamma mixture**
+  `vm.nbreg(dispersion="const")` implements the **textbook NB2 gamma mixture**
   (Var = μ + α·μ²), matching R `MASS::glm.nb` and R `fixest::fenegbin` to 1e-6
   on coefs / alpha=1/theta / log-likelihood. Stata's `nbreg, dispersion(constant)`
   fits a **different** MLE (Var = μ·(1+δ), δ = exp(lndelta)). This is now
-  reproduced exactly via `oe.nbreg(dispersion="const_stata")`: coef x1 =
+  reproduced exactly via `vm.nbreg(dispersion="const_stata")`: coef x1 =
   0.414535, delta = 1.263565, LL = -842.203 (matches Stata to machine precision;
   source `nbreg_al.ado`). `const_stata` is **pooled-only**.
 - **What (b) — non-clustered (OIM) SEs:** Stata `nbreg` non-clustered SEs use the
@@ -571,8 +571,8 @@ v1.4.2). ARDL write-up in
   log-likelihood match R `glm.nb` + `fixest::fenegbin` AND Stata
   `nbreg, dispersion(mean)` to 1e-6. NB1 (`dispersion="mean"`) implemented per
   Hilbe. `vcov_backend` toggle (fixest / stata) mirrors poisson.
-- **Where OE lives:** `open_econs/models/limited/nbreg.py`; `NegBinResult` in
-  `open_econs/core/results.py`; fixtures `tests/r/fixtures/expected/nbreg.json`
+- **Where OE lives:** `verimetrics/models/limited/nbreg.py`; `NegBinResult` in
+  `verimetrics/core/results.py`; fixtures `tests/r/fixtures/expected/nbreg.json`
   + `tests/stata/fixtures/expected/nbreg.dta`; generators
   `tests/{r,stata}/generate-fixtures/nbreg.{R,do}`; tests
   `tests/r/tests/test_r_nbreg.py`, `tests/stata/tests/test_stata_nbreg.py`,
@@ -619,7 +619,7 @@ v1.4.2). ARDL write-up in
 
 ## ROBUST-REG-STATA - Stata rreg parity gap (RESOLVED 2026-07-19)
 
-REWORKED 2026-07-19. oe.robust_reg now targets Stata `rreg` as the PRIMARY
+REWORKED 2026-07-19. vm.robust_reg now targets Stata `rreg` as the PRIMARY
 parity default (parity="stata"); R MASS::rlm is a toggle (parity="rlm", exact
 1e-6). The prior agent's default (R rlm method="MM") was REJECTED by the PM:
 Stata `rreg` is a bisquare M-estimator (NOT MM), so the MM default diverged
@@ -657,7 +657,7 @@ methodology/linear/robust_reg.md. No further work required.
   release. GARCH typing fixed. See
   `methodology/timeseries/unitroot_cv_and_dfgls.md`.
 - **Pyfixest 0.70:** fitted state moved from private attributes to typed
-  objects. All reads go through `open_econs/_internal/pyfixest_compat.py`,
+  objects. All reads go through `verimetrics/_internal/pyfixest_compat.py`,
   which returns what the 0.60 attribute held on either release (pinned by
   `test_pyfixest_compat.py`). IV formulas use 0.70's bracket syntax when
   available, so users no longer see pyfixest's deprecation warning.
@@ -713,7 +713,7 @@ fixed as part of the trim; each needs its own change.
 - **Robust F-statistic is untested.** The old
   `test_robust_f_statistic_differs_from_homoskedastic` used an `or` that was
   almost always true and was removed.
-- **`oe.nls` error choice depends on `PYTHONHASHSEED`.** With both a
+- **`vm.nls` error choice depends on `PYTHONHASHSEED`.** With both a
   parameter/data name clash and an unknown symbol, which `ValueError` fires
   depends on set ordering. The test now uses deterministic inputs.
 - **Synth placebo R parity is the one slow test left** (~110s of ~175s for the
@@ -752,3 +752,42 @@ fixed as part of the trim; each needs its own change.
   coefficients' covariance times the means, his eqs. 9–12) as the default
   `std` method, keeping the bootstrap as `std="bootstrap"`; (3) check it
   against the new fixtures at 1e-6.
+
+## Convergence checks for the scipy-based ML estimators
+
+- **What:** `logit`, `probit` and `mlogit` now raise `ConvergenceError` when
+  statsmodels reports that the fit did not converge. `tobit`, `nbreg`,
+  `ologit` / `oprobit` and `nls` polish their estimates with
+  `scipy.optimize.minimize`, whose `success` flag is often `False` at the
+  optimum ("precision loss"), so it cannot be used as the test.
+- **Path:** apply Stata's own criterion after the polish step: the scaled
+  gradient `g' H^{-1} g` below `nrtolerance` (1e-5), with `H` the Hessian
+  already computed for the OIM standard errors; raise `ConvergenceError`
+  when it fails. Check on the existing Stata fixtures that no current fit
+  trips it.
+
+## Collinear regressors: remaining estimators
+
+- `iv` and `gmm` raise `CollinearityError` rather than omitting, because
+  Stata's choice of which regressor or instrument to drop depends on its
+  exogenous/endogenous ordering. Port that ordering (`ivregress` drops
+  collinear exogenous regressors first, then instruments) and check it
+  against a Stata fixture with a duplicated control and a duplicated
+  instrument.
+- `did`, `event_study`, `abond`, `did_sa` and `did_gardner` keep their own
+  handling (`did_sa` already mirrors fixest's sequential projection).
+- The Stata fixture for collinear designs is written
+  (`tests/stata/generate-fixtures/collinear.do`: `regress` and `xtreg, fe`
+  with an exact combination, a duplicated and an absorbed regressor) and its
+  tests skip until `collinear.dta` is generated with Stata and committed.
+
+## Stata fixtures waiting for a Stata run
+
+These `.do` files and their tests are committed; the tests skip until the
+`.dta` is generated and committed (`OE_REGENERATE_FIXTURES=1` with StataMP,
+or run the `.do` from the repo root).
+
+- `boottest.do`: wild cluster restricted bootstrap against Stata `boottest`
+  (needs `ssc install boottest`). Same data and cases as the R
+  `fwildclusterboot` fixture.
+- `collinear.do`: which regressor `regress` and `xtreg, fe` omit.

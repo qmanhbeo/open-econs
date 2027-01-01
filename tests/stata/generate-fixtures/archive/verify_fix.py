@@ -1,5 +1,5 @@
 """Verify m2VZXA fix against real sysgmm.dta fixture."""
-import open_econs as oe
+import verimetrics as vm
 import pandas as pd
 from tests.stata.stata_runner import read_stata
 
@@ -20,7 +20,7 @@ print("-" * 80)
 
 all_ok = True
 for label, (step, robust) in flavors.items():
-    r = oe.abond("y ~ x + z", data=df, entity="entity", time="time",
+    r = vm.abond("y ~ x + z", data=df, entity="entity", time="time",
                   step=step, lags=1, exogenous=["x", "z"],
                   collapse=True, robust=robust, system=True)
     a1_s = S[f"ar1_c_{label}"]

@@ -3,7 +3,7 @@
 Investigation (see hand-off): linearmodels' ``cov_type="kernel"`` maps to its
 ``DriscollKraay`` covariance estimator, which is a period-aggregation
 (Arellano / Driscoll-Kraay) Bartlett-kernel Newey-West long-run variance -- the
-same convention as :func:`open_econs.core.cov.newey_west_cov`. ``PanelContext``
+same convention as :func:`verimetrics.core.cov.newey_west_cov`. ``PanelContext``
 therefore accepts ``"HAC"`` as an alias for ``"kernel"`` in :meth:`driscoll_kraay`
 (``"kernel"`` retained for backward compatibility); they must produce identical
 output, and both must agree with the project's own ``newey_west_cov``.
@@ -13,8 +13,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
-from open_econs.core.cov import _as_int_labels, newey_west_cov
+import verimetrics as vm
+from verimetrics.core.cov import _as_int_labels, newey_west_cov
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +33,7 @@ def df_hac() -> pd.DataFrame:
 
 @pytest.fixture(scope="module")
 def ctx(df_hac):
-    return oe.PanelContext(df_hac, entity="id", time="t")
+    return vm.PanelContext(df_hac, entity="id", time="t")
 
 
 def test_kernel_and_hac_aliases_and_lags(ctx):

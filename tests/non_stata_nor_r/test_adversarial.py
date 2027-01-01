@@ -1,6 +1,6 @@
 """Property-based adversarial tests using hypothesis.
 
-Generate random-valid DataFrames and formulas, asserting that open-econs
+Generate random-valid DataFrames and formulas, asserting that verimetrics
 either returns a sane result or raises a documented error — never an
 unhandled traceback."""
 
@@ -10,7 +10,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-import open_econs as oe
+import verimetrics as vm
 
 # ── strategies ──────────────────────────────────────────────────────
 
@@ -59,7 +59,7 @@ class TestOLSRandom:
         if formula is None:
             return
         try:
-            result = oe.ols(formula, data=df)
+            result = vm.ols(formula, data=df)
         except (ValueError, RuntimeError, np.linalg.LinAlgError):
             return
         except Exception as exc:
@@ -88,7 +88,7 @@ class TestOLSRandom:
         if has_nan:
             df.iloc[0, 0] = np.nan
         try:
-            oe.ols("y ~ x1 + x2", data=df)
+            vm.ols("y ~ x1 + x2", data=df)
         except (ValueError, RuntimeError, np.linalg.LinAlgError):
             return
         except Exception as e:
@@ -120,7 +120,7 @@ def oaxaca_df(draw):
 @given(df=oaxaca_df())
 def test_oaxaca_random(df):
     try:
-        d = oe.oaxaca("y ~ x + g", data=df, by="g")
+        d = vm.oaxaca("y ~ x + g", data=df, by="g")
     except (ValueError, RuntimeError):
         return
     except Exception as e:

@@ -6,7 +6,7 @@ aliases:
   - median_regression
 category: linear
 api:
-  - oe.quantile_reg()
+  - vm.quantile_reg()
 context_api: []
 panel_api: []
 problem: Quantile (including median) regression by Koenker & Bassett (1978): estimate the conditional τ-th quantile of y given x via the check-function loss, with a convention-correct VCE.
@@ -28,12 +28,12 @@ references:
   - Powell (1991), "Estimation of monotonic regression models under quantile restrictions", in Nonparametric and Semiparametric Methods in Econometrics.
 ---
 
-# Quantile Regression — `oe.quantile_reg()` — Stata `qreg` / R `quantreg::rq` Parity
+# Quantile Regression — `vm.quantile_reg()` — Stata `qreg` / R `quantreg::rq` Parity
 
 ## API
 
 ```python
-oe.quantile_reg(formula, data,
+vm.quantile_reg(formula, data,
                 tau=0.5, method="qreg",
                 reps=20, seed=None,
                 se_method="stata", cov_type="nonrobust")
@@ -133,7 +133,7 @@ between-quantile cross-blocks of multi-quantile `sqreg` are out of scope.
 
 ## Stata / R mapping
 
-| open-econs                | Stata                          | R quantreg                          |
+| verimetrics                | Stata                          | R quantreg                          |
 |---------------------------|--------------------------------|-------------------------------------|
 | `quantile_reg(..., tau)`  | `qreg y x, quantile(τ)`        | `rq(y ~ x, tau=τ, method="br")`     |
 | `se_method="stata"`       | `qreg` default `e(V)` (iid)    | — (Stata-only convention)           |

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, fix/synth-cross-os-solver]
+    branches: [main, fix/synth-cross-os-solver, "checks/**"]
   pull_request:
     branches: [main]
   # Called by publish.yml so a release cannot upload before this suite passes.
@@ -38,10 +38,10 @@ jobs:
             mypy-${{ matrix.python-version }}-
 
       - name: Lint with ruff
-        run: ruff check open_econs/
+        run: ruff check verimetrics/
 
       - name: Type-check with mypy
-        run: mypy open_econs/ --ignore-missing-imports
+        run: mypy verimetrics/ --ignore-missing-imports
 
       # Tiering: ONLY the fast path (`pytest -m "not slow and not
       # synth_placebo"`) runs on every push/PR. The `slow` marker (the
@@ -67,7 +67,7 @@ jobs:
           if [ "${{ matrix.python-version }}" = "3.13" ]; then
             echo "cov=" >> "$GITHUB_OUTPUT"
           else
-            echo "cov=--cov=open_econs --cov-report=term-missing" >> "$GITHUB_OUTPUT"
+            echo "cov=--cov=verimetrics --cov-report=term-missing" >> "$GITHUB_OUTPUT"
           fi
 
       # `synth_placebo` is excluded here (in addition to `slow`) per AGENTS.md
@@ -78,14 +78,14 @@ jobs:
       # `pytest`) still runs them in full. Keeping both markers out here makes the
       # 3.10 and 3.13 legs select an identical, deterministic test set.
       - name: Run fast test suite (not slow, not synth_placebo)
-        run: python -m pytest -m "not slow and not synth_placebo" tests/ ${{ steps.covflag.outputs.cov }} -v --tb=short
+        run: python -m pytest -m "not slow and not synth_placebo" tests/ ${{ steps.covflag.outputs.cov }} -v --tb=short -rs
 
   # The declared lower bounds in pyproject.toml are a promise: this leg installs
   # exactly those minimum versions (uv's `lowest-direct` resolution) on the
   # oldest supported Python and runs the same fast suite.  The `test` job above
   # resolves to the newest releases, so together they cover both ends of every
   # dependency range.  The pyfixest, statsmodels and arch adapters
-  # (open_econs/_internal/pyfixest_compat.py, ardl.py, oaxaca.py, unitroot.py)
+  # (verimetrics/_internal/pyfixest_compat.py, ardl.py, oaxaca.py, unitroot.py)
   # have branches for both ends; this is where the old branches run.
   test-min-deps:
     runs-on: ubuntu-latest
@@ -104,4 +104,39 @@ jobs:
           uv pip list --system | grep -E -i "^(numpy|pandas|scipy|statsmodels|formulaic|linearmodels|pyfixest|arch|jinja2) "
 
       - name: Run fast test suite (not slow, not synth_placebo)
-        run: python -m pytest -m "not slow and not synth_placebo" tests/ -q --tb=short
+        run: python -m pytest -m "not slow and not synth_placebo" tests/ -q --tb=short -rs
+
+  # The same build and installed-wheel check that publish.yml runs before
+  # uploading, on every push, so a stale smoke script or a packaging slip shows
+  # up here instead of in a release run.
+  wheel-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        run: |
+          pip install build
+          python -m build
+
+      - name: Smoke test installed wheel
+        shell: bash
+        run: |
+          shopt -s nullglob
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          if [[ ${#wheels[@]} -ne 1 ]]; then
+            echo "Expected exactly one built wheel, found ${#wheels[@]}" >&2
+            exit 1
+          fi
+          smoke_dir=$(mktemp -d "$RUNNER_TEMP/verimetrics-smoke.XXXXXX")
+          python -m venv "$smoke_dir/venv"
+          cd "$smoke_dir"
+          venv_python="$smoke_dir/venv/bin/python"
+          "$venv_python" -I -m pip install "${wheels[0]}"
+          "$venv_python" -I -m pip check
+          "$venv_python" -I "$GITHUB_WORKSPACE/.github/scripts/smoke_wheel.py"

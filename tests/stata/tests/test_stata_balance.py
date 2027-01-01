@@ -1,7 +1,7 @@
 """Stata parity tests for Covariate Balance (Welch t-tests).
 
 Stata fixture has been regenerated with ``unequal`` (Welch) variance and
-sign convention ``treated − control``, matching ``open_econs.balance()``.
+sign convention ``treated − control``, matching ``verimetrics.balance()``.
 """
 
 from __future__ import annotations

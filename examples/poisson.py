@@ -1,15 +1,15 @@
 """Poisson / PPML with robust and cluster-robust standard errors.
 
-oe.poisson wraps pyfixest's fepois and requires fixed effects
+vm.poisson wraps pyfixest's fepois and requires fixed effects
 (fixed_effects= or entity=/time=). convention selects the small-sample
 convention: 'stata' (default, matches Stata ppmlhdfe) or 'r' (matches
-R fixest). All computation uses the open-econs Python API only.
+R fixest). All computation uses the verimetrics Python API only.
 """
 
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as vm
 
 rng = np.random.default_rng(7)
 n_firm = 12
@@ -30,14 +30,14 @@ df = pd.DataFrame({"y": y, "x1": x1, "x2": x2, "firm": firm, "year": year})
 print("=" * 70)
 print("Poisson PML (PPML) with fixed effects, robust (HC1) SEs")
 print("=" * 70)
-pois_hc1 = oe.poisson("y ~ x1 + x2", data=df,
+pois_hc1 = vm.poisson("y ~ x1 + x2", data=df,
                      fixed_effects=["firm", "year"], vcov="HC1")
 print(pois_hc1.summary())
 
 print("=" * 70)
 print("PPML with cluster-robust SEs (by firm), Stata vcov convention")
 print("=" * 70)
-pois_clust = oe.poisson("y ~ x1 + x2", data=df,
+pois_clust = vm.poisson("y ~ x1 + x2", data=df,
                         fixed_effects=["firm", "year"],
                         cluster="firm", convention="stata")
 print(pois_clust.summary())

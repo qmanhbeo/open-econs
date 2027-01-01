@@ -260,7 +260,7 @@ timings on real CI runners (see run `29259559738`, Py3.12/3.13 × with/without
 
 | File | Change |
 |------|--------|
-| `open_econs/models/causal/synth.py` | L2 ridge in `_solve_w()` when `N > P`; multi-start inner QP; multi-method V-optimization (`_optimize_v`) |
+| `verimetrics/models/causal/synth.py` | L2 ridge in `_solve_w()` when `N > P`; multi-start inner QP; multi-method V-optimization (`_optimize_v`) |
 | `tests/test_synth.py` | Rank-deficient test xfail-gated (`:530`); `test_synth_predict_plot_stubs` optimized via lightweight `SynthResult`; **shared module-scoped `synth()` fixture for the 6 `SynthResult` contract tests**; `test_synth_immutability` moved to `slow` |
 | `tests/test_synth_placebo.py` | Donor-exclusion logic (Component 2); 4 tests marked `@pytest.mark.slow`; `test_placebo_immutability` moved to `slow`; plot-stub + 2 consistency/shape tests optimized; `test_placebo_time_returns_placebo_result` switched to `_make_panel_small` |
 | `tests/test_gmm.py` | `test_hansen_j_size_and_power`: `R` 500 → 300 (size tolerance widened to match) |

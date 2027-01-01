@@ -1,7 +1,7 @@
 # Poisson Fixed-Effects (PPML) Regression in Python — Stata `ppmlhdfe` / R `fixest::fepois` Parity
 
-`open-econs` implements **Poisson pseudo-maximum-likelihood (PPML) regression
-with high-dimensional fixed-effect absorption** via `oe.poisson()`, wrapping
+`verimetrics` implements **Poisson pseudo-maximum-likelihood (PPML) regression
+with high-dimensional fixed-effect absorption** via `vm.poisson()`, wrapping
 `pyfixest.fepois` and reconciled to Stata's SSC `ppmlhdfe` (Correia, Guimarães &
 Zylkin 2020) and R's `fixest::fepois` (Bergé 2018) to a numeric tolerance of
 `1e-6`. This is the standard estimator for count outcomes and for
@@ -47,7 +47,7 @@ the point estimates):
    `z_i = η_i + (y_i − μ_i)/μ_i` and weights `w_i = μ_i`.
 2. Each IRLS step is a **weighted least squares** problem with the FE absorbed
    by **alternating projections** (Guimarães & Portugal 2010; Correia 2017) —
-   the same demeaning core OE already uses for `oe.fe()` (pyfixest backend).
+   the same demeaning core OE already uses for `vm.fe()` (pyfixest backend).
 3. Iterate to convergence (`iwls_tol`, default `1e-8`).
 
 Separation (regressors that perfectly predict `y_i = 0`) is detected and the
@@ -92,7 +92,7 @@ the small-sample scale `c` is a product of up to three pieces:
 
 ### 2.3 OE decision (rule 15 toggle)
 
-`oe.poisson()` exposes **`vcov_backend`**:
+`vm.poisson()` exposes **`vcov_backend`**:
 
 - **`vcov_backend="fixest"` (DEFAULT)** — `pyfixest.fepois` defaults; matches R
   `fixest::fepois` to `1e-6`. Chosen as default because OE's compute backend
@@ -117,7 +117,7 @@ robust factor. fixest/pyfixest — even with
 **algorithm-level divergence**, not a recoverable ssc toggle — so OE wraps
 ppmlhdfe's exact bread (rule 15 option a) rather than exposing a toggle.
 
-**OE implementation** (`open_econs/models/limited/poisson.py::
+**OE implementation** (`verimetrics/models/limited/poisson.py::
 `_ppmlhdfe_robust_vcov`): for `vcov_backend="stata"` with `cluster=None`, the
 reported SE is
 
@@ -175,10 +175,10 @@ open parity item** until three-way separation behaviour is tested; see
 ## 5. Usage (Stata-manual style)
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 
 # Poisson FE, cluster-robust SE matching R fixest (default)
-r = oe.poisson("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"], cluster="firm")
+r = vm.poisson("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"], cluster="firm")
 r.tidy()          # coef table on log scale
 r.summary()
 r.irr()           # incidence-rate ratios exp(beta)
@@ -186,7 +186,7 @@ r.margins()       # average marginal effects on the count scale
 r.predict()       # fitted conditional means mu_i
 
 # Match Stata ppmlhdfe cluster SE exactly
-r_stata = oe.poisson(
+r_stata = vm.poisson(
     "y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
     cluster="firm", vcov_backend="stata",
 )

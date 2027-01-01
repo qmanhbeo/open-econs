@@ -13,7 +13,7 @@ These tests therefore assert only the *internal-consistency* floor:
   (d) ``cov_type="HAC"`` without ``lags`` raises a clear ``ValueError``.
 
 They do NOT assert parity with any external estimator. See
-``open_econs.models.causal.did_cs`` for the full caveat.
+``verimetrics.models.causal.did_cs`` for the full caveat.
 """
 
 import warnings
@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 
 def _sim_staggered(tau=2.0, n=200, T=6, seed=0):
@@ -42,7 +42,7 @@ def _sim_staggered(tau=2.0, n=200, T=6, seed=0):
 
 
 def _fit(df, **kw):
-    return oe.did_cs(df, outcome="y", entity="entity", time="time", treatment="treat", **kw)
+    return vm.did_cs(df, outcome="y", entity="entity", time="time", treatment="treat", **kw)
 
 
 def test_hac_lags0_equals_cluster_se():

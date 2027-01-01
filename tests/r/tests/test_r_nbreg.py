@@ -1,7 +1,7 @@
-"""R parity tests for ``oe.nbreg`` (NB2, pooled + fixed effects).
+"""R parity tests for ``vm.nbreg`` (NB2, pooled + fixed effects).
 
 Source-verified against R ``fixest::fenegbin`` (FE NB2) and R ``MASS::glm.nb``
-(pooled NB2).  ``oe.nbreg(dispersion="const")`` reproduces the textbook NB2
+(pooled NB2).  ``vm.nbreg(dispersion="const")`` reproduces the textbook NB2
 gamma-Poisson mixture to ``1e-6`` on coefficients, ``theta = 1/alpha``, and
 log-likelihood.  See ``methodology/limited/nbreg.md``.
 
@@ -18,7 +18,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs.models.limited.nbreg import nbreg
+from verimetrics.models.limited.nbreg import nbreg
 
 from ..r_runner import read_r
 

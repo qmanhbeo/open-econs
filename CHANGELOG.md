@@ -2,6 +2,87 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **`fe` crashed on panels with singleton groups** (an entity observed
+  once), with "Length of values does not match length of index": pyfixest
+  drops singletons by default and the result no longer lined up with the
+  data. `fe` now keeps them, as Stata `xtreg` and R `fixest::feols` do; the
+  slopes are unchanged and `nobs`, the group count and clustered standard
+  errors follow Stata. Found by reproducing the [XT] xtreg manual example.
+
+### Documentation
+
+- **Parity page** (`docs/parity.md`): every Stata and R reference check,
+  with the command it is compared against, the number of tests and the
+  tolerances, and a list of what is not checked yet. It is generated from
+  the tests (`.github/scripts/build_parity_page.py`), and a test fails when
+  it is out of date.
+- **Quickstart for Stata users** (`docs/tutorials/quickstart_stata.md`): a
+  first regression in five minutes, with the Stata command beside each
+  call. It runs in CI with the other tutorials.
+- The quantile regression reference tests now carry the `stata` / `r`
+  markers, so `pytest -m "stata or r"` runs them.
+- **Stata checks without a Stata run.** Collinear designs are now checked
+  against live Stata fixtures of the reduced model (Stata omits the later
+  collinear regressor, [P] _rmcoll) and against the printed [XT] xtreg
+  manual example on `nlswork` (downloaded at test time). The parity page
+  labels each row by how its Stata side is checked.
+
+## [2.0.0] - 2027-01-01
+
+2.0 makes every breaking change at once so the 2.x line can stay stable:
+robust standard errors by default, one `vcov=` argument, keyword-only
+options, one set of `tidy()` columns, typed errors, and Stata/R-style
+handling of collinear regressors. It adds `vm.etable()` and `vm.boottest()`.
+Upgrading: [docs/migrating_to_2.0.md](docs/migrating_to_2.0.md).
+
+### Renamed
+
+- **open-econs is now verimetrics.** The PyPI package is `verimetrics`, the
+  import is `import verimetrics as vm` (was `import open_econs as oe`, the
+  same alias another Python econometrics project uses), and the base error
+  is `VerimetricsError`. The `open-econs` package stays on PyPI at 1.x and
+  warns on import that the project moved.
+
+### Added
+
+- **`vm.boottest()`: wild cluster bootstrap for few clusters.** The wild
+  cluster restricted bootstrap p-value and confidence interval for one
+  coefficient after `ols` or `fe` with one-way clustering, as Stata
+  `boottest` and R `fwildclusterboot` compute them. With few clusters all
+  sign vectors are enumerated, so the p-value is exact. Checked against R
+  `fwildclusterboot` 0.14.3: p-values equal, t statistics to 1e-14,
+  interval bounds to 1e-9, including a fixed effect not nested in the
+  clusters. Rademacher, Webb and Mammen weights.
+- **R fixtures built on GitHub runners.** Pushing a `fixtures/*` branch runs
+  the R generators and commits their output to that branch
+  (`.github/workflows/r-fixtures.yml`).
+- **`vm.etable()`: regression tables for papers.** Put several results side
+  by side, with significance stars, standard errors in parentheses,
+  observations, fixed effects, R² and the standard-error type. Print it as
+  text or export it with `.to_latex()` (booktabs), `.to_markdown()`,
+  `.to_html()` or `.to_frame()`. Options: `names`, `labels`, `keep`,
+  `drop`, `stats`, `stars` (default 10/5/1 percent) and `digits`. The
+  numbers are exactly those of each result's `tidy()`.
+
+### Documentation
+
+- **Every tutorial runs on 2.0.** The OLS, FE, IV, DiD, RDD, PSM,
+  synthetic-control and Applied Micro Tour tutorials were rewritten for the
+  2.0 API (most no longer ran), and a test now executes every Python block
+  in the tutorials and the README. The Colab notebook is generated from the
+  Markdown tour (`.github/scripts/md_to_notebook.py`).
+- **Migration page:** `docs/migrating_to_2.0.md` lists every 2.0 change.
+  The Stata and R cheat sheets and the API stability policy are updated.
+
+### Changed
+
+- `oaxaca(..., by="g")` no longer needs `g` in the formula, as Stata's
+  `oaxaca y x, by(g)`. The result equals writing `g` at the end.
+- `rdd` warns when CCT bandwidths are requested but `rdrobust` is not
+  installed, instead of falling back to IK silently.
+
 ### 2.0 (breaking): one covariance argument, robust defaults
 
 2.0 makes every breaking change at once; a migration page lists them all.
@@ -32,7 +113,7 @@ This part covers standard errors.
   Stata robust and cluster checks now pass at 1e-6 (they allowed 1e-3).
 - **Fix:** `ols(cluster=["firm"])` (a one-element list) silently used HC2;
   it now clusters on `firm`, the same as `cluster="firm"`.
-- **Removed:** `oe.Context` (use the top-level functions, or `PanelContext` /
+- **Removed:** `vm.Context` (use the top-level functions, or `PanelContext` /
   `TimeSeriesContext` for panel and time-series structure), the
   `PanelContext.ols/logit/probit` pass-throughs, and the deprecated
   `staggered_did` / `did_sun_abraham` aliases (use `did_cs` / `did_sa`).
@@ -43,8 +124,8 @@ This part covers standard errors.
   positionally and every other argument by keyword; data-first estimators
   (`did_cs`, `did_sa`, `did_gardner`, `rdd`, `density_test`, `psm`, `cem`,
   `balance`, `synth`, `ardl_fit`, `uecm_fit`, `ardl_select_order`) take
-  only `data` positionally. `oe.rdd(df, "y", "x", 0.0)` becomes
-  `oe.rdd(df, outcome="y", running="x", cutoff=0.0)`.
+  only `data` positionally. `vm.rdd(df, "y", "x", 0.0)` becomes
+  `vm.rdd(df, outcome="y", running="x", cutoff=0.0)`.
 - **One name per concept.** The outcome column is `outcome=` everywhere
   (was `y=` in `did_cs`, `did_sa`, `did_gardner`, `rdd` and the ARDL
   functions); bootstrap replications are `reps=` (was `bootstrap_n=` in
@@ -85,6 +166,47 @@ This part covers standard errors.
   which treated every regressor as endogenous and warned since 1.x; write
   `y ~ 1 | x ~ z`. The dict-returning `OLSResult.diagnostics()`; use
   `diagnostics_table()`.
+
+### 2.0 (breaking): typed errors, collinear regressors, result metadata
+
+- **Typed errors and warnings** in `oe` (and `verimetrics.errors`):
+  `SpecificationError` and `DataError` (both `ValueError`),
+  `CollinearityError` and `ConvergenceError` (both `RuntimeError`), all
+  under `VerimetricsError`; `RowsDroppedWarning` (a `RuntimeWarning`),
+  `CollinearityWarning` and `ConventionWarning`. Existing `except
+  ValueError` / `except RuntimeError` clauses still catch them. One
+  exception moves: "Too few observations" is now a `DataError` (was a
+  `RuntimeError`).
+- **Collinear regressors are omitted, as Stata and R do.** `ols`, `fe`,
+  `logit`, `probit`, `mlogit`, `poisson`, `nbreg`, `tobit`, `ologit`,
+  `oprobit` and `quantile_reg` keep regressors in formula order and omit a
+  later one that is an exact linear combination of earlier ones (or, with
+  fixed effects, absorbed by them). They warn with `CollinearityWarning`,
+  list the names in `result.omitted` and in `summary()`, and
+  `collinear="raise"` stops with `CollinearityError` instead.
+  `iv` and `gmm` raise `CollinearityError` naming the collinear regressors
+  or instruments.
+- **Fix: collinear regressors no longer give wrong numbers or crashes.**
+  `nbreg`, `tobit`, `quantile_reg` and `gmm` returned arbitrary
+  coefficients for an unidentified model without any message; `fe` and
+  `poisson` failed with an unrelated pandas error when pyfixest dropped a
+  regressor; `ols`, `logit`, `probit` and `mlogit` refused the model.
+- **Fix: `logit`, `probit` and `mlogit` raise `ConvergenceError`** when the
+  likelihood maximisation stops before converging. They used to return the
+  last iterate with only statsmodels' warning, where Stata stops with
+  "convergence not achieved".
+- **Few-clusters warning.** A fit with cluster-robust standard errors on
+  fewer than 30 clusters warns with `FewClustersWarning` (Cameron and
+  Miller 2015); Stata and R are silent. The numbers are unchanged.
+- **No silent zero standard errors.** A clearly negative estimated variance
+  (possible with multi-way clustering or a near-singular design) used to be
+  clamped to 0, reporting a standard error of 0; it is now NaN with a
+  `NumericalWarning` naming the coefficient. Rounding-level negatives still
+  read as 0.
+- **Result metadata:** every result has `omitted` (a tuple, empty when
+  nothing was dropped), `n_dropped` (rows of `data` the fit did not use, for
+  the formula estimators; `None` elsewhere) and `convention` (`"stata"` /
+  `"r"` where `convention=` exists, `None` elsewhere).
 
 ### Dependencies
 

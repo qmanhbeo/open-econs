@@ -20,8 +20,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from open_econs.models.causal.balance import balance as _balance
-from open_econs.models.causal.cem import _fd_breaks, _sturges_breaks, cem
+from verimetrics.models.causal.balance import balance as _balance
+from verimetrics.models.causal.cem import _fd_breaks, _sturges_breaks, cem
 
 FIXTURE = "tests/stata/fixtures/inputs/df_cem.csv"
 AUTOCUTS_FIXTURE = "tests/stata/fixtures/inputs/df_cem_autocuts.csv"

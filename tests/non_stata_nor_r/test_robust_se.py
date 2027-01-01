@@ -1,4 +1,4 @@
-"""Multi-way cluster and panel-HAC SEs for ``oe.ols``.
+"""Multi-way cluster and panel-HAC SEs for ``vm.ols``.
 
 One-way cluster, HC1 and time-series HAC (both ``hac_adjust`` branches) are
 pinned against Stata in ``tests/stata/tests/test_stata_ols.py``.
@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 import statsmodels.api as sm
 
-import open_econs as oe
+import verimetrics as vm
 
 
 def _make_panel(n=50, T=6, seed=1):
@@ -55,7 +55,7 @@ def _manual_minik(Xv, resid, groups):
                          ids=["two_way", "three_way"])
 def test_multiway_cluster_matches_manual_minik(clusters):
     df = _make_panel()
-    r = oe.ols("y ~ x + z", data=df, cluster=clusters)
+    r = vm.ols("y ~ x + z", data=df, cluster=clusters)
     Xv = sm.add_constant(df[["x", "z"]]).values
     resid = sm.OLS(df["y"], Xv).fit().resid.values
     groups = [df[c].values.astype(int) for c in clusters]
@@ -70,16 +70,16 @@ def test_hac_adjust_lags0_matches_hc1():
     x = rng.normal(size=n)
     y = 0.5 * x + rng.normal(size=n)
     df = pd.DataFrame({"y": y, "x": x, "time": np.arange(n)})
-    r_hac = oe.ols("y ~ x", data=df, vcov="HAC", lags=0, time="time", hac_adjust=True)
-    r_hc1 = oe.ols("y ~ x", data=df, vcov="HC1")
+    r_hac = vm.ols("y ~ x", data=df, vcov="HAC", lags=0, time="time", hac_adjust=True)
+    r_hc1 = vm.ols("y ~ x", data=df, vcov="HC1")
     np.testing.assert_allclose(r_hac.std_errors.values, r_hc1.std_errors.values, rtol=1e-10)
 
 
 def test_hac_adjust_panel_cluster():
     df = _make_panel(n=10, T=12, seed=7)
-    r0 = oe.ols("y ~ x + z", data=df, vcov="HAC", lags=1, time="time",
+    r0 = vm.ols("y ~ x + z", data=df, vcov="HAC", lags=1, time="time",
                 cluster="firm", hac_adjust=False)
-    r1 = oe.ols("y ~ x + z", data=df, vcov="HAC", lags=1, time="time",
+    r1 = vm.ols("y ~ x + z", data=df, vcov="HAC", lags=1, time="time",
                 cluster="firm", hac_adjust=True)
     assert np.all(np.isfinite(r0.std_errors.values))
     assert "HAC(1)" in r0.vcov_label

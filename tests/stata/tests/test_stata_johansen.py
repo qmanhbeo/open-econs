@@ -30,7 +30,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -46,7 +46,7 @@ RTOL = 1e-6
 
 @functools.cache
 def _johansen(case: int):
-    return oe.johansen_cointegration(DF_VAR_INPUT, case=case, k_ar_diff=1, signif=0.05)
+    return vm.johansen_cointegration(DF_VAR_INPUT, case=case, k_ar_diff=1, signif=0.05)
 
 
 @pytest.mark.parametrize(

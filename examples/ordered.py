@@ -1,6 +1,6 @@
 """Ordered logit with robust standard errors.
 
-oe.ologit fits a proportional-odds ordered logit. The dependent variable
+vm.ologit fits a proportional-odds ordered logit. The dependent variable
 must be an integer-coded ordered variable with at least 3 levels. vcov
 selects iid (OIM) / HC0 / HC1 / HC2 / HC3. Python API only.
 """
@@ -8,7 +8,7 @@ selects iid (OIM) / HC0 / HC1 / HC2 / HC3. Python API only.
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as vm
 
 rng = np.random.default_rng(11)
 n = 45
@@ -24,12 +24,12 @@ df = pd.DataFrame({"y": y, "x1": x1, "x2": x2})
 print("=" * 70)
 print("Ordered logit, nonrobust (OIM) SEs")
 print("=" * 70)
-ologit_oim = oe.ologit("y ~ x1 + x2", data=df, vcov="iid")
+ologit_oim = vm.ologit("y ~ x1 + x2", data=df, vcov="iid")
 print(ologit_oim.summary())
 print("cutpoints:", dict(ologit_oim.cutpoints))
 
 print("=" * 70)
 print("Ordered logit with HC1 (robust) SEs")
 print("=" * 70)
-ologit_hc1 = oe.ologit("y ~ x1 + x2", data=df, vcov="HC1")
+ologit_hc1 = vm.ologit("y ~ x1 + x2", data=df, vcov="HC1")
 print(ologit_hc1.summary())

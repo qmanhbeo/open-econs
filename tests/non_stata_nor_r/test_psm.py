@@ -5,8 +5,8 @@ import pandas as pd
 import pytest
 from scipy.spatial import cKDTree as _cKDTree
 
-from open_econs.models.causal.balance import balance as _balance
-from open_econs.models.causal.psm import (
+from verimetrics.models.causal.balance import balance as _balance
+from verimetrics.models.causal.psm import (
     _compute_ai_variance,
     _compute_local_cov,
     _count_matches,

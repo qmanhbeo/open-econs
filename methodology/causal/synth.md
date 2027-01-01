@@ -2,18 +2,18 @@
 
 ## Usage
 
-`oe.synth()` fits the Abadie-Diamond-Hainmueller synthetic control point
+`vm.synth()` fits the Abadie-Diamond-Hainmueller synthetic control point
 estimator: it returns the donor weights `W`, predictor weights `V`, the
 pre-/post-treatment MSPE, and the treated/synthetic/gap path. The core estimator
 is checked against R `Synth` (primary reference) and Stata `synth` (secondary).
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 
 # `data` must be a balanced long-format panel with an outcome, an entity id,
 # and a time id column. `pre_period` is the last pre-treatment period
 # (inclusive); `post_period` is the first post-treatment period (inclusive).
-result = oe.synth(
+result = vm.synth(
     data=df,
     outcome="gdp",
     treated_unit="A",
@@ -33,7 +33,7 @@ print(result.gap_path)
 print(result.pre_mspe, result.post_mspe)
 ```
 
-Optional arguments (see `open_econs/models/causal/synth.py`):
+Optional arguments (see `verimetrics/models/causal/synth.py`):
 - `entity` / `time` (default `"entity"` / `"time"`): column names for the unit
   and time identifiers.
 - `predictors`: explicit covariate columns aggregated by their pre-treatment mean
@@ -44,7 +44,7 @@ Optional arguments (see `open_econs/models/causal/synth.py`):
 ## Performance / parallelism (2026-07-17)
 
 ### Where the time goes
-`oe.abond`? No — this is about `synth` permutation inference. `placebo_space` and
+`vm.abond`? No — this is about `synth` permutation inference. `placebo_space` and
 `placebo_time` each call `synth()` **once per donor unit** (space) or **once per
 candidate pre-treatment date** (time). A single `synth()` fit is ~1.4 s on this
 machine (N=12, 2 predictors) because the nested V-optimization (`_optimize_v` →

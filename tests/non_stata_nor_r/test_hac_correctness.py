@@ -1,10 +1,10 @@
 """Cross-validation of Newey-West HAC standard errors against statsmodels.
 
-These tests need no Stata/R binary -- they compare open-econs' ``ols(...,
+These tests need no Stata/R binary -- they compare verimetrics' ``ols(...,
 cov_type="HAC")`` against statsmodels' ``OLS.fit(cov_type="HAC")`` (which
 delegates to ``statsmodels.stats.sandwich_covariance.cov_hac_simple``).
 
-Convention under test (see ``open_econs/models/linear/ols.py`` and the
+Convention under test (see ``verimetrics/models/linear/ols.py`` and the
 Stata/statsmodels source cross-checks in the hand-off report):
   * ``hac_adjust=False`` (default)  == statsmodels default ``use_correction=False``
     == original Newey & West (1987) Bartlett-kernel HAC, no N/(N-K) factor.
@@ -24,7 +24,7 @@ import pandas as pd
 import pytest
 import statsmodels.api as sm
 
-import open_econs as oe
+import verimetrics as vm
 
 
 def _ar1_data(n: int = 220, rho: float = 0.55, seed: int = 7) -> pd.DataFrame:
@@ -47,7 +47,7 @@ def test_hac_matches_statsmodels(hac_adjust: bool) -> None:
     df = _ar1_data()
     X = sm.add_constant(df[["x1", "x2"]])
     for lags in (1, 3, 5):
-        oe_r = oe.ols(
+        oe_r = vm.ols(
             "y ~ x1 + x2", data=df, vcov="HAC", lags=lags,
             time="time", hac_adjust=hac_adjust,
         )
@@ -62,4 +62,4 @@ def test_hac_requires_lags() -> None:
     """Newey-West HAC must error without an explicit lag (Stata-style)."""
     df = _ar1_data()
     with pytest.raises(ValueError):
-        oe.ols("y ~ x1 + x2", data=df, vcov="HAC", time="time")
+        vm.ols("y ~ x1 + x2", data=df, vcov="HAC", time="time")

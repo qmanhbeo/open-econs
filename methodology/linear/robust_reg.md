@@ -9,7 +9,7 @@ aliases:
   - rreg
 category: linear
 api:
-  - oe.robust_reg()
+  - vm.robust_reg()
 context_api: []
 panel_api: []
 problem: outlier- and heteroskedasticity-resistant linear estimation
@@ -30,7 +30,7 @@ references:
 
 # Robust Regression (M- and MM-Estimators) in Python — Stata `rreg` / R `MASS::rlm` Parity
 
-> **Estimator summary**: open-econs `robust_reg()` fits a linear model resistant
+> **Estimator summary**: verimetrics `robust_reg()` fits a linear model resistant
 > to outliers and heteroskedasticity using redescending M-estimators of
 > regression with the Tukey biweight (bisquare) ψ function (`c = 4.685`).
 > **Stata `rreg` is the primary parity target** (default `parity="stata"`);
@@ -156,12 +156,12 @@ iteration to machine precision.
 > committed R ground-truth fixture `tests/r/fixtures/expected/rreg.json` on
 > coefficients, standard errors, and per-observation weights to **1e-6**
 > (rule 2 — nothing loosened). R is now used *only offline* to regenerate that
-> committed fixture (dev-only utility `open_econs/core/_rlm_r.py`, no longer
+> committed fixture (dev-only utility `verimetrics/core/_rlm_r.py`, no longer
 > imported by the library).
 
 This branch is a distinct parity convention from the default Stata `rreg`
 branch (rule 15). It is implemented in
-`open_econs/models/linear/robust_reg.py` by `_rlm_branch`,
+`verimetrics/models/linear/robust_reg.py` by `_rlm_branch`,
 `_rlm_s_estimate`, `_rlm_mm_mstep`, and `_rlm_m_mstep`, driven by R's own
 bisquare ψ definition.
 
@@ -256,15 +256,15 @@ V \;=\; (X'X)^{-1}\, s^2 .
 #### Usage
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 
 # bisquare MM-estimator == MASS::rlm(y~x1+x2, method="MM",
 #   psi=psi.bisquare, init="ls", scale.est="MAD")  -> 1e-6, no R needed
-r = oe.robust_reg("y ~ x1 + x2", data=df, parity="rlm")
+r = vm.robust_reg("y ~ x1 + x2", data=df, parity="rlm")
 
 # plain bisquare M-estimator == MASS::rlm(..., method="M", psi=psi.bisquare,
 #   scale.est="MAD")  -> 1e-6, no R needed
-r_m = oe.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")
+r_m = vm.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")
 ```
 
 Both calls run in pure Python and reproduce
@@ -380,7 +380,7 @@ encoded in `_stata_rreg_fit`:
 
 ### Technical Deviations from External Software
 
-| Feature | open-econs (`parity="stata"`) | open-econs (`parity="rlm"`) | Stata `rreg` | R `MASS::rlm` |
+| Feature | verimetrics (`parity="stata"`) | verimetrics (`parity="rlm"`) | Stata `rreg` | R `MASS::rlm` |
 |---------|-----------|-----------|--------------|---------------|
 | Point estimate | bisquare M (rreg.ado v3.5.0) | bisquare MM | bisquare M | bisquare MM |
 | Coef agreement | < 3e-10 vs Stata | exact vs R (1e-6) | ground truth | exact (vs OE rlm) |
@@ -430,7 +430,7 @@ launched at runtime**:
 * `parity="rlm"` — `_rlm_branch` / `_rlm_s_estimate` / `_rlm_mm_mstep` /
   `_rlm_m_mstep` (re-implementation of `MASS::rlm`); matches R to 1e-6.
 
-`open_econs/core/_rlm_r.py` (which shells out to `MASS::rlm` via `Rscript` and
+`verimetrics/core/_rlm_r.py` (which shells out to `MASS::rlm` via `Rscript` and
 parses a JSON payload) is retained **only as a dev-only/offline utility** to
 regenerate the committed R fixture `tests/r/fixtures/expected/rreg.json`. It is
 **no longer imported by the library** and is never used to fit a model.
@@ -439,26 +439,26 @@ regenerate the committed R fixture `tests/r/fixtures/expected/rreg.json`. It is
 
 ### Stata
 
-| open-econs | Stata | Notes |
+| verimetrics | Stata | Notes |
 |------------|-------|-------|
-| `oe.robust_reg("y ~ x1 + x2", data=df)` | `rreg y x1 x2` | bisquare M, c=4.685, Huber init; coefs + SEs match to < 3e-10 |
-| `oe.robust_reg("y ~ x1 + x2", data=df, vcov="stata")` | `rreg` `e(V)` | Bias-correction OLS VCE; SEs match to < 3e-10 |
+| `vm.robust_reg("y ~ x1 + x2", data=df)` | `rreg y x1 x2` | bisquare M, c=4.685, Huber init; coefs + SEs match to < 3e-10 |
+| `vm.robust_reg("y ~ x1 + x2", data=df, vcov="stata")` | `rreg` `e(V)` | Bias-correction OLS VCE; SEs match to < 3e-10 |
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
-| `oe.robust_reg("y ~ x1 + x2", data=df, method="mm", parity="rlm")` | `MASS::rlm(y~x1+x2, method="MM", psi=psi.bisquare, init="ls", scale.est="MAD")` | Exact to 1e-6 |
-| `oe.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")` | `MASS::rlm(y~x1+x2, method="M", psi=psi.bisquare, scale.est="MAD")` | Exact to 1e-6 |
+| `vm.robust_reg("y ~ x1 + x2", data=df, method="mm", parity="rlm")` | `MASS::rlm(y~x1+x2, method="MM", psi=psi.bisquare, init="ls", scale.est="MAD")` | Exact to 1e-6 |
+| `vm.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")` | `MASS::rlm(y~x1+x2, method="M", psi=psi.bisquare, scale.est="MAD")` | Exact to 1e-6 |
 
 ## API Examples
 
 ### Default Stata `rreg` parity (primary product promise)
 
 ```python
-import open_econs as oe
+import verimetrics as vm
 
-r = oe.robust_reg("y ~ x1 + x2", data=df)   # parity="stata" by default
+r = vm.robust_reg("y ~ x1 + x2", data=df)   # parity="stata" by default
 print(r.tidy())
 print(r.summary())
 ```
@@ -466,13 +466,13 @@ print(r.summary())
 ### R-exact covariance (validated 1e-6 branch)
 
 ```python
-r = oe.robust_reg("y ~ x1 + x2", data=df, parity="rlm")
+r = vm.robust_reg("y ~ x1 + x2", data=df, parity="rlm")
 ```
 
 ### Plain bisquare M-estimator
 
 ```python
-r = oe.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")
+r = vm.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")
 ```
 
 ### Outlier diagnostics
@@ -491,12 +491,12 @@ low_weight = r.weights[r.weights < 0.1].index.tolist()
    is **resolved** (2026-07-19). The pure-Python re-implementation of
    `rreg.ado` v3.5.0 reproduces `e(b)` and `e(V)` to < 3e-10. The two
    parity-critical subtleties (carry-out weight; `lambda`'s zero-weight `N`) are
-   documented above and in `open_econs/models/linear/robust_reg.py`. Use
+   documented above and in `verimetrics/models/linear/robust_reg.py`. Use
    `parity="rlm"` for validated R `MASS::rlm` 1e-6 parity.
 3. **No R dependency**: BOTH parity branches are pure-Python. `parity="rlm"`
    is a self-contained port of `MASS::rlm` (no R launched at runtime), matching
    the committed R fixture to 1e-6. R is used only offline (dev-only
-   `open_econs/core/_rlm_r.py`) to regenerate that fixture.
+   `verimetrics/core/_rlm_r.py`) to regenerate that fixture.
 4. **No clustering / HAC**: only the bisquare robust sandwich is provided.
 
 ## References

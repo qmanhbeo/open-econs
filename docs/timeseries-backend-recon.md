@@ -173,7 +173,7 @@ unit-root CV decision (§1,§2) is settled.**
 - Report **MacKinnon (1994) p-values** as the cross-check anchor (agrees with
   Stata) and label the CV table's vintage explicitly in `summary()`.
 
-*Recon performed 2026-07-14. No source files under `open_econs/` were modified
+*Recon performed 2026-07-14. No source files under `verimetrics/` were modified
 by this recon except this document.*
 
 ---
@@ -274,4 +274,4 @@ GARCH) -- none is an unexplained tolerance relax. The genuine MLE invariant
 diverge, because the likelihood does not identify them that tightly.
 
 *Audit performed 2026-07-15. Only test tolerances and this document were modified;
-no `open_econs/` source was changed.*
+no `verimetrics/` source was changed.*

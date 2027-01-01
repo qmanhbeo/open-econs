@@ -1,4 +1,4 @@
-"""Backend tests for ``oe.tobit`` (hand-rolled censored-normal MLE).
+"""Backend tests for ``vm.tobit`` (hand-rolled censored-normal MLE).
 
 These tests do NOT require Stata or R. They pin the public API contract of
 OE's own Tobit implementation: input validation, right-censoring plumbing, the
@@ -17,7 +17,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs.models.limited.tobit import tobit
+from verimetrics.models.limited.tobit import tobit
 
 
 @pytest.fixture(scope="module")

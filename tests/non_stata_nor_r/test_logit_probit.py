@@ -1,4 +1,4 @@
-"""API tests for ``oe.logit`` / ``oe.probit``.
+"""API tests for ``vm.logit`` / ``vm.probit``.
 
 Coefficients, SEs, nobs and average marginal effects are pinned against Stata
 in tests/stata/tests/test_stata_logit_probit.py.
@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 
 @pytest.fixture
@@ -25,7 +25,7 @@ def df_binary() -> pd.DataFrame:
 
 @pytest.mark.parametrize("model", ["logit", "probit"])
 def test_binary_result_api(df_binary, model):
-    fit = getattr(oe, model)
+    fit = getattr(vm, model)
     r = fit("y ~ x1 + x2", data=df_binary)
     assert list(r.coefficients.index) == ["Intercept", "x1", "x2"]
     assert r.model_type == model
@@ -55,16 +55,16 @@ def test_binary_result_api(df_binary, model):
 
 
 def test_logit_no_intercept_and_missing_column(df_binary):
-    r = oe.logit("y ~ x1 + x2 - 1", data=df_binary)
+    r = vm.logit("y ~ x1 + x2 - 1", data=df_binary)
     assert "Intercept" not in r.coefficients.index
     with pytest.raises(ValueError, match="Column.*not found"):
-        oe.logit("y ~ nonexistent", data=df_binary)
+        vm.logit("y ~ nonexistent", data=df_binary)
 
 
 @pytest.mark.parametrize("model", ["logit", "probit"])
 def test_binary_too_few_rows_is_not_reported_as_collinearity(df_binary, model):
-    with pytest.raises(RuntimeError, match="Too few observations: 2 observations for 3"):
-        getattr(oe, model)("y ~ x1 + x2", data=df_binary.head(2))
+    with pytest.raises(vm.DataError, match="Too few observations: 2 observations for 3"):
+        getattr(vm, model)("y ~ x1 + x2", data=df_binary.head(2))
 
 
 @pytest.mark.parametrize("model", ["logit", "probit"])
@@ -72,4 +72,4 @@ def test_binary_outcome_outside_unit_interval_names_column(df_binary, model):
     """Our message replaces statsmodels' "endog must be in the unit interval" (1.4.5)."""
     df = df_binary.assign(y12=df_binary["y"] + 1)  # coded 1/2 instead of 0/1
     with pytest.raises(ValueError, match=r"outcome 'y12' coded 0/1.*\[2\.0\]"):
-        getattr(oe, model)("y12 ~ x1 + x2", data=df)
+        getattr(vm, model)("y12 ~ x1 + x2", data=df)

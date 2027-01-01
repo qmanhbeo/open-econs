@@ -27,7 +27,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -44,13 +44,13 @@ INPUT_CSV = (
 )
 
 
-def _oe_result() -> oe.GardnerResult:
+def _oe_result() -> vm.GardnerResult:
     """Run did_gardner() on the shared balanced panel."""
     df = pd.read_csv(INPUT_CSV)
     df["treat"] = (
         (df["entity"] >= 10) & (df["entity"] < 20) & (df["time"] >= 3)
     ).astype(int)
-    return oe.did_gardner(
+    return vm.did_gardner(
         data=df,
         outcome="y",
         first_stage="0 + C(entity) + C(time)",

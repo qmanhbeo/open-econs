@@ -36,7 +36,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -57,7 +57,7 @@ def test_var_ic_lag2_matches_stata_estat_ic():
     Lag *selection* (``var_select_order``) is pinned against R ``VARselect`` in
     ``tests/r/tests/test_r_var_lagorder.py``.
     """
-    r = oe.var_fit(DF_VAR_INPUT, lags=2, trend="c")
+    r = vm.var_fit(DF_VAR_INPUT, lags=2, trend="c")
     npt.assert_allclose(
         [r.llf, r.aic, r.bic * r.nobs, r.hqic],
         [S_VAR["ll_var"], S_VAR["aic_var"], S_VAR["bic_var"], S_VAR["hqic_var"]],

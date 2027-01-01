@@ -12,8 +12,8 @@ estimators:
       - WLS
     category: linear
     api:
-      - oe.ols()
-      - oe.reg()
+      - vm.ols()
+      - vm.reg()
     context_api:
       - ctx.ols()
     panel_api: []
@@ -34,7 +34,7 @@ estimators:
     name: Fixed Effects
     category: linear
     api:
-      - oe.fe()
+      - vm.fe()
     context_api:
       - ctx.fe()
       - PanelContext.fe()
@@ -53,7 +53,7 @@ estimators:
     name: Instrumental Variables / 2SLS
     category: linear
     api:
-      - oe.iv()
+      - vm.iv()
     context_api: []
     problem: endogenous regressors
     estimator: two-stage least squares
@@ -74,7 +74,7 @@ estimators:
       - dynamic panel GMM
     category: linear
     api:
-      - oe.abond()
+      - vm.abond()
     context_api:
       - ctx.abond()
       - PanelContext.abond()
@@ -102,7 +102,7 @@ estimators:
       - group-time ATT
     category: causal_inference
     api:
-      - oe.did_cs()
+      - vm.did_cs()
     context_api: []
     problem: treatment effects with staggered adoption
     estimator: Callaway-Sant'Anna group-time ATT
@@ -122,7 +122,7 @@ estimators:
       - Sun-Abraham estimator
     category: causal_inference
     api:
-      - oe.did_sa()
+      - vm.did_sa()
     context_api: []
     problem: treatment effects with staggered adoption and heterogeneous effects
     estimator: Sun & Abraham (2021) interaction-weighted event-study estimator
@@ -141,7 +141,7 @@ estimators:
       - Gardner estimator
     category: causal_inference
     api:
-      - oe.did_gardner()
+      - vm.did_gardner()
     context_api: []
     problem: treatment effects with staggered adoption
     estimator: Gardner (2022) two-stage difference-in-differences (DID2S)
@@ -157,7 +157,7 @@ estimators:
     name: Two-Period Difference-in-Differences
     category: causal_inference
     api:
-      - oe.did()
+      - vm.did()
     context_api:
       - ctx.did()
     problem: treatment effects with binary treatment and post period
@@ -174,7 +174,7 @@ estimators:
     name: Event Study / Dynamic DiD
     category: causal_inference
     api:
-      - oe.event_study()
+      - vm.event_study()
     context_api:
       - ctx.event_study()
     problem: dynamic treatment effects
@@ -192,7 +192,7 @@ estimators:
     name: Propensity Score Matching
     category: causal_inference
     api:
-      - oe.psm()
+      - vm.psm()
     context_api: []
     problem: causal inference with selection on observables
     estimator: 1:1 nearest-neighbor matching with replacement
@@ -209,7 +209,7 @@ estimators:
     name: Coarsened Exact Matching
     category: causal_inference
     api:
-      - oe.cem()
+      - vm.cem()
     context_api: []
     problem: preprocessing for causal inference
     estimator: coarsened exact matching
@@ -225,7 +225,7 @@ estimators:
     name: Regression Discontinuity Design
     category: causal_inference
     api:
-      - oe.rdd()
+      - vm.rdd()
     context_api: []
     problem: causal inference from a running variable threshold
     estimator: local linear regression
@@ -241,7 +241,7 @@ estimators:
     name: Oaxaca-Blinder Decomposition
     category: decomposition
     api:
-      - oe.oaxaca()
+      - vm.oaxaca()
     context_api:
       - ctx.oaxaca()
     problem: outcome gap decomposition between groups
@@ -258,7 +258,7 @@ estimators:
     name: Binary Logit
     category: discrete
     api:
-      - oe.logit()
+      - vm.logit()
     context_api:
       - ctx.logit()
     problem: binary choice model
@@ -275,7 +275,7 @@ estimators:
     name: Binary Probit
     category: discrete
     api:
-      - oe.probit()
+      - vm.probit()
     context_api:
       - ctx.probit()
     problem: binary choice model
@@ -292,7 +292,7 @@ estimators:
     name: Linear GMM
     category: linear
     api:
-      - oe.gmm()
+      - vm.gmm()
     context_api:
       - PanelContext.gmm()
     problem: linear GMM estimation
@@ -309,7 +309,7 @@ estimators:
     name: Nonlinear Least Squares
     category: nonlinear
     api:
-      - oe.nls()
+      - vm.nls()
     context_api:
       - ctx.nls()
     problem: nonlinear regression
@@ -326,7 +326,7 @@ estimators:
     name: Rosenbaum Bounds
     category: causal_inference
     api:
-      - oe.rosenbaum_bounds()
+      - vm.rosenbaum_bounds()
     context_api: []
     problem: sensitivity analysis for matched pairs
     estimator: Wilcoxon signed-rank sensitivity
@@ -342,7 +342,7 @@ estimators:
     name: Covariate Balance
     category: causal_inference
     api:
-      - oe.balance()
+      - vm.balance()
     context_api:
       - ctx.balance()
     problem: balance diagnostics for matching
@@ -354,3 +354,24 @@ estimators:
     status: mature
     tier: 3
     methodology: methodology/causal_inference/balance.md
+
+  boottest:
+    name: Wild Cluster Restricted Bootstrap
+    aliases:
+      - wild cluster bootstrap
+      - WCR
+    category: diagnostics
+    api:
+      - vm.boottest()
+    context_api: []
+    panel_api: []
+    panel_context_api: []
+    problem: cluster-robust inference with few clusters
+    estimator: wild cluster restricted bootstrap
+    stata_equivalent:
+      - boottest
+    r_equivalent:
+      - fwildclusterboot::boottest
+    status: experimental
+    tier: 2
+    methodology: methodology/linear/wild_bootstrap.md

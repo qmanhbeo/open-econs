@@ -1,18 +1,18 @@
 # Tutorial: Regression Discontinuity (RDD)
 
-open-econs implements both **sharp** and **fuzzy** RDD via triangular-kernel
-local linear regression (`oe.rdd`), plus the McCrary /
-Cattaneo–Jansson–Ma density (manipulation) test (`oe.density_test`). The
+verimetrics implements both **sharp** and **fuzzy** RDD via triangular-kernel
+local linear regression (`vm.rdd`), plus the McCrary /
+Cattaneo–Jansson–Ma density (manipulation) test (`vm.density_test`). The
 estimator mirrors R's `rdrobust` and Stata's `rddensity`.
 
-This walkthrough runs with **no optional dependencies**. By default `oe.rdd`
+This walkthrough runs with **no optional dependencies**. By default `vm.rdd`
 uses the `cct` bandwidth selector, which delegates to the `rdrobust` package;
-when that is not installed (or you pass `bandwidth_select="ik"`), open-econs
+when that is not installed (or you pass `bandwidth_select="ik"`), verimetrics
 falls back to the from-source Imbens–Kalyanaraman (IK) bandwidth with the
 nearest-neighbour (NN) or Eicker–Huber–White (EHW) variance — both implemented
-natively. Likewise `oe.density_test` falls back to a from-source CJM estimator
+natively. Likewise `vm.density_test` falls back to a from-source CJM estimator
 when the `rddensity` package is absent (`backend="builtin"`). Installing the
-optional `rd` extra (`pip install open-econs[rd]`) enables the reference R/Stata
+optional `rd` extra (`pip install verimetrics[rd]`) enables the reference R/Stata
 backends.
 
 ## 1. Simulate a sharp RDD
@@ -23,7 +23,7 @@ above the cutoff.
 ```python
 import numpy as np
 import pandas as pd
-import open_econs as oe
+import verimetrics as vm
 
 rng = np.random.default_rng(7)
 n = 2000
@@ -42,16 +42,16 @@ Use the from-source IK bandwidth + EHW variance so the example needs no
 optional packages.
 
 ```python
-res = oe.rdd(
-    df, y="y", running="x", cutoff=0.0,
-    bandwidth_select="ik", vce="ehw",
+res = vm.rdd(
+    df, outcome="y", running="x", cutoff=0.0,
+    bandwidth_select="ik", vcov="ehw",
 )
 res.tidy()
 ```
 
 ```
-        term  coef  std_err       z  P>|z|
-0  discontinuity  2.0*  ...      ...    ...
+            term  estimate  std_error  statistic  p_value  conf_low  conf_high
+0  discontinuity     2.0..        ...        ...      ...       ...        ...
 ```
 
 ```python
@@ -80,16 +80,17 @@ manipulation that threatens the design). It uses only the running variable,
 not the outcome.
 
 ```python
-dt = oe.density_test(df, "x", 0.0, backend="builtin")
+dt = vm.density_test(df, running="x", cutoff=0.0, backend="builtin")
 dt.tidy()
 print(dt.summary())
 ```
 
 `DensityTestResult` reports `theta = fhat_right - fhat_left` (the density
-discontinuity at the cutoff), its `se`, the `z` statistic and `P>|z|`, the
+discontinuity at the cutoff) with its standard error, z statistic and p-value
+(`tidy()` columns `estimate`, `std_error`, `statistic`, `p_value`), the
 one-sided density estimates `fhat_left` / `fhat_right`, and the chosen
 bandwidths `h_left` / `h_right`. For a cleanly simulated running variable
-`theta` is near zero and `P>|z|` is large (no rejection). A positive,
+`theta` is near zero and the p-value is large (no rejection). A positive,
 significant `theta` signals bunching just above the cutoff.
 
 You can also call the density test off the fitted `RDResult`:
@@ -101,7 +102,7 @@ res.density_test(df, backend="builtin")
 ## 4. Fuzzy RDD
 
 With imperfect compliance, the cutoff's jump does not equal the treatment jump.
-Supply the actual `treatment` column and set `fuzzy=True`; `oe.rdd` estimates
+Supply the actual `treatment` column and set `fuzzy=True`; `vm.rdd` estimates
 the local-linear-IV ratio (reduced-form ÷ first-stage).
 
 ```python
@@ -113,10 +114,10 @@ treat_f = (rng2.uniform(size=n) < p).astype(float)
 y_f = 1.0 + 0.5 * x2 + tau * treat_f + rng2.normal(0.0, 0.5, n)
 df_f = pd.DataFrame({"y": y_f, "x": x2, "treat": treat_f})
 
-res_f = oe.rdd(
-    df_f, y="y", running="x", cutoff=0.0,
+res_f = vm.rdd(
+    df_f, outcome="y", running="x", cutoff=0.0,
     treatment="treat", fuzzy=True,
-    bandwidth_select="ik", vce="ehw",
+    bandwidth_select="ik", vcov="ehw",
 )
 res_f.tidy()           # recovers tau = 2.0 (not the 0.6 first-stage jump)
 ```
@@ -131,8 +132,8 @@ res_f.tidy()           # recovers tau = 2.0 (not the 0.6 first-stage jump)
   implementation and matches Stata `rddensity` to machine precision when given
   the same bandwidth; `backend="builtin"` is the from-source reproduction.
 - **Honest limitations**: the default (`cct`) bandwidth requires `rdrobust`;
-  without it open-econs silently falls back to IK (so a run that *looks* like
-  CCT may actually be IK — pass `bandwidth_select` explicitly if it matters).
+  without it verimetrics falls back to IK and warns (pass `bandwidth_select`
+  explicitly if it matters).
   Only the triangular kernel is supported. Fuzzy RDD uses the ratio-of-sharp
   estimator, not a full local-IV polynomial specification. No Stata/R numerical
   parity is re-asserted here; the gated parity tests live in

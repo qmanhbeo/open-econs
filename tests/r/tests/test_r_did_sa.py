@@ -18,8 +18,8 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
-from open_econs.models.linear.fe import _count_absorbed_dof
+import verimetrics as vm
+from verimetrics.models.linear.fe import _count_absorbed_dof
 
 from ..r_runner import read_r
 
@@ -36,10 +36,10 @@ INPUT_CSV = (
 )
 
 
-def _oe_result() -> oe.SaDiDResult:
+def _oe_result() -> vm.SaDiDResult:
     """Run did_sa() on the shared staggered-DiD panel."""
     df = pd.read_csv(INPUT_CSV)
-    return oe.did_sa(
+    return vm.did_sa(
         data=df,
         outcome="y",
         cohort="cohort",

@@ -43,7 +43,7 @@ jobs:
             echo "Expected exactly one built wheel, found ${#wheels[@]}" >&2
             exit 1
           fi
-          smoke_dir=$(mktemp -d "$RUNNER_TEMP/open-econs-smoke.XXXXXX")
+          smoke_dir=$(mktemp -d "$RUNNER_TEMP/verimetrics-smoke.XXXXXX")
           python -m venv "$smoke_dir/venv"
           cd "$smoke_dir"
           venv_python="$smoke_dir/venv/bin/python"
@@ -54,6 +54,7 @@ jobs:
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         # OIDC trusted publishing: no token stored. PyPI must have a trusted
-        # publisher configured for owner=qmanhbeo, repo=open-econs,
-        # workflow=publish.yml (see release notes / handoff). The
+        # publisher for the `verimetrics` project configured with
+        # owner=qmanhbeo, this repo's current name, workflow=publish.yml and
+        # environment=release (see release notes / handoff). The
         # `id-token: write` permission above grants the OIDC credential.

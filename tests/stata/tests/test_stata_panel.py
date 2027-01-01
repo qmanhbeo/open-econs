@@ -8,7 +8,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -40,7 +40,7 @@ def _vec(s: dict, prefix: str, terms: list[str]) -> list[float]:
     ids=["oneway", "twoway"],
 )
 def test_fe_xtreg(df_panel, kwargs, stata, twoway):
-    r = oe.fe("y ~ x + z", data=df_panel, vcov="iid", **kwargs)
+    r = vm.fe("y ~ x + z", data=df_panel, vcov="iid", **kwargs)
     npt.assert_allclose(r.coefficients.values, _vec(stata, "b", ["x", "z"]), rtol=1e-6)
     npt.assert_allclose(r.std_errors.values, _vec(stata, "se", ["x", "z"]), rtol=1e-6)
     npt.assert_allclose(r.r_squared, stata["r2_w"], rtol=1e-6)
@@ -61,14 +61,14 @@ def test_fe_xtreg(df_panel, kwargs, stata, twoway):
     ],
 )
 def test_panel_context_estimators(df_panel, method, kwargs, stata, terms):
-    ctx = oe.PanelContext(df_panel, entity="entity", time="time")
+    ctx = vm.PanelContext(df_panel, entity="entity", time="time")
     r = getattr(ctx, method)("y ~ x + z", **kwargs)
     npt.assert_allclose(r.coefficients.values, _vec(stata, "b", terms), rtol=1e-6)
     npt.assert_allclose(r.std_errors.values, _vec(stata, "se", terms), rtol=1e-6)
 
 
 def test_hausman(df_panel):
-    ctx = oe.PanelContext(df_panel, entity="entity", time="time")
+    ctx = vm.PanelContext(df_panel, entity="entity", time="time")
     # One-way entity FE to match Stata's xtreg y x z, fe
     fe_r = ctx.fe("y ~ x + z", vcov="iid", entity="entity", time=None)
     # linearmodels uses "unadjusted" not "nonrobust"
@@ -82,7 +82,7 @@ def test_fe_multiway_cluster(df_panel):
     """D3: FE with multiway cluster SEs — OE (pyfixest CRV1) vs Stata
     ``reghdfe y x z, absorb(entity time) vce(cluster entity time)``."""
     s = S_PANEL_FE_MW_CLUSTER
-    r = oe.fe("y ~ x + z", data=df_panel, entity="entity", time="time",
+    r = vm.fe("y ~ x + z", data=df_panel, entity="entity", time="time",
               cluster=["entity", "time"])
     npt.assert_allclose(r.coefficients.values, _vec(s, "b", ["x", "z"]), rtol=1e-6)
     npt.assert_allclose(r.std_errors.values, _vec(s, "se", ["x", "z"]), rtol=1e-4)
@@ -109,15 +109,15 @@ def test_fe_vcov_index_matches_coefficients(df_panel, kwargs):
     auto-generated ['x1','x2'] names that desynced vcov() from
     coefficients, breaking ctx.hausman().
     """
-    r = oe.fe("y ~ x + z", data=df_panel, **kwargs)
+    r = vm.fe("y ~ x + z", data=df_panel, **kwargs)
     pd.testing.assert_index_equal(r.coefficients.index, r.vcov().index)
 
 
 @pytest.mark.parametrize(
     ("kwargs", "exc", "match"),
     [
-        ({"entity": "entity", "vcov": "HC2"}, oe.VcovTypeNotSupportedError, None),
-        ({"entity": "entity", "vcov": "HC3"}, oe.VcovTypeNotSupportedError, None),
+        ({"entity": "entity", "vcov": "HC2"}, vm.VcovTypeNotSupportedError, None),
+        ({"entity": "entity", "vcov": "HC3"}, vm.VcovTypeNotSupportedError, None),
         ({"entity": "entity", "fixed_effects": ["entity"]}, ValueError, "not both"),
         ({"time": "time", "fixed_effects": ["time"]}, ValueError, "not both"),
         ({}, ValueError, "At least one of"),
@@ -126,7 +126,7 @@ def test_fe_vcov_index_matches_coefficients(df_panel, kwargs):
 )
 def test_fe_rejects_invalid_spec(df_panel, kwargs, exc, match):
     with pytest.raises(exc, match=match):
-        oe.fe("y ~ x + z", data=df_panel, **kwargs)
+        vm.fe("y ~ x + z", data=df_panel, **kwargs)
 
 
 @pytest.mark.parametrize(
@@ -136,8 +136,8 @@ def test_fe_rejects_invalid_spec(df_panel, kwargs, exc, match):
 )
 def test_fixed_effects_kwarg_matches_entity_time(df_panel, legacy):
     """fixed_effects=[...] produces identical results to entity=/time=."""
-    r_legacy = oe.fe("y ~ x + z", data=df_panel, vcov="HC1", **legacy)
-    r_fe = oe.fe("y ~ x + z", data=df_panel, fixed_effects=list(legacy.values()),
+    r_legacy = vm.fe("y ~ x + z", data=df_panel, vcov="HC1", **legacy)
+    r_fe = vm.fe("y ~ x + z", data=df_panel, fixed_effects=list(legacy.values()),
                  vcov="HC1")
     npt.assert_allclose(r_fe.coefficients.values, r_legacy.coefficients.values, rtol=1e-10)
     npt.assert_allclose(r_fe.std_errors.values, r_legacy.std_errors.values, rtol=1e-10)
@@ -151,7 +151,7 @@ def test_fixed_effects_3way_matches_pyfixest(df_panel):
     df = df_panel.copy()
     df["industry"] = np.random.default_rng(42).choice(["a", "b", "c"], len(df))
 
-    r_oe = oe.fe("y ~ x + z", data=df, fixed_effects=["entity", "time", "industry"],
+    r_oe = vm.fe("y ~ x + z", data=df, fixed_effects=["entity", "time", "industry"],
                  vcov="HC1")
     r_pf = pf.feols("y ~ x + z | entity + time + industry", data=df, vcov="HC1")
 

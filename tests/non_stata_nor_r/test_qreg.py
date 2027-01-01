@@ -14,7 +14,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 
 @pytest.fixture(scope="module")
@@ -29,8 +29,8 @@ def df_qr() -> pd.DataFrame:
 
 
 def test_result_api(df_qr):
-    r = oe.quantile_reg("y ~ x1 + x2", df_qr)
-    assert isinstance(r, oe.QuantileResult)
+    r = vm.quantile_reg("y ~ x1 + x2", df_qr)
+    assert isinstance(r, vm.QuantileResult)
     assert r.quantile() == 0.5  # default is the median
     assert r.method == "qreg"
     assert list(r.coefficients.index) == ["Intercept", "x1", "x2"]
@@ -59,14 +59,14 @@ def test_result_api(df_qr):
         "missing_column"])
 def test_input_validation(df_qr, formula, kwargs, exc, match):
     with pytest.raises(exc, match=match):
-        oe.quantile_reg(formula, df_qr, **kwargs)
+        vm.quantile_reg(formula, df_qr, **kwargs)
 
 
 def test_bootstrap_seeding(df_qr):
     # Same seed -> identical bootstrap SEs; sqreg with a single tau is
     # numerically bsqreg under the same seed.
-    r1 = oe.quantile_reg("y ~ x1 + x2", df_qr, method="bsqreg", seed=7, reps=10)
-    r2 = oe.quantile_reg("y ~ x1 + x2", df_qr, method="bsqreg", seed=7, reps=10)
-    r_sq = oe.quantile_reg("y ~ x1 + x2", df_qr, method="sqreg", seed=7, reps=10)
+    r1 = vm.quantile_reg("y ~ x1 + x2", df_qr, method="bsqreg", seed=7, reps=10)
+    r2 = vm.quantile_reg("y ~ x1 + x2", df_qr, method="bsqreg", seed=7, reps=10)
+    r_sq = vm.quantile_reg("y ~ x1 + x2", df_qr, method="sqreg", seed=7, reps=10)
     npt.assert_allclose(r1.std_errors.values, r2.std_errors.values, atol=1e-12)
     npt.assert_allclose(r_sq.std_errors.values, r1.std_errors.values, atol=1e-12)

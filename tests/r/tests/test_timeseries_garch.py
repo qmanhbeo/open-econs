@@ -1,4 +1,4 @@
-"""R (rugarch) parity tests for GARCH(1,1) (``oe.garch`` vs ``rugarch``).
+"""R (rugarch) parity tests for GARCH(1,1) (``vm.garch`` vs ``rugarch``).
 
 Fixture inputs
 --------------
@@ -27,7 +27,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..r_runner import read_r
 
@@ -46,7 +46,7 @@ R_GARCH = read_r("garch_basic")
 def test_garch11_matches_rugarch():
     """GARCH(1,1) parameters + log-likelihood vs R ``rugarch``."""
     y = pd.read_csv(INPUT_CSV)["y"].astype(float).reset_index(drop=True)
-    r = oe.garch(y, p=1, q=1)
+    r = vm.garch(y, p=1, q=1)
     npt.assert_allclose(
         [float(r.params[k]) for k in ("mu", "omega", "alpha[1]", "beta[1]")]
         + [float(r.llf)],

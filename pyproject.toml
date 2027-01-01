@@ -1,6 +1,6 @@
 [project]
-name = "open-econs"
-version = "1.4.5"
+name = "verimetrics"
+version = "2.0.0"
 description = "Empirical economics and causal inference in Python - a scikit-learn-style unified API with Stata/R-grade numerical parity."
 keywords = [
     "econometrics",
@@ -52,7 +52,7 @@ rd = ["rdrobust>=2.0", "rddensity>=2.0"]
 nls = ["sympy>=1.12"]
 
 [project.urls]
-Homepage = "https://github.com/qmanhbeo/open-econs"
+Homepage = "https://github.com/qmanhbeo/verimetrics"
 
 [tool.mypy]
 ignore_missing_imports = true

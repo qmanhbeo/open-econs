@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy.testing as npt
 import pytest
 
-import open_econs as oe
+import verimetrics as vm
 
 from ..stata_runner import read_stata
 
@@ -33,7 +33,7 @@ S_IV_FE = read_stata("iv_fe")
     ids=["basic", "cluster", "robust_overid", "cluster_overid"],
 )
 def test_iv_2sls(request, data, formula, kwargs, stata, exog):
-    r = oe.iv(formula, data=request.getfixturevalue(data), **kwargs)
+    r = vm.iv(formula, data=request.getfixturevalue(data), **kwargs)
     terms = ["int", exog, "x"]
     names = ["Intercept", exog, "x"]
     npt.assert_allclose(r.coefficients[names].values, [stata[f"b_{t}"] for t in terms], rtol=1e-6)
@@ -53,7 +53,7 @@ def test_iv_fe_xtivreg(df_iv_panel, vcov, sfx):
     cluster(id)``) -- NOT a heteroskedastic HC estimator.  OE reproduces this
     exactly via the ``fe_robust="xtivreg"`` toggle (default for FE).
     """
-    r = oe.iv("y ~ w | x ~ z1 + z2", data=df_iv_panel, entity="id", vcov=vcov)
+    r = vm.iv("y ~ w | x ~ z1 + z2", data=df_iv_panel, entity="id", vcov=vcov)
     npt.assert_allclose([r.coefficients["w"], r.coefficients["x"]],
                         [S_IV_FE[f"bw_{sfx}"], S_IV_FE[f"bx_{sfx}"]], rtol=1e-6)
     npt.assert_allclose([r.std_errors["w"], r.std_errors["x"]],

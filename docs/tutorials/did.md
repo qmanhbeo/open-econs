@@ -1,14 +1,15 @@
 # Tutorial: Difference-in-Differences
 
-open-econs covers three DiD flavors: static (two-way) DiD, event-study
-(leads/lags), and staggered adoption. All share the immutable result interface.
+verimetrics covers static (two-way) DiD, event studies, and staggered adoption
+with the Callaway-Sant'Anna, Sun-Abraham and Gardner estimators. Every code
+block runs as written, in order.
 
-## 1. Setup
+## 1. Setup: a two-period design
 
 ```python
 import numpy as np
 import pandas as pd
-import open_econs as oe
+import verimetrics as vm
 
 rng = np.random.default_rng(7)
 n = 400
@@ -26,139 +27,100 @@ df = pd.DataFrame({"firm": firm, "year": year, "treat": treat,
 ## 2. Static (two-way) DiD
 
 ```python
-res = oe.did("y ~ treat*post", data=df,
+res = vm.did("y ~ treat*post", data=df,
              treatment="treat", post="post", cluster="firm")
-res.tidy()            # the treat:post interaction is the ATT
+res.tidy()            # the treat:post row is the ATT
 ```
 
-## 3. Event study (leads / lags)
+## 3. Event study (leads and lags)
 
-`event_study()` needs a relative-time column named `{treatment}_event_time`
-(e.g. `-2, -1, 0, 1, 2`) in the data; it builds the relative-time dummies
-automatically. `omitted_period=-1` (the period just before adoption) is the
-normalization baseline.
+`event_study()` reads a relative-time column named `{treatment}_event_time`
+and builds one dummy per period, leaving out `omitted_period` (the period
+before adoption, by default) as the baseline.
 
 ```python
-df3["treat_event_time"] = df3["year"] - 2021     # years 2019..2022 -> -2..1
-es = oe.event_study("y ~ 1", data=df3,
-                    treatment="treat", post="post",
+df["treat_event_time"] = df["year"] - 2021     # 2019..2022 -> -2..1
+es = vm.event_study("y ~ 1", data=df, treatment="treat", post="post",
                     omitted_period=-1, cluster="firm")
-es.tidy()            # one coefficient per relative-time period
+es.tidy()                  # one coefficient per relative period
+es.event_coefficients      # period, estimate, conf_low, conf_high
 ```
 
-## 4. Staggered adoption
+## 4. Staggered adoption: Callaway and Sant'Anna
 
-For rolling treatment timing, use `did_cs()` (csdid-style aggregated
-influence function). It takes **column names** (not a formula), and the
-`treatment` column must be a *time-varying* adoption indicator (0 before
-adoption, 1 from adoption onward) so that different entities form different
-cohorts.
+With rolling treatment timing, two-way fixed effects mixes good and bad
+comparisons. `did_cs()` (Stata `csdid`, R `did`) estimates group-time ATTs and
+aggregates them. Give it the first treated period per entity with `cohort=`
+(0 or missing for never treated), or a 0/1 `treatment=` indicator.
 
 ```python
 periods = [2015, 2016, 2017, 2018, 2019, 2020]
-firm = np.repeat(np.arange(80), 6)
+sfirm = np.repeat(np.arange(80), 6)
 time = np.tile(periods, 80)
-# staggered adoption: entities adopt in different years
-adopt = np.where(firm % 4 == 0, 2017,
-         np.where(firm % 4 == 1, 2018,
-         np.where(firm % 4 == 2, 2019, 9999)))   # 9999 = never treated
-treat = (time >= adopt).astype(int)
-y = 1.0 + 0.4 * time + 1.5 * treat + rng.normal(size=len(firm))
+first = np.where(sfirm % 4 == 0, 2017,
+         np.where(sfirm % 4 == 1, 2018,
+         np.where(sfirm % 4 == 2, 2019, 0)))     # 0 = never treated
+treated = ((first > 0) & (time >= first)).astype(int)
+ys = 1.0 + 0.4 * (time - 2015) + 1.5 * treated + rng.normal(size=len(sfirm))
 
-sdf = pd.DataFrame({"firm": firm, "time": time, "treat": treat, "y": y})
+sdf = pd.DataFrame({"firm": sfirm, "time": time, "first": first,
+                    "treat": treated, "y": ys})
 
-res_s = oe.did_cs(
-    sdf, y="y", entity="firm", time="time", treatment="treat",
-    cov_type="cluster",          # default; preferred for publication
-)
-res_s.summary()         # aggregated ATT + per-lead event-study table
-res_s.att               # overall pooled ATT
-res_s.att_group_time    # per-cohort x lead table
+res_cs = vm.did_cs(sdf, outcome="y", entity="firm", time="time", cohort="first")
+print(res_cs.summary())     # overall ATT and the event-study path
+res_cs.att                  # overall ATT
+res_cs.tidy()               # group-time ATTs: term, estimate, std_error, ...
+dyn = res_cs.aggte(type="dynamic")   # event-time aggregation
+dyn.tidy()
 ```
 
-### did_cs HAC is experimental
+Standard errors are clustered on the entity (influence-function based, as
+`csdid`). `did_cs(..., vcov="HAC", lags=L)` is an experimental project
+convention without a Stata or R reference and warns when used.
 
-`did_cs(..., cov_type="HAC", lags=L)` is a **project convention**, not an
-externally validated estimator: it applies a Newey-West Bartlett correction for
-common-time shocks to the aggregated influence function. It is **not** symmetric
-with `iv()`/`gmm()`/`did()`/`event_study()` HAC (those rest on canonical
-Newey-West). A `UserWarning` is raised on use, and `lags` is required. At
-`lags=0` it reduces exactly to the cluster-robust SE. Prefer `cov_type="cluster"`
-for publication.
+## 5. Sun and Abraham (interaction-weighted)
 
-## 5. Sun & Abraham (interaction-weighted)
-
-For an event-study specification with explicit cohort information, use
-`did_sa()` (Sun & Abraham 2021). It needs a `cohort` column (the
-period each entity first becomes treated; `NA` for never-treated) and a
-calendar `period` column, plus a `ref_period` (default `-1`) to drop.
+`did_sa()` (R `fixest::sunab()`) needs the cohort (first treated period, NaN
+for never treated) and the calendar period.
 
 ```python
-# cohort: period of first treatment (NA = never treated)
-# period:  calendar time
-df_sa = pd.DataFrame({
-    "entity":   np.repeat(np.arange(30), 5),
-    "period":   np.tile([1, 2, 3, 4, 5], 30),
-    "cohort":   np.tile([np.nan, np.nan, 2, 3, 4] + [np.nan]*25, 1)[:150],
-    "x":       rng.normal(size=150),
-    "y":       1.0 + rng.normal(size=150),
-})
-
-res_sa = oe.did_sa(
-    df_sa, y="y", cohort="cohort", period="period",
-    ref_period=-1, entity="entity", time="period",
-    cluster="entity", covariates=["x"],
+sdf["cohort_sa"] = sdf["first"].replace(0, np.nan)
+res_sa = vm.did_sa(
+    sdf, outcome="y", cohort="cohort_sa", period="time",
+    ref_period=-1, entity="firm", time="time", cluster="firm",
 )
-res_sa.att             # overall ATT (cohort-weighted period aggregate)
+res_sa.att             # overall ATT (cohort-weighted)
 res_sa.att_se
-res_sa.tidy()          # 9 interaction coefficients w/ SE, t, p
-res_sa.period_coefs   # period-level aggregates
-res_sa.cohort_coefs   # cohort-specific ATTs
+res_sa.period_coefs    # relative-period aggregates
+res_sa.cohort_coefs    # cohort-specific ATTs
 ```
-
-### did_sa has no Stata anchor
-
-`did_sa()` matches R `fixest::sunab()` (v0.14.2) at `rtol=1e-6`.
-There is **no Stata equivalent** — Stata's `eventstudyinteract` (Sun) and
-`csdid` are distinct packages with different defaults. Do not treat them as
-parity anchors.
 
 ## 6. Gardner (two-stage)
 
-For the two-stage DID2S estimator (Gardner 2022), use `did_gardner()`.
-It takes two formula strings: `first_stage` (estimated on **untreated**
-observations only) and `second_stage` (estimated on **all** observations,
-typically just the treatment indicator).
+`did_gardner()` (R `did2s`) fits the fixed effects on untreated observations
+only, then regresses the residualised outcome on the treatment.
 
 ```python
-df_g = pd.DataFrame({
-    "entity":   np.repeat(np.arange(80), 6),
-    "time":     np.tile([2015, 2016, 2017, 2018, 2019, 2020], 80),
-    "treat":    (np.tile([2015, 2016, 2017, 2018, 2019, 2020], 80) >=
-                  np.repeat([2017, 2018, 2019, 9999, 2017, 2018], 80)).astype(int),
-    "x":       rng.normal(size=480),
-    "y":       1.0 + rng.normal(size=480),
-})
-
-res_g = oe.did_gardner(
-    df_g, y="y",
-    first_stage="0 + factor(entity) + factor(time)",
+res_g = vm.did_gardner(
+    sdf, outcome="y",
+    first_stage="0 + C(firm) + C(time)",
     second_stage="treat",
     treatment="treat",
-    cluster="entity",
+    cluster="firm",
 )
-res_g.att             # ATT (coefficient on treatment)
+res_g.att
 res_g.att_se
-res_g.tidy()         # coefficient table
+res_g.tidy()
 ```
-
-### did_gardner has no Stata anchor
-
-`did_gardner()` matches R `did2s::did2s()` (v1.2.1, non-bootstrap)
-at `rtol=1e-6`. There is **no Stata equivalent** with numerical parity.
 
 ## 7. Parity note
 
-Static DiD matches Stata's `did` (two-period) and R's `fixest::feols(y ~ treat*post)`.
-Staggered DiD matches `csdid`'s aggregated ATT; the HAC convention does **not**
-have a Stata/R reference and is not claimed to.
+- `did()` matches Stata's two-period `regress y i.treat##i.post` and R's
+  `fixest::feols(y ~ treat*post)`.
+- `did_cs()` matches R `did::att_gt` / `aggte` and Stata `csdid` on the
+  aggregated ATT and its standard error.
+- `did_sa()` matches R `fixest::sunab()` (0.14.2); `did_gardner()` matches R
+  `did2s` (1.2.1, analytic standard errors). Neither has a Stata reference
+  (Stata's `eventstudyinteract` has different defaults).
+
+All at 1e-6 against committed reference output.
