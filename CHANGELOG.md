@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`oe.etable()`: regression tables for papers.** Put several results side
+  by side, with significance stars, standard errors in parentheses,
+  observations, fixed effects, R² and the standard-error type. Print it as
+  text or export it with `.to_latex()` (booktabs), `.to_markdown()`,
+  `.to_html()` or `.to_frame()`. Options: `names`, `labels`, `keep`,
+  `drop`, `stats`, `stars` (default 10/5/1 percent) and `digits`. The
+  numbers are exactly those of each result's `tidy()`.
+
 ### 2.0 (breaking): one covariance argument, robust defaults
 
 2.0 makes every breaking change at once; a migration page lists them all.
