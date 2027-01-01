@@ -84,3 +84,21 @@ def test_irr_margins_predict(df_poisson):
     mu = r.predict()
     assert (mu > 0).all()
     npt.assert_allclose(mu.sum(), r.fitted_values.sum(), rtol=0, atol=1e-9)
+
+
+@pytest.mark.parametrize("cluster", [None, "firm"], ids=["robust", "cluster"])
+def test_separated_group_matches_fit_without_it(df_poisson, cluster):
+    # A firm whose outcomes are all zero is separated: pyfixest and ppmlhdfe
+    # drop it.  The fit must equal one on data without that firm, also when
+    # the index is not a RangeIndex (rows are dropped by position).
+    df = df_poisson.copy()
+    df.loc[df["firm"] == 3, "y"] = 0
+    df.index = df.index * 10 + 7
+    kw = {"entity": "firm", "vcov_backend": "stata", "cluster": cluster}
+    with pytest.warns(Warning):
+        r = poisson("y ~ x1 + x2", data=df, **kw)
+    ref = poisson("y ~ x1 + x2", data=df[df["firm"] != 3], **kw)
+    assert r.nobs == ref.nobs == int((df["firm"] != 3).sum())
+    npt.assert_allclose(r.coefficients, ref.coefficients, rtol=0, atol=1e-10)
+    npt.assert_allclose(r.std_errors, ref.std_errors, rtol=0, atol=1e-10)
+    assert list(r.fitted_values.index) == list(ref.fitted_values.index)

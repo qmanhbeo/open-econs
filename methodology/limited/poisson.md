@@ -216,3 +216,16 @@ fepois(y ~ x1 + x2 | firm + year, data = df, cluster = ~firm)
   models with high-dimensional fixed effects."
 - Correia, S. (2017). "Linear models with high-dimensional fixed effects: an
   efficient and feasible estimator." (alternating-projections demeaner)
+
+## Separated observations (2027-01)
+
+pyfixest, like `ppmlhdfe`, drops observations it detects as separated (for
+example, every outcome in a fixed-effect group is zero) and reports `N` after
+the drop. It records them by *position* in the data it was given. `poisson()`
+used to look them up by *label* and to size the fitted values to the
+pre-drop sample, so any fit with a separated group raised an error. The
+wrapper now builds `est = work.iloc[kept positions]` and uses it for `y` in
+the ppmlhdfe robust meat, the fitted values and the absorbed-FE count.
+`test_poisson_backend.py::test_separated_group_matches_fit_without_it` checks
+that such a fit equals one on data with the separated group removed, for both
+the robust and clustered paths, with a non-range index.
