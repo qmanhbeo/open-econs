@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import numpy.testing as npt
+import pandas as pd
 import pytest
 
 import open_econs as oe
 
-from ..stata_runner import read_stata
+from ..stata_runner import INPUTS_DIR, read_stata
 
 pytestmark = pytest.mark.stata
 
@@ -58,3 +59,20 @@ def test_iv_fe_xtivreg(df_iv_panel, vcov, sfx):
                         [S_IV_FE[f"bw_{sfx}"], S_IV_FE[f"bx_{sfx}"]], rtol=1e-6)
     npt.assert_allclose([r.std_errors["w"], r.std_errors["x"]],
                         [S_IV_FE[f"sew_{sfx}"], S_IV_FE[f"sex_{sfx}"]], rtol=1e-6)
+
+
+@pytest.mark.parametrize("vcov", ["iid", "robust"])
+def test_first_stage_matches_stata_manual(vcov):
+    """``estat firststage`` as printed in the Stata manual.
+
+    [R] ivregress postestimation, examples 3 and 4, on Stata's public ``hsng``
+    data.  Compared at the printed precision.  The minimum eigenvalue
+    statistic (Cragg-Donald) must not move with ``vcov``.
+    """
+    hsng = pd.read_csv(INPUTS_DIR / "hsng.csv")
+    one = oe.iv("rent ~ pcturban | hsngval ~ faminc + C(region)", data=hsng, vcov=vcov)
+    two = oe.iv("rent ~ pcturban | hsngval + faminc ~ C(region) + popden", data=hsng, vcov=vcov)
+    assert f"{one.cragg_donald_stat:.4f}" == "13.2978"
+    assert f"{two.cragg_donald_stat:.5f}" == "2.51666"
+    if vcov == "iid":
+        assert f"{one.first_stage_f['hsngval']:.4f}" == "13.2978"

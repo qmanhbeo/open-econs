@@ -52,8 +52,8 @@ Upgrading: [docs/migrating_to_2.0.md](docs/migrating_to_2.0.md).
   `first_stage_f` tested the controls together with the instruments, and by
   default was a chi2 not divided by its degrees of freedom. It now tests the
   excluded instruments only, using the covariance chosen with `vcov=`, and
-  matches R `AER`'s "Weak instruments" diagnostic to 1e-6. Models with fixed
-  effects already reported the right F.
+  matches Stata's `estat firststage` and R `AER`'s "Weak instruments"
+  diagnostic. Models with fixed effects already reported the right F.
 - **Fix: `cragg_donald_stat` is now the Cragg-Donald statistic** (minimum
   eigenvalue, iid errors). It was the smallest first-stage F, so it was wrong
   with several endogenous regressors and changed with `vcov=`.

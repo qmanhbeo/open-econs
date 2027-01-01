@@ -780,10 +780,18 @@ fixed as part of the trim; each needs its own change.
   `xtreg, fe` run with a duplicated and an absorbed regressor to pin which
   one is omitted.
 
-## iv(): Stata fixture for first-stage diagnostics (open)
+## iv() / gmm(): formula operators are silently misread (open, wrong results)
 
-`first_stage_f` and `cragg_donald_stat` are checked against R
-(`tests/r/tests/test_r_iv_first_stage.py`) but not against Stata. Add a fixture
-from `ivregress 2sls` + `estat firststage, all` with iid, robust and cluster
-errors and two endogenous regressors. Confirm the robust F uses `regress`'s
-N/(N-K) factor, which open-econs assumes.
+`_extract_vars` (`models/linear/iv.py`) splits the formula on `+ - * /` and drops
+`0` and `1`, then rejoins the pieces with `+`. Found 2027-01-01:
+
+- `y ~ 0 | x ~ z` and `- 1` keep the intercept. Stata's `noconstant` reference for
+  `lwage ~ 0 | educ ~ age + kidslt6 + kidsge6` on `mroz` has first-stage F 2508.7309;
+  open-econs reports 4.4662 because it fits a different model.
+- `a*b` becomes `a + b`, so the interaction is dropped (`a + b + a:b` works).
+- `- a` adds `a` instead of removing it.
+- `I(a**2)` becomes `I(a + 2)`. This raises `CollinearityError` when `a` is also
+  in the model; without `a` it would fit the wrong regressor silently.
+
+Build the matrices with formulaic from the original terms instead of splitting
+the string, and compare with `ols()`, which handles all of these.

@@ -180,7 +180,7 @@ The default `"robust"` corresponds to HC0 without finite-sample correction. Use 
 | Inference distribution | z-based (normal) | t-based (`df = n−k−p`) | t-based |
 | Stata `ivregress 2sls, robust` match | `cov_type="HC1", debiased=False` (default) | Default robust | — |
 | R `vcovHC(type="HC1")` match | `cov_type="HC1", debiased=True` | — | Default robust |
-| First-stage F | Excluded instruments, per endogenous variable, using `vcov` | `estat firststage` (no fixture yet) | AER "Weak instruments" (verified) |
+| First-stage F | Excluded instruments, per endogenous variable, using `vcov` | `estat firststage`, `ivreg2, first` (verified) | AER "Weak instruments" (verified) |
 | Weak instrument critical values | Not implemented (user compares against Stock-Yogo) | `estat weakiv` | Available |
 | Hansen J overidentification | Yes (via linearmodels sargan) | `estat overid` | `summary()` output |
 | Cluster-robust SE | `cluster="<col>"` (one-way); `debiased=False` no SSC (Stata), `debiased=True` `G/(G−1)` SSC (R) | `ivregress 2sls, vce(cluster)` | `vcovCL` |
@@ -334,7 +334,12 @@ with `X̃` and `Z̃` net of the exogenous regressors. It assumes iid errors what
 
 **Root cause of the pre-2.0 error.** Without fixed effects, `first_stage_f` was linearmodels' `first_stage.individual[var].f_statistic`. That statistic tests every slope in the first stage, controls included, and with `debiased=False` it is a chi2 not divided by its degrees of freedom. A strong control could therefore make weak instruments look strong: in column 8 of Table 4 of Acemoglu, Johnson & Robinson (2001) it gave 31.2 where the F is 3.46. `cragg_donald_stat` was the minimum of the per-variable F's, which is not the Cragg-Donald statistic with several endogenous variables, and it moved with `vcov`. The fixed-effects path took F from pyfixest and was already right; only its Cragg-Donald changed.
 
-Both are checked against R to 1e-6 (`tests/r/tests/test_r_iv_first_stage.py`): F against `AER`'s "Weak instruments" diagnostic, Cragg-Donald against canonical correlations. There is no Stata `estat firststage` fixture yet (see `FUTURE_WORK.md`).
+Both are checked against R to 1e-6 (`tests/r/tests/test_r_iv_first_stage.py`): F against `AER`'s "Weak instruments" diagnostic, Cragg-Donald against canonical correlations. 
+
+Stata, checked 2027-01-01:
+
+- The `estat firststage` output printed in [R] ivregress postestimation, examples 3 and 4 (13.2978 and 2.51666), is reproduced digit for digit (`tests/stata/tests/test_stata_iv.py`).
+- 11 first-stage cases of stored Stata `ivreg2` output, published with the R package `ivreg2r` 0.1.0, match within 1e-8 relative: iid, robust and cluster, with one and three endogenous variables. That package is GPL-3, so its files are not copied here. This confirms that the robust F uses the `N/(N−K)` factor and the cluster F uses `G/(G−1)·(N−1)/(N−K)`.
 
 This is a standard weak-instrument diagnostic. The conventional Stock & Yogo (2005) critical values for the Cragg-Donald statistic depend on:
 - the number of endogenous regressors (`k`)
