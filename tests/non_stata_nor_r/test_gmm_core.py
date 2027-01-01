@@ -1,6 +1,6 @@
 """Cross-consistency test for the identity-weight (W=None) path of the shared GMM core.
 
-The shared solver ``open_econs.models._gmm_core.estimate_gmm`` accepts a one-step
+The shared solver ``verimetrics.models._gmm_core.estimate_gmm`` accepts a one-step
 weighting matrix ``W``.  When ``W is None`` it defaults to the identity
 (``W_inner = I``), giving ``A1 = (Z'Z)^{-1}`` -- the plain/iid GMM case.
 
@@ -20,8 +20,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
-from open_econs.models._gmm_core import estimate_gmm, _hac_S
+import verimetrics as oe
+from verimetrics.models._gmm_core import estimate_gmm, _hac_S
 
 
 def _scalar_hac_S(Z, e, eq_entity, max_lags, time_labels, adjust):

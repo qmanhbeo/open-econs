@@ -8,7 +8,7 @@ block runs as written, in order.
 ```python
 import numpy as np
 import pandas as pd
-import open_econs as oe
+import verimetrics as oe
 
 rng = np.random.default_rng(0)
 n_firm, n_year = 100, 10

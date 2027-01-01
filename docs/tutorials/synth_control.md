@@ -12,7 +12,7 @@ reference) and Stata's `synth` (secondary reference).
 ```python
 import numpy as np
 import pandas as pd
-import open_econs as oe
+import verimetrics as oe
 ```
 
 ## 1. Simulate a balanced panel

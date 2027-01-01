@@ -7,7 +7,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
 from ..stata_runner import EXPECTED_DIR, _check_drift, read_stata, run_do
 

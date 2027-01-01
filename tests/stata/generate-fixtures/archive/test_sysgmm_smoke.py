@@ -6,7 +6,7 @@ from tests.stata.stata_runner import read_stata
 S = read_stata("sysgmm")
 df = pd.read_csv("tests/stata/fixtures/inputs/df_panel.csv")
 df["entity"] = df["entity"].astype(int)
-import open_econs as oe
+import verimetrics as oe
 
 results = {}
 for step, robust, label in [

@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 import statsmodels.api as sm
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def _make_panel(n=50, T=6, seed=1):

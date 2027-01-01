@@ -12,7 +12,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
 from ..stata_runner import INPUTS_DIR, read_stata
 from ...r.r_runner import read_r
@@ -67,7 +67,7 @@ def test_robust_and_cluster_se(kwargs, prefix):
     Stata scales the ML sandwich by N/(N-1) for robust and by G/(G-1) for
     cluster; statsmodels' own defaults (plain sandwich; G/(G-1)*(N-1)/(N-K))
     missed by ~1e-4 and this test used to allow 1e-3.  OE now applies Stata's
-    factors (open_econs.core.vcov.statsmodels_mle_cov), so the rule-2 1e-6
+    factors (verimetrics.core.vcov.statsmodels_mle_cov), so the rule-2 1e-6
     tolerance holds.
     """
     r = oe.mlogit("y ~ x1 + x2", data=DF, base=1, **kwargs)

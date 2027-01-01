@@ -5,9 +5,9 @@ import pandas as pd
 from scipy.linalg import block_diag
 from collections import Counter
 from tests.stata.stata_runner import read_stata
-from open_econs.models._gmm_core import estimate_gmm as _estimate_gmm
-from open_econs.models.linear.abond import _ar_test
-import open_econs as oe
+from verimetrics.models._gmm_core import estimate_gmm as _estimate_gmm
+from verimetrics.models.linear.abond import _ar_test
+import verimetrics as oe
 
 S = read_stata("toy_sysgmm")
 df = pd.read_csv("tests/stata/generate-fixtures/toy_sysgmm.csv")

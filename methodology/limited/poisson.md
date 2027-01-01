@@ -117,7 +117,7 @@ robust factor. fixest/pyfixest — even with
 **algorithm-level divergence**, not a recoverable ssc toggle — so OE wraps
 ppmlhdfe's exact bread (rule 15 option a) rather than exposing a toggle.
 
-**OE implementation** (`open_econs/models/limited/poisson.py::
+**OE implementation** (`verimetrics/models/limited/poisson.py::
 `_ppmlhdfe_robust_vcov`): for `vcov_backend="stata"` with `cluster=None`, the
 reported SE is
 
@@ -175,7 +175,7 @@ open parity item** until three-way separation behaviour is tested; see
 ## 5. Usage (Stata-manual style)
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 # Poisson FE, cluster-robust SE matching R fixest (default)
 r = oe.poisson("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"], cluster="firm")

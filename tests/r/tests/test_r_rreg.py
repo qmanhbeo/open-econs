@@ -8,7 +8,7 @@ The ``convention="stata"`` branch is a separate convention (Stata ``rreg``) and 
 covered in ``tests/stata/tests/test_stata_rreg.py``.
 
 These tests now validate the purely-Python ``MASS::rlm`` port (committed in
-``open_econs/models/linear/robust_reg.py``) against the committed fixture
+``verimetrics/models/linear/robust_reg.py``) against the committed fixture
 ``tests/r/fixtures/expected/rreg.json``.  No R binary is launched at runtime;
 ``read_r`` reads the committed ``.json`` as ground truth (R is only invoked
 when ``OE_REGENERATE_FIXTURES=1``).  This keeps the suite green on R-less CI
@@ -24,7 +24,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
 from ..r_runner import read_r
 

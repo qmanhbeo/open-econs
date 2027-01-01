@@ -132,10 +132,10 @@ This part covers standard errors.
 
 ### 2.0 (breaking): typed errors, collinear regressors, result metadata
 
-- **Typed errors and warnings** in `oe` (and `open_econs.errors`):
+- **Typed errors and warnings** in `oe` (and `verimetrics.errors`):
   `SpecificationError` and `DataError` (both `ValueError`),
   `CollinearityError` and `ConvergenceError` (both `RuntimeError`), all
-  under `OpenEconsError`; `RowsDroppedWarning` (a `RuntimeWarning`),
+  under `VerimetricsError`; `RowsDroppedWarning` (a `RuntimeWarning`),
   `CollinearityWarning` and `ConventionWarning`. Existing `except
   ValueError` / `except RuntimeError` clauses still catch them. One
   exception moves: "Too few observations" is now a `DataError` (was a

@@ -15,7 +15,7 @@ import pandas as pd
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def _random_panel(n_unit, n_time, seed):

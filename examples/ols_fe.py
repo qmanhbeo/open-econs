@@ -8,7 +8,7 @@ is done with the open-econs Python API; no Stata/R subprocess is used.
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as oe
 
 rng = np.random.default_rng(42)
 n_firm = 10

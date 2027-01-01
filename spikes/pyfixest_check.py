@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 import pyfixest as pf
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def _diff(a: pd.Series, b: pd.Series) -> pd.DataFrame:

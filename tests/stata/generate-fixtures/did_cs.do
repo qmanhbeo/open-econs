@@ -16,7 +16,7 @@ replace gvar = 3 if entity >= 10 & entity < 20
 
 * Run csdid with covariates (dripw, default).  saverif() dumps the per-entity
 * RIF dataset so we can recompute the full-sample aggregated SE the same way
-* open_econs does (equal-weight average over post-treatment cells, then the
+* verimetrics does (equal-weight average over post-treatment cells, then the
 * cluster-robust influence-function variance V = sum((RIF-mean)^2)/N^2).
 csdid y x z, ivar(entity) time(time) gvar(gvar) saverif(tmp_rif_bal)
 
@@ -55,7 +55,7 @@ forvalues i = 1/8 {
 * Also store e(N)
 scalar s_N = e(N)
 
-* ---- Aggregated SE from per-entity RIF (open_econs method) ----
+* ---- Aggregated SE from per-entity RIF (verimetrics method) ----
 use tmp_rif_bal.dta, clear
 * Post-treatment cells for cohort g=3 are t=3 (_g3_2_3) and t=4 (_g3_2_4).
 gen double agg_rif = (_g3_2_3 + _g3_2_4) / 2

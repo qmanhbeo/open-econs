@@ -8,7 +8,7 @@ Context delegates to PanelContext, and the gmm() entity-cluster default.
 
 import numpy as np
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def test_panelcontext_result_api(df_panel, tmp_path):

@@ -12,7 +12,7 @@ falls back to the from-source Imbens–Kalyanaraman (IK) bandwidth with the
 nearest-neighbour (NN) or Eicker–Huber–White (EHW) variance — both implemented
 natively. Likewise `oe.density_test` falls back to a from-source CJM estimator
 when the `rddensity` package is absent (`backend="builtin"`). Installing the
-optional `rd` extra (`pip install open-econs[rd]`) enables the reference R/Stata
+optional `rd` extra (`pip install verimetrics[rd]`) enables the reference R/Stata
 backends.
 
 ## 1. Simulate a sharp RDD
@@ -23,7 +23,7 @@ above the cutoff.
 ```python
 import numpy as np
 import pandas as pd
-import open_econs as oe
+import verimetrics as oe
 
 rng = np.random.default_rng(7)
 n = 2000

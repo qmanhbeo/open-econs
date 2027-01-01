@@ -1,7 +1,7 @@
 # OLS Regression Diagnostics in open-econs — Breusch-Godfrey, White, Ljung-Box, Cook's Distance, Leverage & DFBETAS (Stata/R Parity) {#diagnostics}
 
 A practical, source-verified reference for the post-estimation diagnostics
-shipped with `open_econs` v1.3.0. Every statistic is implemented from the
+shipped with `verimetrics` v1.3.0. Every statistic is implemented from the
 reference convention (Stata `estat` family / R `stats::`) or wrapped from a
 working `statsmodels` backend, and cross-checked within the 1e-6 numeric
 tolerance of the underlying math — never against output alone (AGENTS.md rule 1
@@ -111,7 +111,7 @@ formula `b(-i) = b - (X'X)^{-1} X_i' e_i / (1 - h_ii)`.
 ## Usage
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 r = oe.ols("y ~ x1 + x2", data=df)   # cov_type defaults to "nonrobust"
 

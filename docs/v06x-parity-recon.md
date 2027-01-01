@@ -34,7 +34,7 @@
 
 ## RDD rdrobust backend (v0.6.8)
 - **RDD rdrobust backend** — CCT bandwidth, separate-side LLR, NN cluster-robust
-  variance (`pip install open-econs[rd]`, rdrobust >= 2.0).
+  variance (`pip install verimetrics[rd]`, rdrobust >= 2.0).
 - **RDD built-in fallback** — IK bandwidth, NN/EHW variance (no rdrobust
   dependency).
 - **event_study() fix** — falls back to first available period when

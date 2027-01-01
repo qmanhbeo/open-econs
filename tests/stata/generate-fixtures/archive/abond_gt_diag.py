@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, r"C:\Users\manhn\Desktop\open-econs")
-import open_econs as oe
+import verimetrics as oe
 
 DO = r"C:\Users\manhn\Desktop\open-econs\tests\stata\do"
 

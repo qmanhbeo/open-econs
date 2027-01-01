@@ -21,7 +21,7 @@ python -m pip install "open-econs>=2.0"
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as oe
 
 print("open-econs version:", oe.__version__)
 ```

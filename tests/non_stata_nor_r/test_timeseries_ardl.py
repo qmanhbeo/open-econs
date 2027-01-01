@@ -37,8 +37,8 @@ import pytest
 
 from statsmodels.tsa.ardl import ARDL, UECM
 
-import open_econs as oe
-from open_econs.models.timeseries.ardl import _PSS_F_BOUNDS, _PSS_T_BOUNDS
+import verimetrics as oe
+from verimetrics.models.timeseries.ardl import _PSS_F_BOUNDS, _PSS_T_BOUNDS
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ARDL_INPUT = REPO_ROOT / "tests" / "r" / "fixtures" / "inputs" / "ardl_input.csv"

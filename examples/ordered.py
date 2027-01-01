@@ -8,7 +8,7 @@ selects iid (OIM) / HC0 / HC1 / HC2 / HC3. Python API only.
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as oe
 
 rng = np.random.default_rng(11)
 n = 45

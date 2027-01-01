@@ -53,4 +53,4 @@ the relevant robust / cluster standard errors.
   (NB1), or `"const_stata"` (Stata `nbreg, dispersion(constant)`, pooled
   only).
 
-See `open_econs/__init__.py` for the full export list.
+See `verimetrics/__init__.py` for the full export list.

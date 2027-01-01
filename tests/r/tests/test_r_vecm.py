@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
 pytestmark = pytest.mark.r
 

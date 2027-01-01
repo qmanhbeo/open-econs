@@ -7,8 +7,8 @@ import numpy as np
 import pandas as pd
 from scipy.linalg import block_diag
 from tests.stata.stata_runner import read_stata
-from open_econs.models._gmm_core import estimate_gmm as _estimate_gmm
-from open_econs.models.linear.abond import _build_H_ar, _ar_test
+from verimetrics.models._gmm_core import estimate_gmm as _estimate_gmm
+from verimetrics.models.linear.abond import _build_H_ar, _ar_test
 
 # ── Load toy fixture and data ─────────────────────────────────────────────────
 S = read_stata("toy_sysgmm")
@@ -361,7 +361,7 @@ for label, (step, robust) in [("1s_nr", ("one-step", False)), ("2s_nr", ("two-st
 print(f"\n{'='*72}")
 print("  VERIFICATION: OE abond(system=True)")
 print(f"{'='*72}")
-import open_econs as oe
+import verimetrics as oe
 for label, (step, robust) in flavors.items():
     oe_r = oe.abond("y ~ x + z", data=df, entity="entity", time="time",
                      step=step, lags=1, exogenous=["x", "z"],

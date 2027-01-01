@@ -20,8 +20,8 @@ import pytest
 import statsmodels.api as sm
 import statsmodels.stats.sandwich_covariance as sw
 
-import open_econs as oe
-from open_econs.core.cov import _as_int_labels
+import verimetrics as oe
+from verimetrics.core.cov import _as_int_labels
 from ..r_runner import read_r
 
 

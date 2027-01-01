@@ -221,7 +221,7 @@ The `.diagnostics()` method returns:
 ### Basic OLS
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 result = oe.ols("income ~ education + age", data=df)
 print(result.tidy())

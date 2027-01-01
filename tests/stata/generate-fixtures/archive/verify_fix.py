@@ -1,5 +1,5 @@
 """Verify m2VZXA fix against real sysgmm.dta fixture."""
-import open_econs as oe
+import verimetrics as oe
 import pandas as pd
 from tests.stata.stata_runner import read_stata
 

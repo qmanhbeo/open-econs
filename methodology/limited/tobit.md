@@ -146,7 +146,7 @@ This is the single most error-prone convention difference (rule 15):
 ## 5. Usage (Stata-manual style)
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 # Left-censored Tobit at 0 (matches Stata tobit y x1 x2 x3, ll(0))
 r = oe.tobit("y ~ x1 + x2 + x3", data=df, left=0)

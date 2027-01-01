@@ -200,7 +200,7 @@ aggregation schemes; do not treat them as equivalent anchors.
 ### Basic Sun-Abraham DID
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 result = oe.did_sa(
     data=df,

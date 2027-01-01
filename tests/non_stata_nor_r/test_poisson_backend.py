@@ -16,7 +16,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs.models.limited.poisson import poisson
+from verimetrics.models.limited.poisson import poisson
 
 
 @pytest.fixture(scope="module")

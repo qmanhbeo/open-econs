@@ -18,8 +18,8 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
-from open_econs.models.linear.fe import _count_absorbed_dof
+import verimetrics as oe
+from verimetrics.models.linear.fe import _count_absorbed_dof
 
 from ..r_runner import read_r
 

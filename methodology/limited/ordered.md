@@ -135,7 +135,7 @@ deliverable; the raw-statsmodels 3e-5 gap is never exposed to the user.
 ## 5. Usage (Stata-manual style)
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 # Ordered logit, OIM SEs (matches Stata ologit / R polr logistic to 1e-6)
 r = oe.ologit("y ~ x1 + x2 + x3", data=df)

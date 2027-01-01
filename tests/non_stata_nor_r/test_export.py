@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def test_latex_html_run_on_all_result_types():

@@ -27,9 +27,9 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
-from open_econs.core._rlm_r import r_available
+from verimetrics.core._rlm_r import r_available
 from ..stata_runner import read_stata
 
 pytestmark = pytest.mark.stata

@@ -32,7 +32,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs.models.limited.tobit import tobit
+from verimetrics.models.limited.tobit import tobit
 
 from ..stata_runner import read_stata
 

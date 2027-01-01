@@ -14,8 +14,8 @@ import sys as _sys
 import pandas as pd
 import pytest
 
-import open_econs as oe
-from open_econs.models.causal.rdd import _RDENSITY
+import verimetrics as oe
+from verimetrics.models.causal.rdd import _RDENSITY
 
 from ..stata_runner import INPUTS_DIR, read_stata
 

@@ -4,7 +4,7 @@ These tests need no Stata/R binary -- they compare open-econs' ``ols(...,
 cov_type="HAC")`` against statsmodels' ``OLS.fit(cov_type="HAC")`` (which
 delegates to ``statsmodels.stats.sandwich_covariance.cov_hac_simple``).
 
-Convention under test (see ``open_econs/models/linear/ols.py`` and the
+Convention under test (see ``verimetrics/models/linear/ols.py`` and the
 Stata/statsmodels source cross-checks in the hand-off report):
   * ``hac_adjust=False`` (default)  == statsmodels default ``use_correction=False``
     == original Newey & West (1987) Bartlett-kernel HAC, no N/(N-K) factor.
@@ -24,7 +24,7 @@ import pandas as pd
 import pytest
 import statsmodels.api as sm
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def _ar1_data(n: int = 220, rho: float = 0.55, seed: int = 7) -> pd.DataFrame:

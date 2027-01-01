@@ -1,7 +1,7 @@
 """Compare SEs produced by oe.abond with Stata fixtures."""
 from tests.stata.stata_runner import read_stata
 import pandas as pd
-import open_econs as oe
+import verimetrics as oe
 
 S = read_stata("sysgmm")
 df = pd.read_csv("tests/stata/fixtures/inputs/df_panel.csv")

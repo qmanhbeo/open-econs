@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
-from open_econs.core.tidy import TIDY_COLUMNS, stata_table
+import verimetrics as oe
+from verimetrics.core.tidy import TIDY_COLUMNS, stata_table
 
 
 @pytest.fixture(scope="module")

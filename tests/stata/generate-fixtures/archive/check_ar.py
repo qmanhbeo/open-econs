@@ -1,6 +1,6 @@
 """Check AR statistics vs fixture."""
 from tests.stata.stata_runner import read_stata
-import open_econs as oe
+import verimetrics as oe
 import pandas as pd
 
 S = read_stata("sysgmm")

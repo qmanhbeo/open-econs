@@ -189,7 +189,7 @@ any Stata command as an equivalent anchor.
 ### Basic Gardner (2022) DID2S
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 result = oe.did_gardner(
     data=df,

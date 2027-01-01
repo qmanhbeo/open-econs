@@ -26,7 +26,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs.models.limited.nbreg import nbreg
+from verimetrics.models.limited.nbreg import nbreg
 
 from ..stata_runner import read_stata
 

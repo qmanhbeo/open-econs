@@ -14,7 +14,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs.models.limited.ordered import ologit
+from verimetrics.models.limited.ordered import ologit
 
 
 @pytest.fixture(scope="module")

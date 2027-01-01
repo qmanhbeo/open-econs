@@ -21,7 +21,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs.models.causal.cem import cem
+from verimetrics.models.causal.cem import cem
 from ..stata_runner import EXPECTED_DIR, INPUTS_DIR, run_do
 
 pytestmark = pytest.mark.stata

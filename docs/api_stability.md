@@ -6,12 +6,12 @@ roadmap entries.
 
 ## What is the public API
 
-The public API is **exactly** the names exported from `open_econs` via
-`__all__` in `open_econs/__init__.py` (`print(open_econs.__all__)` lists
+The public API is **exactly** the names exported from `verimetrics` via
+`__all__` in `verimetrics/__init__.py` (`print(verimetrics.__all__)` lists
 them): the estimators, `etable`, `boottest`, `PanelContext`,
 `TimeSeriesContext`, the result classes and the error and warning classes.
 
-Plus the package version string `open_econs.__version__`.
+Plus the package version string `verimetrics.__version__`.
 
 Everything else is **not** public and may change without notice:
 

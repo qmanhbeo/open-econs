@@ -2,7 +2,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def _sim_rdd(tau=3.0, n=2000, cutoff=0.0, seed=0, fuzzy=False):

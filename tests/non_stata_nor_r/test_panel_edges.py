@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def _fe_x_vs_fe_z(df):

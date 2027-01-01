@@ -41,7 +41,7 @@ import numpy as np
 import numpy.testing as npt
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
 from ..stata_runner import read_stata
 

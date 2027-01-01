@@ -14,7 +14,7 @@ import pytest
 import statsmodels.api as sm
 from statsmodels.stats.outliers_influence import OLSInfluence
 
-import open_econs as oe
+import verimetrics as oe
 
 
 @pytest.fixture(scope="module")

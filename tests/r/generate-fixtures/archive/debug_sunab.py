@@ -5,7 +5,7 @@ sys.path.insert(0, r"C:\Users\manhn\Desktop\open-econs")
 
 import numpy as np
 import pandas as pd
-from open_econs.models.causal.did_sun_abraham import _build_sunab_dummies
+from verimetrics.models.causal.did_sun_abraham import _build_sunab_dummies
 
 # Load input data
 df = pd.read_csv(r"tests\r\fixtures\inputs\did_sun_abraham_input.csv")

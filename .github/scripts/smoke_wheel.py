@@ -9,13 +9,13 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def main() -> None:
-    installed_package = Path(get_path("purelib")).resolve() / "open_econs"
+    installed_package = Path(get_path("purelib")).resolve() / "verimetrics"
     assert Path(oe.__file__).resolve().parent == installed_package, oe.__file__
-    assert oe.__version__ == version("open-econs")
+    assert oe.__version__ == version("verimetrics")
     # PEP 561 marker, so type checkers use the package's inline hints.
     assert (installed_package / "py.typed").is_file(), "wheel is missing py.typed"
 

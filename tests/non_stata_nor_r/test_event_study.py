@@ -7,7 +7,7 @@ import matplotlib
 
 matplotlib.use("Agg")  # headless backend: r.plot() must not open a window
 
-import open_econs as oe
+import verimetrics as oe
 
 # Event-study coefficients, N and df_r are pinned against Stata in
 # tests/stata/tests/test_stata_event_study.py.

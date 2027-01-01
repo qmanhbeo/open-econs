@@ -174,7 +174,7 @@ order (what the bounds test needs) IC is irrelevant.
 ## 7. Usage (Stata-manual style)
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 # fixed-order ARDL(1, 1) of y on x, unrestricted constant (case 3)
 res = oe.ardl_fit(df, "y", exog=["x"], order=(1, 1), trend="c")

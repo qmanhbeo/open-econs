@@ -14,7 +14,7 @@ import pandas as pd
 import pytest
 from scipy import stats
 
-import open_econs as oe
+import verimetrics as oe
 
 
 # ── fixtures ────────────────────────────────────────────────────────────────

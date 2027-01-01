@@ -30,7 +30,7 @@ HC4/HC4m/HC5 natively.
   than using `1 - h_ii` directly. This downweights observations with
   moderate leverage more gently than HC3, which can be overconservative.
 - **Reference implementation:** R `sandwich::vcovHC(model, type = "HC4")`.
-- **Where in OE:** New function `hc4_cov()` in `open_econs/core/cov.py`.
+- **Where in OE:** New function `hc4_cov()` in `verimetrics/core/cov.py`.
   Signature: `hc4_cov(residuals, X, hat_matrix) -> np.ndarray`. Same
   interface as existing `white_cov()`.
 - **Formula:** `Ω_HC4 = (1/(n-k)) Σ d_ii · e_i² · x_i x_i'` where
@@ -45,7 +45,7 @@ HC4/HC4m/HC5 natively.
   at some threshold. More conservative than HC4 when leverage is
   concentrated in a few observations.
 - **Reference implementation:** R `sandwich::vcovHC(model, type = "HC4m")`.
-- **Where in OE:** Add `hc4m_cov()` to `open_econs/core/cov.py`.
+- **Where in OE:** Add `hc4m_cov()` to `verimetrics/core/cov.py`.
 - **Formula:** `Ω_HC4m = (1/(n-k)) Σ d_ii · e_i² · x_i x_i'` where
   `d_ii = min(h_ii / h̄, m)` for some tuning constant `m`.
 - **Parity anchor:** R `sandwich::vcovHC` with `type = "HC4m"`.
@@ -56,7 +56,7 @@ HC4/HC4m/HC5 natively.
   robust to the presence of high-leverage observations even when the
   design matrix is nearly singular.
 - **Reference implementation:** R `sandwich::vcovHC(model, type = "HC5")`.
-- **Where in OE:** Add `hc5_cov()` to `open_econs/core/cov.py`.
+- **Where in OE:** Add `hc5_cov()` to `verimetrics/core/cov.py`.
 - **Parity anchor:** R `sandwich::vcovHC` with `type = "HC5"`.
 
 ---
@@ -74,7 +74,7 @@ available in R's `sandwich::NeweyWest` but not in OE.
   `w(j) = 2(1 - |j/L|)³` for `0.5 < |j/L| ≤ 1`.
 - **Reference:** R `sandwich::NeweyWest` with `kernel = "Parzen"`.
 - **Where in OE:** Add `kernel=` parameter to `newey_west_cov()` in
-  `open_econs/core/cov.py`.
+  `verimetrics/core/cov.py`.
 - **Parity anchor:** R `sandwich::NeweyWest(kernel = "Parzen")`.
 
 ### Quadratic Spectral (QS) Kernel
@@ -244,7 +244,7 @@ available in R's `sandwich::NeweyWest` but not in OE.
 
 ## Time-Series Backend (v1.1.0) — Flagged Gaps
 
-Two parity gaps in `open_econs/models/timeseries/` were identified during the
+Two parity gaps in `verimetrics/models/timeseries/` were identified during the
 v1.1.0 finish-line but intentionally **not** resolved this session (judgment
 calls 1–3 from the handoff). They are documented here, not papered over with
 relaxed tolerances (standing rule 2).
@@ -465,7 +465,7 @@ v1.4.2). ARDL write-up in
   k_fixef="none")` reproduces it only to ~4e-4 (x2: OE 0.03967 vs ppmlhdfe
   0.04183), even via R `fixest::fepois` directly.
 - **Resolution (option a):** wrapped ppmlhdfe's exact robust bread in
-  `open_econs/models/limited/poisson.py::_ppmlhdfe_robust_vcov`. For
+  `verimetrics/models/limited/poisson.py::_ppmlhdfe_robust_vcov`. For
   `vcov_backend="stata"` with no `cluster=`, the SE is now
   `sqrt((N-1)/(N-K)) * sqrt(diag( bread @ meat @ bread ))` with
   `meat = Σ_i (y_i − μ_i)^2 / μ_i · x_i x_i'` and `bread = (X'WX)^{-1}` (`X`
@@ -478,7 +478,7 @@ v1.4.2). ARDL write-up in
   case — matches ppmlhdfe to 1e-6 (`vcov_backend="stata"` + `cluster=...`).
   Verified: x1 0.041178 / x2 0.047180 (= ppmlhdfe). Point estimates, deviance,
   and log-pseudolikelihood match to 1e-6 across Stata/R/pyfixest.
-- **Where OE lives:** `open_econs/models/limited/poisson.py`; root cause written
+- **Where OE lives:** `verimetrics/models/limited/poisson.py`; root cause written
   up in `methodology/limited/poisson.md` §2.4.
 - **Status:** RESOLVED. `tests/stata/tests/test_stata_poisson.py::
   TestStataPoissonIidSE` now passes to 1e-6 (xfail removed, real pass). The
@@ -508,8 +508,8 @@ v1.4.2). ARDL write-up in
   increasing thresholds with P(Y<=j)=F(c_j - x'?) and the SAME sign. OE stores
   Stata convention; no negation. See methodology/limited/ordered.md (rule 18
   footgun).
-- **Where OE lives:** open_econs/models/limited/ordered.py; OrderedResult
-  in open_econs/core/results.py; root cause in methodology/limited/ordered.md.
+- **Where OE lives:** verimetrics/models/limited/ordered.py; OrderedResult
+  in verimetrics/core/results.py; root cause in methodology/limited/ordered.md.
 - **Status:** (b) RESOLVED 2026-07-20. The robust bread now uses Stata's exact
   OIM bread `inv(-H)` with the EXACT analytical observation scores over the
   full `(?, cut1..)` vector in Stata's cumulative-cutpoint parameterization
@@ -536,7 +536,7 @@ v1.4.2). ARDL write-up in
 - **In scope / passing:** OIM SE, point estimates, sigma (cross-checked against
   Stata's ar(e.y)=sigma^2 5th e(b) element and R's summary()),
   Log(scale)=ln sigma, and log-likelihood all match Stata & R to ~1e-9.
-- **Where OE lives:** open_econs/models/limited/tobit.py; OIM via
+- **Where OE lives:** verimetrics/models/limited/tobit.py; OIM via
   inv(approx_hess(nll)) on (beta, sigma); robust via _sandwich_cov.
   Root cause in methodology/limited/tobit.md A3.
 - **Status:** RESOLVED 2026-07-20. `_sandwich_cov` now uses the exact analytic
@@ -571,8 +571,8 @@ v1.4.2). ARDL write-up in
   log-likelihood match R `glm.nb` + `fixest::fenegbin` AND Stata
   `nbreg, dispersion(mean)` to 1e-6. NB1 (`dispersion="mean"`) implemented per
   Hilbe. `vcov_backend` toggle (fixest / stata) mirrors poisson.
-- **Where OE lives:** `open_econs/models/limited/nbreg.py`; `NegBinResult` in
-  `open_econs/core/results.py`; fixtures `tests/r/fixtures/expected/nbreg.json`
+- **Where OE lives:** `verimetrics/models/limited/nbreg.py`; `NegBinResult` in
+  `verimetrics/core/results.py`; fixtures `tests/r/fixtures/expected/nbreg.json`
   + `tests/stata/fixtures/expected/nbreg.dta`; generators
   `tests/{r,stata}/generate-fixtures/nbreg.{R,do}`; tests
   `tests/r/tests/test_r_nbreg.py`, `tests/stata/tests/test_stata_nbreg.py`,
@@ -657,7 +657,7 @@ methodology/linear/robust_reg.md. No further work required.
   release. GARCH typing fixed. See
   `methodology/timeseries/unitroot_cv_and_dfgls.md`.
 - **Pyfixest 0.70:** fitted state moved from private attributes to typed
-  objects. All reads go through `open_econs/_internal/pyfixest_compat.py`,
+  objects. All reads go through `verimetrics/_internal/pyfixest_compat.py`,
   which returns what the 0.60 attribute held on either release (pinned by
   `test_pyfixest_compat.py`). IV formulas use 0.70's bracket syntax when
   available, so users no longer see pyfixest's deprecation warning.

@@ -17,7 +17,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-from open_econs.models.limited.nbreg import nbreg
+from verimetrics.models.limited.nbreg import nbreg
 
 
 @pytest.fixture(scope="module")

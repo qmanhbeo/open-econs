@@ -12,7 +12,7 @@ headless and safe to run in CI.)
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def _panel(n=200, T=8, seed=0):

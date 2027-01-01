@@ -10,8 +10,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import open_econs as oe
-from open_econs.models.causal.rdd import _RDENSITY, DensityTestResult
+import verimetrics as oe
+from verimetrics.models.causal.rdd import _RDENSITY, DensityTestResult
 
 
 def _manipulated(seed: int = 123) -> pd.DataFrame:

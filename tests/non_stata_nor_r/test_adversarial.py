@@ -10,7 +10,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-import open_econs as oe
+import verimetrics as oe
 
 # ── strategies ──────────────────────────────────────────────────────
 

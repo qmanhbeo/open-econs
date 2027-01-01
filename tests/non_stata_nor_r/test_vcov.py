@@ -11,8 +11,8 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
-from open_econs.core.vcov import resolve_vcov
+import verimetrics as oe
+from verimetrics.core.vcov import resolve_vcov
 
 LINEAR = {"iid", "HC0", "HC1", "HC2", "HC3", "cluster", "HAC"}
 

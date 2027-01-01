@@ -431,7 +431,7 @@ established against `AER::ivreg` + `sandwich` instead (2026-07-17).
 ### Basic IV with Exogenous Controls (Recommended Syntax)
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 result = oe.iv("y ~ w | x ~ z1 + z2", data=df)
 print(result.tidy())

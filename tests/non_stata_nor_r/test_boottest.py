@@ -9,7 +9,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
 
 @pytest.fixture(scope="module")
@@ -40,7 +40,7 @@ def test_random_draws_match_brute_force(df, weights):
     b = oe.boottest(m, "x1", data=df, r=0.1, weights=weights, reps=199, seed=3)
     assert not b.enumerated and b.reps == 199
     # Rebuild the same draws and bootstrap by brute force.
-    from open_econs.inference.wildboot import _weights
+    from verimetrics.inference.wildboot import _weights
     V, _ = _weights(6, 199, weights, 3)
     X = np.column_stack([np.ones(len(df)), df.x1, df.x2])
     y = df.y.to_numpy()

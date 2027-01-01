@@ -16,7 +16,7 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
 from ..r_runner import read_r
 

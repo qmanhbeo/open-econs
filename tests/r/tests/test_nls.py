@@ -26,8 +26,8 @@ import pandas as pd
 import pytest
 from scipy.optimize import curve_fit
 
-import open_econs as oe
-from open_econs.models.nonlinear.nls import NLSResult
+import verimetrics as oe
+from verimetrics.models.nonlinear.nls import NLSResult
 from ..r_runner import read_r, R_INPUTS_DIR
 
 # ── committed-fixture parity ──────────────────────────────────────────────

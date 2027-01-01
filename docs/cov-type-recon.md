@@ -4,7 +4,7 @@
 > the v0.9 `cov_type` unified validation helper.
 
 Every estimator that accepts `cov_type` now routes it through one shared
-helper, `open_econs.core.cov_type.validate_cov_type`, so an invalid value
+helper, `verimetrics.core.cov_type.validate_cov_type`, so an invalid value
 raises a single consistent open-econs-native `ValueError` (naming the estimator
 and the accepted set) instead of an opaque statsmodels/linearmodels error or a
 silent fallback to a default.

@@ -13,7 +13,7 @@ import numpy.testing as npt
 import statsmodels.api as sm
 from linearmodels.panel import PanelOLS, PooledOLS
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def test_fe_unbalanced_matches_panelols(df_panel_unbalanced):

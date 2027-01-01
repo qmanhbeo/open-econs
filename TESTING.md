@@ -19,8 +19,8 @@ The CI gate (`.github/workflows/ci.yml`, `ci-nightly.yml`) scopes **both**
 static checks to the library only:
 
 ```
-ruff check open_econs/
-mypy open_econs/ --ignore-missing-imports
+ruff check verimetrics/
+mypy verimetrics/ --ignore-missing-imports
 ```
 
 **`tests/` is intentionally NOT type-checked or ruff-gated.** `pyproject.toml`
@@ -29,7 +29,7 @@ will report dozens of `no-untyped-def` errors for un-annotated pytest
 functions/fixtures — these are **expected and irrelevant to the gate**. Do NOT
 add type annotations to test functions to silence them; no other test file in
 the repo carries them. When reproducing the gate locally, run exactly the two
-commands above (scoped to `open_econs/`), then `pytest -m "not synth_placebo"`.
+commands above (scoped to `verimetrics/`), then `pytest -m "not synth_placebo"`.
 
 ## Markers
 

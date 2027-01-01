@@ -468,7 +468,7 @@ Rows with any NaN in the formula variables are dropped by formulaic's `na_action
 ### Default (Two-Step, Collapsed, Non-Robust)
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 result = oe.abond(
     "y ~ x",

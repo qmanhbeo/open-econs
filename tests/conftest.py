@@ -130,7 +130,7 @@ def df_panel_dup_index() -> pd.DataFrame:
 # order-dependent fixture-resolution failure (pytest ~9.1.1, Win, editable
 # install) whose root cause was not fully identified.
 #
-# Trigger pattern: two test files importing open_econs.models.causal.rdd at
+# Trigger pattern: two test files importing verimetrics.models.causal.rdd at
 # module scope in the same session, combined with tests/stata/ files that
 # depended on CSV-backed fixtures defined in tests/stata/conftest.py.  The
 # fixture chain for tests/stata/*.py would sometimes bind to tests/conftest.py
@@ -147,7 +147,7 @@ def df_panel_dup_index() -> pd.DataFrame:
 #   · duplicate fixture definitions in sibling conftest (removing them
 #     had no effect)
 #
-# Root cause suspected but not confirmed: import of open_econs.models.causal.rdd
+# Root cause suspected but not confirmed: import of verimetrics.models.causal.rdd
 # at module scope across two test files (one in tests/, one in tests/stata/)
 # alters pytest's conftest-chain binding for the tests/stata/ directory under
 # importlib/prepend modes in a way specific to pytest 9.x on Windows.

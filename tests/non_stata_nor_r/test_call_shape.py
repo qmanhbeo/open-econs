@@ -11,8 +11,8 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
-from open_econs.core.convention import resolve_convention
+import verimetrics as oe
+from verimetrics.core.convention import resolve_convention
 
 FORMULA_FIRST = [
     "ols", "quantile_reg", "logit", "probit", "mlogit", "poisson", "ologit", "oprobit",

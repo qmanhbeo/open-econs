@@ -15,7 +15,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 from tests.r.r_runner import R_INPUTS_DIR
 
 
@@ -93,11 +93,11 @@ def test_result_api():
 
 
 @pytest.mark.skipif(
-    not __import__("open_econs.core._rlm_r", fromlist=["r_available"]).r_available(),
+    not __import__("verimetrics.core._rlm_r", fromlist=["r_available"]).r_available(),
     reason="optional live-R cross-check (R/MASS::rlm not installed)",
 )
 def test_mm_coef_matches_live_rlm():
-    from open_econs.core._rlm_r import rlm_fit
+    from verimetrics.core._rlm_r import rlm_fit
     import tempfile
     from pathlib import Path
 

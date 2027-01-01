@@ -144,7 +144,7 @@ loosened.
 ## 4. Usage (Stata-manual style)
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 # Pooled NB2 (default) — matches R glm.nb / Stata nbreg, dispersion(mean)
 r = oe.nbreg("y ~ x1 + x2", data=df)

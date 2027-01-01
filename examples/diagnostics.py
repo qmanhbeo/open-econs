@@ -9,7 +9,7 @@ and Stata predict, dfbeta. Python API only.
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as oe
 
 rng = np.random.default_rng(1)
 n = 30

@@ -35,7 +35,7 @@ import pytest
 
 from arch.unitroot import DFGLS as ArchDFGLS
 
-import open_econs as oe
+import verimetrics as oe
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UR_INPUT = REPO_ROOT / "tests" / "r" / "fixtures" / "inputs" / "ur_input.csv"

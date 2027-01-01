@@ -61,5 +61,5 @@ version it was checked against.
 - `did_cs(..., vcov="HAC")` is a project convention with no Stata or R
   reference and warns with `ConventionWarning`. Use the default clustered
   standard errors for publication.
-- `nls` needs the optional `[nls]` extra (`pip install "open-econs[nls]"`).
+- `nls` needs the optional `[nls]` extra (`pip install "verimetrics[nls]"`).
 - Nested logit (`nlogit`) is not implemented yet.

@@ -1,4 +1,4 @@
-"""Micro-benchmark: open_econs ``ols``/``fe`` vs statsmodels / linearmodels.
+"""Micro-benchmark: verimetrics ``ols``/``fe`` vs statsmodels / linearmodels.
 
 Generated panel: 2,000 entities x 5 time periods = 10,000 observations, 10
 covariates, plus an entity fixed effect and Gaussian noise.  Reports real
@@ -16,7 +16,7 @@ import time
 import numpy as np
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def make_panel(n_entities: int = 2000, t_max: int = 5, k: int = 10, seed: int = 0):
@@ -54,7 +54,7 @@ def main() -> None:
 
     print(f"Panel: {len(df):,} obs, {k} covariates, 2,000 entities x 5 time\n")
 
-    # ── OLS: open_econs vs statsmodels ─────────────────────────────────────
+    # ── OLS: verimetrics vs statsmodels ─────────────────────────────────────
     import statsmodels.api as sm
 
     (r_oe, oe_t) = _time(lambda: oe.ols(formula, df))
@@ -65,7 +65,7 @@ def main() -> None:
     sm_coef = sm_fit.params[xnames].to_numpy(dtype=float)
     ols_delta = float(np.max(np.abs(oe_coef - sm_coef)))
 
-    # ── FE (entity): open_econs vs linearmodels ─────────────────────────────
+    # ── FE (entity): verimetrics vs linearmodels ─────────────────────────────
     from linearmodels.panel import PanelOLS
 
     (r_fe, oe_fe_t) = _time(lambda: oe.fe(formula, df, entity="entity"))
@@ -78,7 +78,7 @@ def main() -> None:
     fe_delta = float(np.max(np.abs(fe_coef - lm_coef)))
 
     # ── report ───────────────────────────────────────────────────────────────
-    print(f"{'estimator':<10} {'open_econs (s)':>14} {'reference (s)':>14} "
+    print(f"{'estimator':<10} {'verimetrics (s)':>14} {'reference (s)':>14} "
           f"{'speedup':>9} {'max|dCoef|':>12}")
     print("-" * 63)
     print(f"{'ols':<10} {oe_t:>14.4f} {sm_t:>14.4f} "

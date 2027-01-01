@@ -14,7 +14,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 from ..r_runner import read_r
 
 INPUT = pd.read_csv("tests/r/fixtures/inputs/qreg_input.csv")

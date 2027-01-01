@@ -3,7 +3,7 @@
 #
 # Reads a balanced panel CSV (columns: y, x, z, entity, time; entity/time are
 # integer 0-based ids) and computes the period-aggregation Newey-West (Driscoll-
-# Kraay / Arellano) variance, mirroring open_econs.core.cov.newey_west_cov with
+# Kraay / Arellano) variance, mirroring verimetrics.core.cov.newey_west_cov with
 # cluster = time:
 #   1. two-way within transform (closed form, balanced panel):
 #        y* = y - mean_entity(y) - mean_time(y) + grand_mean(y)

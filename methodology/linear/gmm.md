@@ -9,7 +9,7 @@ api:
 context_api: []
 panel_api: []
 problem: Efficient linear-in-parameters GMM estimation with one-step / two-step steps, robust (sandwich) VCE, and the Hansen J overidentification test.
-estimator: General two-step GMM on arbitrary moment conditions Z, powered by the shared core in `open_econs/models/_gmm_core.py` (also the engine behind `abond`).
+estimator: General two-step GMM on arbitrary moment conditions Z, powered by the shared core in `verimetrics/models/_gmm_core.py` (also the engine behind `abond`).
 stata_equivalent:
   - gmm (Stata 17)
   - xtabond / xtdpd (dynamic panel; apply Windmeijer)
@@ -166,12 +166,12 @@ The **HAC VCE meat must be the HAC S from e2**, not the clustered S. A bug was f
 
 **Expression-form weighting matrix (the 6.8% "non-convergence" that wasn't) — CLOSED.** An earlier claim that "Stata's Gauss-Newton doesn't converge to 2SLS" was **wrong**: for linear models the GMM objective is quadratic and any Newton solver converges in one step (`e(converged)=1` in every configuration; tightening tolerances has zero effect). The 6.8% coefficient gap was a **specification difference** — Stata's *multi-equation expression form* with `winitial(identity)` minimizes `(Y−Xb)'ZZ'(Y−Xb)` (the ZZ'-weighted objective), NOT the standard 2SLS objective `g'(Z'Z)⁻¹g`. These coincide only when exactly identified (L==p). Resolution: the Stata fixture (`gmm.do`/`gmm.dta`) was regenerated using single-equation form with `instruments()` + `winitial(unadjusted)`, giving standard 2SLS; all overidentified coefficients then match OE ≤1e-7 (Stata single-eq b2=1.354058 = OE 1.354058 = Python exact 2SLS 1.354058). Rationale is in the `gmm.do` header. Do NOT switch the fixture back to multi-equation expression form.
 
-**`_hac_S` vectorization — bit-identical (provenance).** The inner per-lag/per-t `np.outer` accumulation in `_hac_S` (`open_econs/models/_gmm_core.py`) was replaced by a single batched `np.einsum("ti,tj->ij", moments[lag:], moments[:-lag])` per entity (the ragged per-entity loop is preserved). **Bit-identical** (atol=0) to the scalar loop — `sum(axis=0)` over the (T−lag, L, L) tensor equals the sequential `Gamma += np.outer(...)`; verified by `TestHacSVectorization` in `tests/non_stata_nor_r/test_gmm_core.py` (parametrized over seeds/lags, adjust flag, pooled `hac_weighting` path, no-time pooled path). Commit `897c31a`. Do NOT re-touch unless a new HAC edge case breaks bit-identicality.
+**`_hac_S` vectorization — bit-identical (provenance).** The inner per-lag/per-t `np.outer` accumulation in `_hac_S` (`verimetrics/models/_gmm_core.py`) was replaced by a single batched `np.einsum("ti,tj->ij", moments[lag:], moments[:-lag])` per entity (the ragged per-entity loop is preserved). **Bit-identical** (atol=0) to the scalar loop — `sum(axis=0)` over the (T−lag, L, L) tensor equals the sequential `Gamma += np.outer(...)`; verified by `TestHacSVectorization` in `tests/non_stata_nor_r/test_gmm_core.py` (parametrized over seeds/lags, adjust flag, pooled `hac_weighting` path, no-time pooled path). Commit `897c31a`. Do NOT re-touch unless a new HAC edge case breaks bit-identicality.
 
 ## API Examples
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 # Default (matches R / literature; Windmeijer on, e1-meat)
 r = oe.gmm("y ~ x1 + x2 | z1 + z2 + z3 + z4 + z5", df, step="two-step", cov_type="robust")

@@ -24,8 +24,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from open_econs.models.causal.synth import synth
-from open_econs.models.causal.placebo import PlaceboSpaceResult
+from verimetrics.models.causal.synth import synth
+from verimetrics.models.causal.placebo import PlaceboSpaceResult
 from ..r_runner import read_r, R_INPUTS_DIR, r_available
 
 # All synth placebo tests are excluded from default runs via the synth_placebo marker.

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
 from ..stata_runner import read_stata
 

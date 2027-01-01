@@ -3,7 +3,7 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
+import verimetrics as oe
 
 # The DiD coefficient, nobs and cluster SEs, and balance-table statistics are
 # pinned against Stata in tests/stata/tests/test_stata_did.py and
@@ -104,7 +104,7 @@ def test_did_hac_matches_manual_newey_west(df_did_panel, hac_adjust):
     import statsmodels.api as sm
     from formulaic import Formula
 
-    from open_econs.core.cov import _as_int_labels, newey_west_cov
+    from verimetrics.core.cov import _as_int_labels, newey_west_cov
 
     ms = Formula("y ~ treated * post").get_model_matrix(df_did_panel, na_action="drop")
     y = ms.lhs.values.ravel().astype(float)

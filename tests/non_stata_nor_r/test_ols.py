@@ -13,7 +13,7 @@ import pandas as pd
 import pytest
 import statsmodels.api as sm
 
-import open_econs as oe
+import verimetrics as oe
 
 FORMULA = "income ~ education + age"
 
@@ -28,7 +28,7 @@ def test_ols_result_api(df_ols, tmp_path):
     assert r.df_resid == r.nobs - r.df_model - 1
     assert r.rhs_formula == "education + age"
     assert r.condition_number > 0
-    from open_econs._version import __version__
+    from verimetrics._version import __version__
     assert r.package_version == __version__
     npt.assert_allclose(oe.reg(FORMULA, data=df_ols).coefficients.values,
                         r.coefficients.values, rtol=0, atol=0)

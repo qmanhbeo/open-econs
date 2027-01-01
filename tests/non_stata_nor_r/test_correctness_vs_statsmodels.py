@@ -11,7 +11,7 @@ import numpy.testing as npt
 import pandas as pd
 import statsmodels.api as sm
 
-import open_econs as oe
+import verimetrics as oe
 
 
 def test_ols_t_stats_and_p_values_match_statsmodels(df_ols):

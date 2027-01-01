@@ -1,4 +1,4 @@
-#! iv.R -- R (AER::ivreg + sandwich) ground truth for open_econs iv() parity.
+#! iv.R -- R (AER::ivreg + sandwich) ground truth for verimetrics iv() parity.
 # Conventions captured (source-confirmed 2026-07-17, HC0/HC2/HC3 added 2026-07-17):
 #   * Coefficient: 2SLS from AER::ivreg(y ~ w + x | w + z1 + z2).  Variables
 #     before `|` are ALL treated as endogenous regressors; repeating `w` on

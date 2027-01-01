@@ -8,8 +8,8 @@ import numpy.testing as npt
 import pandas as pd
 import pytest
 
-import open_econs as oe
-from open_econs._internal.errors import check_converged
+import verimetrics as oe
+from verimetrics._internal.errors import check_converged
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +35,7 @@ def test_errors_keep_their_builtin_base():
     assert issubclass(oe.ConvergenceError, RuntimeError)
     assert issubclass(oe.RowsDroppedWarning, RuntimeWarning)
     for cls in (oe.SpecificationError, oe.DataError, oe.CollinearityError, oe.ConvergenceError):
-        assert issubclass(cls, oe.OpenEconsError)
+        assert issubclass(cls, oe.VerimetricsError)
     assert issubclass(oe.VcovTypeNotSupportedError, oe.SpecificationError)
 
 
@@ -90,7 +90,7 @@ def test_non_convergence_raises():
 
 def test_convention_warning_category(df):
     d = df.assign(z=df["x"] + np.random.default_rng(0).normal(size=len(df)))
-    import open_econs.models.linear.iv as iv_mod
+    import verimetrics.models.linear.iv as iv_mod
     iv_mod._WARNED.discard("iv_debiased_stata")
     with pytest.warns(oe.ConventionWarning, match="convention='r'"):
         oe.iv("y ~ 1 | x ~ z", data=d)
@@ -107,7 +107,7 @@ def test_few_clusters_warning(df):
 
 
 def test_negative_variance_is_nan_not_zero():
-    from open_econs._internal.errors import se_from_vcov
+    from verimetrics._internal.errors import se_from_vcov
     V = np.diag([4.0, -1.0, -1e-14])
     with pytest.warns(oe.NumericalWarning, match=r"\[b\]"):
         se = se_from_vcov(V, "ols()", names=["a", "b", "c"])

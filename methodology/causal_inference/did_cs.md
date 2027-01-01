@@ -215,7 +215,7 @@ Bootstrap is **not** the default; analytic influence-function SEs are used when 
 ### Basic Staggered DiD with Covariates
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 result = oe.did_cs(
     data=df,

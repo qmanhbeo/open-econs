@@ -43,7 +43,7 @@ jobs:
             echo "Expected exactly one built wheel, found ${#wheels[@]}" >&2
             exit 1
           fi
-          smoke_dir=$(mktemp -d "$RUNNER_TEMP/open-econs-smoke.XXXXXX")
+          smoke_dir=$(mktemp -d "$RUNNER_TEMP/verimetrics-smoke.XXXXXX")
           python -m venv "$smoke_dir/venv"
           cd "$smoke_dir"
           venv_python="$smoke_dir/venv/bin/python"

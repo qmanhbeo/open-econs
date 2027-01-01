@@ -28,9 +28,9 @@ Pesaran-Shin-Smith bounds test, unit-root & cointegration).
 
 ```bash
 pip install open-econs                      # core estimators
-pip install open-econs[plot]                # + matplotlib for .plot()
-pip install open-econs[nls]                 # + sympy for nls()
-pip install open-econs[dev,lint]            # + development & linting tools
+pip install verimetrics[plot]                # + matplotlib for .plot()
+pip install verimetrics[nls]                 # + sympy for nls()
+pip install verimetrics[dev,lint]            # + development & linting tools
 ```
 Requires Python ≥ 3.10.
 
@@ -41,7 +41,7 @@ heteroskedasticity-robust standard errors. This example uses a small synthetic
 dataset.
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 import pandas as pd
 
 df = pd.DataFrame({

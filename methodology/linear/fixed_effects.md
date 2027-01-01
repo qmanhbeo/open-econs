@@ -344,7 +344,7 @@ Available via `result.diagnostics()`. Note that these diagnostics apply to the *
 ### One-Way Entity Fixed Effects
 
 ```python
-import open_econs as oe
+import verimetrics as oe
 
 result = oe.fe("income ~ education + age", data=df, entity="province")
 print(result.tidy())
