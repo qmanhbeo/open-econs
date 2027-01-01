@@ -1,6 +1,9 @@
 # Changelog
 
-## [1.5.0] - 2027-01-01
+## [1.5.1] - 2027-01-01
+
+1.5.0 was tagged but never reached PyPI: its publish run stopped at a lint
+error in the new import notice. 1.5.1 is the same release with that fixed.
 
 The last open-econs release. The project is now **verimetrics**
 (`pip install verimetrics`, `import verimetrics as vm`). No API changes.
