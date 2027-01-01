@@ -35,7 +35,7 @@ def _smooth(seed: int = 5) -> pd.DataFrame:
 def test_density_rejects_manipulation_not_smooth(backend):
     if backend == "rddensity" and not _RDENSITY:
         pytest.skip("rddensity not installed")
-    r = oe.density_test(_manipulated(), "x", 0.0, backend=backend)
+    r = oe.density_test(_manipulated(), running="x", cutoff=0.0, backend=backend)
     # Unambiguous rejection (p well below 0.01 - robust to numerical noise).
     assert r.p_value < 0.01
     # Density is higher just above the cutoff (positive theta).
@@ -43,19 +43,19 @@ def test_density_rejects_manipulation_not_smooth(backend):
     assert r.fhat_right > r.fhat_left
     assert isinstance(r, DensityTestResult)
 
-    assert oe.density_test(_smooth(), "x", 0.0, backend=backend).p_value > 0.05
+    assert oe.density_test(_smooth(), running="x", cutoff=0.0, backend=backend).p_value > 0.05
 
 
 def test_density_auto_backend_and_rdresult_delegation():
     df = _smooth()
-    r = oe.density_test(df, "x", 0.0, backend="auto")
+    r = oe.density_test(df, running="x", cutoff=0.0, backend="auto")
     assert r.backend == ("rddensity" if _RDENSITY else "builtin")
     if _RDENSITY:
         # The two backends agree (data-driven bandwidth path, not pinned by parity).
-        builtin = oe.density_test(df, "x", 0.0, backend="builtin")
+        builtin = oe.density_test(df, running="x", cutoff=0.0, backend="builtin")
         assert abs(r.theta - builtin.theta) < 1e-6
 
-    rd = oe.rdd(df, "y", "x", 0.0, bandwidth_select="ik", vcov="HC0")
+    rd = oe.rdd(df, outcome="y", running="x", cutoff=0.0, bandwidth_select="ik", vcov="HC0")
     r = rd.density_test(df, backend="builtin")
     assert isinstance(r, DensityTestResult)
     assert r.n_left + r.n_right == len(df)
@@ -64,12 +64,12 @@ def test_density_auto_backend_and_rdresult_delegation():
 def test_density_degenerate_inputs_do_not_crash():
     rng = np.random.default_rng(0)
     x = rng.uniform(-0.5, 0.5, 12)
-    r = oe.density_test(pd.DataFrame({"x": x, "y": x}), "x", 0.0, backend="builtin")
+    r = oe.density_test(pd.DataFrame({"x": x, "y": x}), running="x", cutoff=0.0, backend="builtin")
     assert isinstance(r, DensityTestResult)
 
     # All observations on one side of the cutoff -> the other side is empty.
     rng = np.random.default_rng(1)
     x = rng.uniform(0.1, 1.0, 500)
-    r = oe.density_test(pd.DataFrame({"x": x, "y": x}), "x", 0.0, backend="builtin")
+    r = oe.density_test(pd.DataFrame({"x": x, "y": x}), running="x", cutoff=0.0, backend="builtin")
     assert np.isnan(r.theta) or r.n_left == 0
     assert isinstance(r, DensityTestResult)

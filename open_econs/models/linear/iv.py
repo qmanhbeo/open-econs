@@ -8,6 +8,7 @@ import pandas as pd
 
 from open_econs._version import __version__
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.convention import resolve_convention, stamp_convention
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs._internal import pyfixest_compat as _pfc
@@ -159,12 +160,13 @@ class IVResult(BaseModel):
 def iv(
     formula: str,
     data: pd.DataFrame,
+    *,
     vcov: str | None = None,
     cluster: str | list[str] | None = None,
     lags: int | None = None,
     time: str | None = None,
     hac_adjust: bool = False,
-    debiased: bool = False,
+    convention: str = "stata",
     entity: str | None = None,
     time_fe: str | None = None,
     fixed_effects: list[str] | None = None,
@@ -192,7 +194,7 @@ def iv(
         Standard errors; the vocabulary is shared by every estimator
         and case-insensitive (see :mod:`open_econs.core.vcov`).
         Default (``None``): ``"robust"``: Stata ``ivregress 2sls,
-        vce(robust)`` (scaled per *debiased*); with *entity*, cluster-robust
+        vce(robust)`` (scaled per *convention*); with *entity*, cluster-robust
         on the entity as Stata ``xtivreg, fe vce(robust)`` (see *fe_robust*);
         cluster-robust when *cluster* is given.  Also ``"iid"``,
         ``"HC0"``–``"HC3"``, ``"robust"``, ``"cluster"``, ``"HAC"``.
@@ -210,19 +212,17 @@ def iv(
         Degrees-of-freedom correction for Newey-West HAC standard errors.
         When ``True``, the HAC variance is multiplied by ``N / (N - K)``,
         matching Stata's ``ivregress`` default behavior.
-    debiased : bool, default False
-        Small-sample (degrees-of-freedom) correction for the **variance
-        estimator's** scale factor ``s2 = SSR / dof`` and the cluster
-        CRV SSC.  Default ``False`` matches Stata's ``ivregress``
-        (nonrobust uses ``SSR / N``; cluster uses **no** SSC, i.e.
-        ``(N-1)/(N-K) * G/(G-1)`` is NOT applied).
+    convention : {"stata", "r"}, default "stata"
+        IV standard-error convention (see :mod:`open_econs.core.convention`).
 
-        Set ``debiased=True`` to match **R** (``AER::ivreg`` +
-        ``sandwich``): nonrobust/HC use ``s2 = SSR / (N - K)`` and cluster
-        uses the ``G / (G - 1)`` small-sample correction (``sandwich::
-        vcovCL`` default).  This is a genuine Stata-vs-R convention
-        divergence for IV standard errors (see methodology/linear/iv.md);
-        expose it per the repo parity rules rather than silently picking one.
+        - ``"stata"`` (default): Stata ``ivregress 2sls``. The iid and
+          robust variances use ``s2 = SSR / N`` and clustered SEs apply **no**
+          small-sample correction (``ivregress.ado`` lines 637-714).
+        - ``"r"``: R ``AER::ivreg`` + ``sandwich``. iid and HC variances use
+          ``s2 = SSR / (N - K)`` and clustered SEs apply ``G / (G - 1)``.
+
+        With absorbed fixed effects the clustered path always applies
+        pyfixest's CRV1 correction (FUTURE_WORK open item).
     entity : str, optional
         Column name for entity (panel unit) fixed effects. If provided,
         entity FE are absorbed via pyfixest's ``| f1 + f2`` syntax.
@@ -289,6 +289,7 @@ def iv(
         accepted={"iid", "HC0", "HC1", "HC2", "HC3", "robust", "cluster", "HAC"},
     )
     _internal_cov = {"iid": "nonrobust", "cluster": "robust"}.get(vcov_token, vcov_token)
+    _conv = resolve_convention(convention, estimator="iv()")
     result = _iv_fit(
         formula=formula,
         data=data,
@@ -297,13 +298,13 @@ def iv(
         lags=lags,
         time=time,
         hac_adjust=hac_adjust,
-        debiased=debiased,
+        debiased={"stata": False, "r": True}[_conv],
         entity=entity,
         time_fe=time_fe,
         fixed_effects=fixed_effects,
         fe_robust=fe_robust,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_convention(stamp_vcov(result, vcov_token), _conv)
 
 
 def _iv_fit(
@@ -363,7 +364,7 @@ def _iv_fit(
             "iv_debiased_stata",
             "iv() uses the Stata SE convention by default (s2=SSR/N; no cluster "
             "SSC). R users comparing to AER::ivreg + sandwich should pass "
-            "debiased=True to match R's s2=SSR/(N-K) and G/(G-1) cluster SSC.",
+            "convention='r' to match R's s2=SSR/(N-K) and G/(G-1) cluster SSC.",
         )
 
     if cov_type == "clustered" and cluster is None:

@@ -37,6 +37,31 @@ This part covers standard errors.
   `PanelContext.ols/logit/probit` pass-throughs, and the deprecated
   `staggered_did` / `did_sun_abraham` aliases (use `did_cs` / `did_sa`).
 
+### 2.0 (breaking): one call shape, one name per concept
+
+- **Keyword-only options.** Formula estimators take `formula` and `data`
+  positionally and every other argument by keyword; data-first estimators
+  (`did_cs`, `did_sa`, `did_gardner`, `rdd`, `density_test`, `psm`, `cem`,
+  `balance`, `synth`, `ardl_fit`, `uecm_fit`, `ardl_select_order`) take
+  only `data` positionally. `oe.rdd(df, "y", "x", 0.0)` becomes
+  `oe.rdd(df, outcome="y", running="x", cutoff=0.0)`.
+- **One name per concept.** The outcome column is `outcome=` everywhere
+  (was `y=` in `did_cs`, `did_sa`, `did_gardner`, `rdd` and the ARDL
+  functions); bootstrap replications are `reps=` (was `bootstrap_n=` in
+  `oaxaca`, `bootstrap_reps=` in `did_cs`).
+- **`did_cs` takes `cohort=`** (first treated period; 0, missing or
+  infinite = never treated), as Stata `csdid`'s `gvar` and R `did`'s
+  `gname`, as an alternative to the binary `treatment=`.
+- **One `convention="stata"` / `"r"` switch** replaces `debiased=` (`iv`),
+  `vcov_backend=` (`poisson`, `nbreg`), `se_method=` (`quantile_reg`) and
+  `parity=` / `vcov=` (`robust_reg`). The default is `"stata"` everywhere;
+  results record `result.convention`. **Moved default:** `poisson` and
+  `nbreg` used R fixest's small-sample factors by default and now use
+  Stata's (`convention="r"` restores them). `robust_reg`'s old `vcov=`
+  override is gone: both of its branches returned the same matrix.
+- **`seed=` takes an int or a `numpy.random.Generator`** (`did_cs`,
+  `oaxaca`, `quantile_reg`). An int gives the same draws as in 1.x.
+
 ### Dependencies
 
 Works with current pyfixest, statsmodels and arch releases. No API changes,

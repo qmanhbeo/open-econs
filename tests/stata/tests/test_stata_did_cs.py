@@ -72,7 +72,7 @@ def test_csdid_dripw_with_covariates(df_panel, make_df, stata):
     against ``csdid_estat simple``.
     """
     r = oe.did_cs(
-        make_df(df_panel), y="y", entity="entity", time="time", treatment="treat",
+        make_df(df_panel), outcome="y", entity="entity", time="time", treatment="treat",
         covariates=["x", "z"], method="dripw", control_cohorts="never_treated",
     )
     gt = r.att_group_time

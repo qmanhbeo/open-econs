@@ -54,7 +54,7 @@ def _load_stata_density_fixture() -> None:
 )
 def test_density_test_matches_stata(backend):
     df = pd.read_csv(INPUTS_DIR / "df_rdd_density.csv")
-    r = oe.density_test(df, "x", 0.0, backend=backend, h=H)
+    r = oe.density_test(df, running="x", cutoff=0.0, backend=backend, h=H)
     for name, key in [
         ("theta", "theta"), ("se", "se"), ("z_stat", "z"), ("p_value", "p"),
         ("fhat_left", "fhat_l"), ("fhat_right", "fhat_r"),

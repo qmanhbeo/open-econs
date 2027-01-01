@@ -38,6 +38,7 @@ from open_econs.core.cov_type import validate_cov_type
 def tobit(
     formula: str,
     data: pd.DataFrame,
+    *,
     left: float | None = 0.0,
     right: float | None = None,
     vcov: str | None = None,

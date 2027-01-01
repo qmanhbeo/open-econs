@@ -368,6 +368,7 @@ class CEMResult(BaseModel):
 
 def cem(
     data: pd.DataFrame,
+    *,
     treatment: str,
     covariates: list[str] | None = None,
     cutpoints: dict[str, int | list[float] | str] | None = None,

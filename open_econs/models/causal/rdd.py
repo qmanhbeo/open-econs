@@ -124,7 +124,7 @@ class RDResult(BaseModel):
             ``(h_left, h_right)``.  If ``None``, selected automatically.
         """
         return density_test(
-            data, self.running, self.cutoff, backend=backend, h=h, **kwargs
+            data, running=self.running, cutoff=self.cutoff, backend=backend, h=h, **kwargs
         )
 
 
@@ -350,7 +350,8 @@ def _fuzzy_ratio_estimates(
 
 def rdd(
     data: pd.DataFrame,
-    y: str,
+    *,
+    outcome: str,
     running: str,
     cutoff: float,
     treatment: str | None = None,
@@ -371,7 +372,7 @@ def rdd(
     ----------
     data : pd.DataFrame
         Analysis data.
-    y : str
+    outcome : str
         Outcome column.
     running : str
         Running (forcing) variable column.
@@ -401,6 +402,7 @@ def rdd(
     -------
     RDResult
     """
+    y = outcome
     vcov_token = resolve_vcov(
         vcov, estimator="rdd()", robust="nn", accepted={"nn", "HC0"},
         extra={"nn": "nn", "ehw": "HC0"},
@@ -737,7 +739,7 @@ class DensityTestResult(BaseModel):
 
 
 def density_test(
-    data: pd.DataFrame, running: str, cutoff: float,
+    data: pd.DataFrame, *, running: str, cutoff: float,
     backend: str = "auto", h: float | tuple[float, float] | None = None,
     kernel: str = "triangular", mass_points: bool = True,
     p: int = 2, q: int = 3,

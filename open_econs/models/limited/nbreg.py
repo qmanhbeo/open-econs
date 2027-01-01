@@ -36,6 +36,7 @@ import pandas as pd
 from scipy.optimize import minimize, minimize_scalar
 
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.convention import resolve_convention, stamp_convention
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal import errors
 from open_econs.core.results import NegBinResult
@@ -45,11 +46,12 @@ from open_econs.core.cov_type import validate_cov_type
 def nbreg(
     formula: str,
     data: pd.DataFrame,
+    *,
     fixed_effects: list[str] | None = None,
     cluster: str | list[str] | None = None,
     vcov: str | None = None,
     dispersion: str = "const",
-    vcov_backend: str = "fixest",
+    convention: str = "stata",
     offset: str | None = None,
     weights: str | None = None,
 ) -> NegBinResult:
@@ -90,14 +92,14 @@ def nbreg(
           ``nbreg_al.ado``). This reproduces Stata's ``dispersion(constant)``
           coefficients, ``delta``, and log-likelihood to 1e-6 (a different MLE
           from textbook NB2).  Pooled estimation only.
-    vcov_backend : {"fixest", "stata"}, default "fixest"
-        Small-sample convention for the reported variance (rule-15 toggle).
-        Only rescales the cluster/robust variance — point estimates, deviance,
-        and log-likelihood are identical.
+    convention : {"stata", "r"}, default "stata"
+        Small-sample convention for the reported variance (see
+        :mod:`open_econs.core.convention`).  Only rescales the cluster/robust
+        variance; point estimates, deviance and log-likelihood are identical.
 
-        - ``"fixest"`` (default): ``k_adj=True, G_adj=True``.
-        - ``"stata"``: ``k_adj=False, G_adj=True, k_fixef="none"``
+        - ``"stata"`` (default): ``k_adj=False, G_adj=True, k_fixef="none"``
           (ppmlhdfe-style adjustment).
+        - ``"r"``: R ``fixest`` defaults, ``k_adj=True, G_adj=True``.
     offset : str, optional
         Column name of an exposure offset (log-exposure), coefficient fixed at 1.
         ``mu = exp(x'b + fe + offset)``.
@@ -125,6 +127,7 @@ def nbreg(
         accepted={"iid", "HC0", "HC1", "HC2", "HC3", "cluster"},
     )
     _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
+    _conv = resolve_convention(convention, estimator="nbreg()")
     result = _nbreg_fit(
         formula=formula,
         data=data,
@@ -132,11 +135,11 @@ def nbreg(
         cluster=_cluster_eff,
         cov_type=_internal_cov,
         dispersion=dispersion,
-        vcov_backend=vcov_backend,
+        vcov_backend={"stata": "stata", "r": "fixest"}[_conv],
         offset=offset,
         weights=weights,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_convention(stamp_vcov(result, vcov_token), _conv)
 
 
 def _nbreg_fit(
@@ -430,7 +433,8 @@ def _nb_deviance(y: np.ndarray, mu: np.ndarray, alpha: float, dispersion: str) -
 # Fitting
 # --------------------------------------------------------------------------- #
 def _nb_oim_bread(
-    *, y: np.ndarray, X: np.ndarray, beta: np.ndarray, alpha: float,
+    *,
+    y: np.ndarray, X: np.ndarray, beta: np.ndarray, alpha: float,
     mu: np.ndarray, dispersion: str,
 ) -> np.ndarray:
     """Stata ``nbreg`` OIM (observed-information) bread for the beta block.
@@ -484,7 +488,8 @@ def _nb_oim_bread(
 
 
 def _fit_nb(
-    *, y: np.ndarray, X: np.ndarray, fe_groups: list[np.ndarray],
+    *,
+    y: np.ndarray, X: np.ndarray, fe_groups: list[np.ndarray],
     has_fe: bool, dispersion: str, wts: np.ndarray, off: np.ndarray,
 ) -> dict[str, Any]:
     """Joint MLE of (beta, alpha). Pooled uses direct scipy optimization
@@ -669,7 +674,8 @@ def _add_fe(fe_effects: list[np.ndarray], fe_groups: list[np.ndarray]) -> np.nda
 # Covariance
 # --------------------------------------------------------------------------- #
 def _nb_vcov(
-    *, y: np.ndarray, X: np.ndarray, beta: np.ndarray, alpha: float,
+    *,
+    y: np.ndarray, X: np.ndarray, beta: np.ndarray, alpha: float,
     mu: np.ndarray, dispersion: str, fe_groups: list[np.ndarray], has_fe: bool,
     fe_effects: list[np.ndarray], off: np.ndarray, cluster: Any, cov_type: str,
     vcov_backend: str, work: pd.DataFrame, fe_parts: list[str], k: int, n: int,

@@ -550,6 +550,7 @@ def _opposite_treatment_matching(
 
 def psm(
     data: pd.DataFrame,
+    *,
     treatment: str,
     covariates: list[str] | None = None,
     outcome: str | None = None,

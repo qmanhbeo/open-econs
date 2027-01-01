@@ -52,12 +52,12 @@ def test_nbreg_stata_vcov_backend_se():
     """Pooled NB2 non-clustered SEs: Stata ``nbreg`` uses a robustified OIM
     information matrix (inverse of the full observed-information Hessian,
     beta + overdispersion jointly) that diverges from R glm.nb / oe OIM by up to
-    ~4% on x2.  Selecting ``vcov_backend="stata"`` wraps Stata's robustified OIM
+    ~4% on x2.  Selecting ``convention="stata"`` wraps Stata's robustified OIM
     bread so oe matches Stata ``nbreg, dispersion(mean)`` SEs to 1e-6 (rule 15
-    toggle).  The default ``vcov_backend="fixest"`` keeps R glm.nb OIM parity
+    toggle).  The default ``convention="r"`` keeps R glm.nb OIM parity
     (see the R parity suite)."""
     r = nbreg("y ~ x1 + x2", data=DF, dispersion="const", vcov="iid",
-              vcov_backend="stata")
+              convention="stata")
     npt.assert_allclose([r.std_errors["x1"], r.std_errors["x2"]],
                         [STATA["se_x1"], STATA["se_x2"]], rtol=0, atol=1e-6)
 

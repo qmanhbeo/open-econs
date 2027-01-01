@@ -10,14 +10,14 @@ Convention notes (verified 2026-07-19, parity closed 2026-07-19):
   2. **Stata ``rreg`` is a bisquare M-estimator, NOT an MM-estimator.** The prior
      agent's default (R ``MASS::rlm(method="MM")``) differed from Stata at ~1e-3.
      The product now targets Stata ``rreg`` by default
-     (``oe.robust_reg(..., parity="stata")``).  open-econs reproduces Stata
+     (``oe.robust_reg(..., convention="stata")``).  open-econs reproduces Stata
      ``e(b)`` and ``e(V)`` to < 3e-10 (machine precision, well within the 1e-6
      rule) by faithfully re-implementing rreg.ado v3.5.0, including two
      parity-critical subtleties: the bias-correction weight is the LAST in-loop
      weight (not a fresh re-evaluation), and the lambda formula's ``N`` counts
      only non-zero-weight in-sample obs (Stata ``regress [aw=weight]`` drops
      zero-weight obs).  See methodology/linear/robust_reg.md.
-  3. ``parity="rlm"`` (rule 15 toggle) deliberately follows R ``MASS::rlm`` and
+  3. ``convention="r"`` (rule 15 toggle) deliberately follows R ``MASS::rlm`` and
      therefore diverges from Stata (guarded below).
 """
 
@@ -47,8 +47,8 @@ KEYS = ["cons", "x1", "x2"]
 
 
 def test_rreg_stata_parity(df_rreg):
-    """``parity='stata'`` (default target): e(b), robust sandwich e(V), N."""
-    r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="stata")
+    """``convention="stata"`` (default target): e(b), robust sandwich e(V), N."""
+    r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, convention="stata")
     npt.assert_allclose(
         r.coefficients[TERMS], [S[f"b_{k}"] for k in KEYS], rtol=0, atol=COEF_ATOL
     )
@@ -56,16 +56,16 @@ def test_rreg_stata_parity(df_rreg):
         r.std_errors[TERMS], [S[f"se_{k}"] for k in KEYS], rtol=0, atol=SE_ATOL
     )
     assert r.nobs == int(S["N"])
-    assert r.parity == "stata"
+    assert r.convention == "stata"
 
 
 @pytest.mark.skipif(not r_available(), reason="R/MASS::rlm not installed")
 def test_rlm_toggle_diverges_from_stata(df_rreg):
-    """``parity='rlm'`` follows R, so it deliberately diverges from Stata.
+    """``convention="r"`` follows R, so it deliberately diverges from Stata.
 
     Guard against accidental regression to Stata parity on the R toggle
     (mirrors the GMM pattern in test_stata_gmm.py).
     """
-    r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, parity="rlm")
+    r = oe.robust_reg("y ~ x1 + x2", data=df_rreg, convention="r")
     gap = np.max(np.abs(r.coefficients[TERMS].values - [S[f"b_{k}"] for k in KEYS]))
-    assert gap > 1e-4, "parity='rlm' unexpectedly matches Stata rreg coefs"
+    assert gap > 1e-4, "convention="r" unexpectedly matches Stata rreg coefs"

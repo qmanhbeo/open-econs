@@ -45,7 +45,7 @@ def _oe_result(fname: str, n_ent: int, first_treated: int) -> oe.CsDiDResult:
     df["treat"] = 0.0
     df.loc[(df["entity"] >= first_treated) & (df["time"] >= 3), "treat"] = 1.0
     return oe.did_cs(
-        df, y="y", entity="entity", time="time", treatment="treat",
+        df, outcome="y", entity="entity", time="time", treatment="treat",
         covariates=["x", "z"], method="dripw",
         control_cohorts="never_treated",
     )

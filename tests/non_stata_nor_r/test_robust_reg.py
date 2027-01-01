@@ -3,7 +3,7 @@
 These tests exercise the estimator directly: toggle validation, the
 pure-Python Stata ``rreg`` default branch, robustness-weight properties
 (outliers down-weighted toward zero), and the result API.  Fixture parity for both
-branches lives in ``tests/r/tests/test_r_rreg.py`` (``parity="rlm"`` vs R
+branches lives in ``tests/r/tests/test_r_rreg.py`` (``convention="r"`` vs R
 ``MASS::rlm``) and ``tests/stata/tests/test_stata_rreg.py`` (Stata ``rreg``);
 an optional live-R cross-check below runs only where R/MASS is installed.
 """
@@ -34,8 +34,8 @@ FORMULA = "y ~ x1 + x2"
 
 @pytest.mark.parametrize(
     "kwargs",
-    [{"method": "lts"}, {"parity": "splus"}, {"vcov": "hc1"}],
-    ids=["method", "parity", "vcov"],
+    [{"method": "lts"}, {"convention": "splus"}],
+    ids=["method", "convention"],
 )
 def test_invalid_toggle_raises(kwargs):
     with pytest.raises(ValueError):
@@ -43,12 +43,12 @@ def test_invalid_toggle_raises(kwargs):
 
 
 @pytest.mark.parametrize(
-    "parity, method, vcov, expected_vcov",
-    [("rlm", "huber", None, "rlm"), ("stata", "mm", "rlm", "rlm")],
+    "convention, method", [("r", "huber"), ("STATA", "mm")],
 )
-def test_toggles_are_recorded(parity, method, vcov, expected_vcov):
-    r = oe.robust_reg(FORMULA, data=_make_data(), parity=parity, method=method, vcov=vcov)
-    assert (r.parity, r.method, r.vcov) == (parity, method, expected_vcov)
+def test_toggles_are_recorded(convention, method):
+    r = oe.robust_reg(FORMULA, data=_make_data(), convention=convention, method=method)
+    assert (r.convention, r.method) == (convention.lower(), method)
+    assert r.call["convention"] == convention.lower()
     assert np.isfinite(r.coefficients.values).all()
 
 
@@ -57,14 +57,14 @@ def test_stata_branch_downweights_outliers():
     (or is dropped by rreg's Cook's D > 1 screen -> NaN) and does not move
     the fit."""
     df = _make_data()
-    r_clean = oe.robust_reg(FORMULA, data=df, parity="stata")
+    r_clean = oe.robust_reg(FORMULA, data=df, convention="stata")
     w = r_clean.weights.values
     assert np.all(w >= -1e-12) and np.all(w <= 1.0 + 1e-12)
     assert np.median(w) > 0.8
 
     df_out = df.copy()
     df_out.loc[0, "y"] += 1e4
-    r = oe.robust_reg(FORMULA, data=df_out, parity="stata")
+    r = oe.robust_reg(FORMULA, data=df_out, convention="stata")
     w0 = r.weights.iloc[0]
     assert np.isnan(w0) or w0 < 1e-3
     assert np.allclose(r.coefficients.values, r_clean.coefficients.values, atol=1e-2)
@@ -73,7 +73,7 @@ def test_stata_branch_downweights_outliers():
 def test_result_api():
     df = _make_data()
     r = oe.robust_reg(FORMULA, data=df)
-    assert (r.parity, r.vcov) == ("stata", "stata")  # default branch
+    assert (r.convention, r.vcov_type) == ("stata", "robust")  # default branch
     npt.assert_allclose(r.predict().values, r.fitted_values.values, atol=1e-8)
     new = pd.DataFrame({"x1": [0.0, 1.0], "x2": [2.0, -1.0]})
     expected = (
@@ -102,7 +102,7 @@ def test_mm_coef_matches_live_rlm():
     from pathlib import Path
 
     df = pd.read_csv(R_INPUTS_DIR / "rreg_input.csv")
-    r = oe.robust_reg(FORMULA, data=df, method="mm", parity="rlm")
+    r = oe.robust_reg(FORMULA, data=df, method="mm", convention="r")
     with tempfile.TemporaryDirectory() as tmp:
         p = Path(tmp) / "inp.csv"
         df.to_csv(p, index=False)

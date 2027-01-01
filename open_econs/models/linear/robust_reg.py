@@ -8,7 +8,7 @@ the default; R ``MASS::rlm`` is available as a toggle.
 Parity targets (verified 2026-07-19 against Stata/MP 17 ``rreg`` and
 R 4.6.1 ``MASS::rlm``):
 
-* **``parity="stata"`` (DEFAULT):** reproduces Stata ``rreg``.  Stata ``rreg``
+* **``convention="stata"`` (DEFAULT):** reproduces Stata ``rreg``.  Stata ``rreg``
   is a bisquare (Tukey biweight) **M**-estimator — *not* an MM-estimator.  It
   uses ``psi`` tuning ``c = 4.685``, a Huber initial estimate (``k = 1.345``),
   IRLS, and a robust MAD-type scale that is re-estimated each IRLS iteration
@@ -19,7 +19,7 @@ R 4.6.1 ``MASS::rlm``):
   strict 1e-6 assertions are ``xfail(strict=True)`` (rule 22); the documented
   looser bounds are asserted as passing.  See ``methodology/linear/robust_reg.md``
   and ``FUTURE_WORK.md`` §ROBUST-REG-STATA.
-* **``parity="rlm"``:** coefficients + SEs + weights match R
+* **``convention="r"``:** coefficients + SEs + weights match R
   ``MASS::rlm(method="MM" if method=="mm" else "M", psi=psi.bisquare,
   init="ls", scale.est="MAD")`` to 1e-6.  **Pure-Python** re-implementation of
   ``MASS::rlm`` (no R at runtime): the ``method="mm"`` branch replicates R's
@@ -41,6 +41,7 @@ import pandas as pd
 from open_econs._internal import errors
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.convention import resolve_convention
 
 
 def _psi_bisquare(u: np.ndarray, c: float = 4.685) -> np.ndarray:
@@ -460,20 +461,20 @@ def _rlm_branch(
 def robust_reg(
     formula: str,
     data: pd.DataFrame,
+    *,
     method: str = "mm",
-    parity: str = "stata",
-    vcov: str | None = None,
+    convention: str = "stata",
     maxit: int = 200,
     acc: float = 1e-6,
 ) -> "RobustRegResult":
     """Robust (M-/MM-estimator) linear regression with outlier resistance.
 
     Wraps a pure-Python Stata ``rreg`` bisquare M-estimator (default) or a
-    pure-Python port of R ``MASS::rlm`` (``parity="rlm"``).  **No R subprocess
-    is used at runtime** — the ``parity="rlm"`` branch is a self-contained
+    pure-Python port of R ``MASS::rlm`` (``convention="r"``).  **No R subprocess
+    is used at runtime** — the ``convention="r"`` branch is a self-contained
     re-implementation that matches R ``MASS::rlm`` to 1e-6 (rule 2).  Stata
     ``rreg`` is the primary parity target (default); R ``MASS::rlm`` is
-    selectable via ``parity="rlm"`` (rule 15 toggle — both conventions are
+    selectable via ``convention="r"`` (rule 15 toggle — both conventions are
     covered by tests).
 
     Parameters
@@ -489,8 +490,8 @@ def robust_reg(
         with MAD scale (``MASS::rlm(method="M")``); included for completeness
         (rule 3: optionality is a feature).  The Stata ``rreg`` branch is a
         bisquare M-estimator with a different scale/init convention.
-    parity : {"stata", "rlm"}, default "stata"
-        Parity target (rule 15 toggle):
+    convention : {"stata", "r"}, default "stata"
+        Reference convention (see :mod:`open_econs.core.convention`):
 
         * ``"stata"`` (DEFAULT) — reproduce Stata ``rreg``: bisquare M-estimator
           (NOT MM), c = 4.685, Huber init (k = 1.345), robust MAD scale, robust
@@ -498,14 +499,10 @@ def robust_reg(
           residual gap reported historically at ~1.2e-4 was closed in v1.4.2;
           the strict 1e-6 ``xfail`` was retired — see ``FUTURE_WORK.md`` and
           ``methodology/linear/robust_reg.md``).
-        * ``"rlm"`` — **pure-Python** port of R ``MASS::rlm(method="MM"/"M",
+        * ``"r"`` — **pure-Python** port of R ``MASS::rlm(method="MM"/"M",
           psi=psi.bisquare, init="ls", scale.est="MAD")``, exact to 1e-6
           (validated against the committed R fixture
           ``tests/r/fixtures/expected/rreg.json``; nothing loosened, rule 2).
-    vcov : {"stata", "rlm", None}, default None
-        Covariance convention.  Defaults to the ``parity`` branch when ``None``.
-        ``"stata"`` → robust sandwich ``V = s^2 (X' W X)^{-1}`` (Stata ``e(V)``
-        formula).  ``"rlm"`` → R ``MASS::rlm`` covariance ``cov.unscaled * s^2``.
     maxit : int, default 200
         Maximum IRLS iterations.
     acc : float, default 1e-6
@@ -522,25 +519,19 @@ def robust_reg(
     --------
     >>> import open_econs as oe
     >>> r = oe.robust_reg("y ~ x1 + x2", data=df)            # Stata rreg parity
-    >>> r_rlm = oe.robust_reg("y ~ x1 + x2", data=df, parity="rlm")  # R rlm parity
+    >>> r_rlm = oe.robust_reg("y ~ x1 + x2", data=df, convention="r")  # R rlm parity
     >>> r.tidy(); r.summary()
     """
+    _conv = resolve_convention(convention, estimator="robust_reg()")
+    parity = {"stata": "stata", "r": "rlm"}[_conv]
     call = _capture_call(
-        formula=formula, method=method, parity=parity, vcov=vcov,
+        formula=formula, method=method, convention=_conv,
         maxit=maxit, acc=acc,
     )
 
     if method not in ("mm", "huber"):
         raise ValueError(
             f"method must be 'mm' or 'huber', got {method!r}."
-        )
-    if parity not in ("stata", "rlm"):
-        raise ValueError(
-            f"parity must be 'stata' or 'rlm', got {parity!r}."
-        )
-    if vcov is not None and vcov not in ("stata", "rlm"):
-        raise ValueError(
-            f"vcov must be 'stata', 'rlm', or None, got {vcov!r}."
         )
 
     # ---- build design matrix via formulaic (mirrors R's model.matrix) ----
@@ -606,17 +597,10 @@ def robust_reg(
         nobs = fit["nobs"]
         V = fit["V"]
 
-    # ---- covariance branch (rule 15 toggle) ----
-    cov_branch = vcov if vcov is not None else parity
-    if cov_branch == "stata":
-        # For parity="stata", V is already the Stata final-correction VCE
-        # (carried-over biweight e(rss) with df_r = N - k).  For parity="rlm"
-        # (only reached via the rlm branch above) V holds R's covariance, but
-        # cov_branch == "stata" is not selectable there in practice; fall back
-        # to the stored V to keep the convention faithful.
-        cov = V
-    else:  # "rlm"
-        cov = V
+    # Each convention's branch above already produced its own covariance
+    # (Stata rreg e(V), or R rlm cov.unscaled * s^2).  1.x also had a vcov=
+    # override, but both of its branches returned this same V.
+    cov = V
 
     se = np.sqrt(np.diag(cov))
     coef_series = pd.Series(beta, index=names)
@@ -660,8 +644,7 @@ def robust_reg(
         p_values=p_values,
         conf_int=conf_int,
         method=method,
-        parity=parity,
-        vcov=cov_branch,
+        convention=_conv,
         scale=scale,
         weights=weights_series,
         fitted=fitted,
@@ -681,7 +664,7 @@ class RobustRegResult(BaseModel):
     Immutable.  Uniform interface: ``.tidy()``, ``.summary()``, ``.predict()``,
     ``.export()``.  Exposes final robustness ``weights`` and the M-estimate
     ``scale``.  Coefficients/SEs follow the Stata ``rreg`` convention by
-    default (``parity="stata"``); the ``parity``/``vcov`` branch is recorded.
+    default (``convention="stata"``); the convention is recorded.
     """
 
     def __init__(
@@ -697,8 +680,7 @@ class RobustRegResult(BaseModel):
         p_values: pd.Series,
         conf_int: pd.DataFrame,
         method: str,
-        parity: str,
-        vcov: str,
+        convention: str,
         scale: float,
         weights: pd.Series,
         fitted: pd.Series,
@@ -711,7 +693,8 @@ class RobustRegResult(BaseModel):
     ) -> None:
         self.formula = formula
         self.data_shape = (nobs, coefficients.shape[0])
-        self.vcov_label = f"robust_reg({vcov})"
+        self.vcov_label = f"robust ({'rreg' if convention == 'stata' else 'rlm'})"
+        self.vcov_type = "robust"
         self.call = call
         self.nobs = nobs
         self.df_resid = df_resid
@@ -722,8 +705,7 @@ class RobustRegResult(BaseModel):
         self.p_values = p_values
         self.conf_int = conf_int
         self.method = method
-        self.parity = parity
-        self.vcov = vcov
+        self.convention = convention
         self.scale = scale
         self.weights = weights
         self.fitted_values = fitted
@@ -753,7 +735,7 @@ class RobustRegResult(BaseModel):
             f"==================================================================\n"
             f"Dep. Variable:               {self.formula.split('~')[0].strip()}\n"
             f"Estimator:                   bisquare {self.method.upper()}-estimator\n"
-            f"Parity target:               {self.parity}\n"
+            f"Convention:                  {self.convention}\n"
             f"No. Observations:            {self.nobs}\n"
             f"Df Residuals:                {self.df_resid}\n"
             f"Df Model:                    {self.df_model}\n"

@@ -157,7 +157,7 @@ def _make_panel() -> dict:
 
 def _fit(p: dict, predictors=None):
     return synth(
-        p["df"], "y", p["treated"], p["donors"],
+        p["df"], outcome="y", treated_unit=p["treated"], donor_pool=p["donors"],
         entity="unit", time="time", pre_period=p["pre_period"],
         post_period=p["post_period"], predictors=predictors,
     )
@@ -240,7 +240,7 @@ def test_synth_validation(_synth_panel, case):
     elif case == "zero_variance_predictor":
         df, predictors = _constant_pre_x1(df, p), ["x1", "x2"]
     with pytest.raises(ValueError):
-        synth(df, outcome, p["treated"], donors, entity="unit", time="time",
+        synth(df, outcome=outcome, treated_unit=p["treated"], donor_pool=donors, entity="unit", time="time",
               pre_period=pre, post_period=post, predictors=predictors)
 
 

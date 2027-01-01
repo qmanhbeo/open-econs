@@ -1,9 +1,9 @@
 """Poisson / PPML with robust and cluster-robust standard errors.
 
 oe.poisson wraps pyfixest's fepois and requires fixed effects
-(fixed_effects= or entity=/time=). vcov_backend selects the small-sample
-convention: 'fixest' (default, matches R fixest) or 'stata' (matches
-Stata ppmlhdfe). All computation uses the open-econs Python API only.
+(fixed_effects= or entity=/time=). convention selects the small-sample
+convention: 'stata' (default, matches Stata ppmlhdfe) or 'r' (matches
+R fixest). All computation uses the open-econs Python API only.
 """
 
 import numpy as np
@@ -39,7 +39,7 @@ print("PPML with cluster-robust SEs (by firm), Stata vcov convention")
 print("=" * 70)
 pois_clust = oe.poisson("y ~ x1 + x2", data=df,
                         fixed_effects=["firm", "year"],
-                        cluster="firm", vcov_backend="stata")
+                        cluster="firm", convention="stata")
 print(pois_clust.summary())
 
 print("\nIncidence-rate ratios (irr):")

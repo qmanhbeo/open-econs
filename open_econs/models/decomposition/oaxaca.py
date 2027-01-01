@@ -6,6 +6,7 @@ import numpy as np
 import pandas as pd
 from statsmodels.stats.oaxaca import OaxacaBlinder
 
+from open_econs._internal.rng import legacy_int_seed
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs._internal import errors
 from open_econs._internal.formula import parse_formula
@@ -38,14 +39,15 @@ def _resolve_reference(reference: str | float) -> tuple[str, float]:
 def oaxaca(
     formula: str,
     data: pd.DataFrame,
+    *,
     by: str,
     decomposition_type: str = "two-fold",
     reference: str | float = "pooled",
     reverse: bool = False,
     std: bool = False,
-    bootstrap_n: int = 1000,
+    reps: int = 1000,
     conf_level: float = 0.95,
-    seed: int | None = None,
+    seed: int | np.random.Generator | None = None,
     swap: bool = True,
 ) -> OaxacaResult:
     """Perform an Oaxaca-Blinder decomposition.
@@ -82,13 +84,13 @@ def oaxaca(
         If True, compute bootstrapped standard errors.  Bootstrap is
         computationally expensive; 500 iterations is a reasonable minimum
         for exploration, 1000+ for publication.
-    bootstrap_n : int, default 1000
+    reps : int, default 1000
         Number of bootstrap replications (only used when ``std=True``).
         Statsmodels' own default is 5000; 1000 is a reasonable trade-off
         for exploration, 5000+ for publication-grade estimates.
     conf_level : float, default 0.95
         Confidence level for trimming extreme bootstrap draws.
-    seed : int, optional
+    seed : int or numpy.random.Generator, optional
         Random seed for reproducible bootstrap standard errors.
     swap : bool, default True
         If ``True`` (default), ensures ``total_gap >= 0`` by swapping the
@@ -136,6 +138,7 @@ def oaxaca(
     >>> result = oe.oaxaca("income ~ education + age + female", data=df, by="female")
     >>> result.tidy()
     """
+    bootstrap_n = reps
     if by not in data.columns:
         raise errors.missing_column_error(by, data.columns.tolist())
 
@@ -195,9 +198,9 @@ def oaxaca(
     ob_kwargs: dict[str, Any] = {}
     if "rng" in inspect.signature(OaxacaBlinder).parameters:
         if seed is not None:
-            ob_kwargs["rng"] = np.random.RandomState(seed)
+            ob_kwargs["rng"] = np.random.RandomState(legacy_int_seed(seed))
     elif seed is not None:
-        np.random.seed(seed)
+        np.random.seed(legacy_int_seed(seed))
 
     model = OaxacaBlinder(
         y_arr,

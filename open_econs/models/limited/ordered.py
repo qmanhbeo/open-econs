@@ -290,7 +290,7 @@ def _stats_norm_ppf(q: float) -> float:
     return float(_st.norm.ppf(q))
 
 
-def ologit(formula: str, data: pd.DataFrame, vcov: str | None = None) -> OrderedResult:
+def ologit(formula: str, data: pd.DataFrame, *, vcov: str | None = None) -> OrderedResult:
     """Estimate an ordered logit (proportional-odds) model.
 
     Wraps ``statsmodels.miscmodels.ordinal_model.OrderedModel`` with the
@@ -333,7 +333,7 @@ def ologit(formula: str, data: pd.DataFrame, vcov: str | None = None) -> Ordered
     return stamp_vcov(result, vcov_token)
 
 
-def oprobit(formula: str, data: pd.DataFrame, vcov: str | None = None) -> OrderedResult:
+def oprobit(formula: str, data: pd.DataFrame, *, vcov: str | None = None) -> OrderedResult:
     """Estimate an ordered probit model.
 
     Wraps ``statsmodels.miscmodels.ordinal_model.OrderedModel`` with the

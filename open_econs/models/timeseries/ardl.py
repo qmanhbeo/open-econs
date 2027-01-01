@@ -65,8 +65,8 @@ def _resolve_exog(
 
 def ardl_fit(
     data: pd.DataFrame,
-    y: str,
     *,
+    outcome: str,
     exog: str | Sequence[str] | None = None,
     order: int | tuple[int, ...] | dict[str, int] = 0,
     lags: int | Sequence[int] = 1,
@@ -82,7 +82,7 @@ def ardl_fit(
     ----------
     data : DataFrame
         Working dataset (assumed already in time order).
-    y : str
+    outcome : str
         Dependent-series column name.
     exog : str or sequence of str, optional
         Regressor column name(s).
@@ -95,6 +95,7 @@ def ardl_fit(
     causal : bool, default False
         If True, drop the contemporaneous regressor (lag 0).
     """
+    y = outcome
     call = _capture_call(
         y=y, exog=exog, order=order, lags=lags, trend=trend, causal=causal,
         **fit_kwargs,
@@ -146,8 +147,8 @@ def _build_ardl_result(
 
 def uecm_fit(
     data: pd.DataFrame,
-    y: str,
     *,
+    outcome: str,
     exog: str | Sequence[str] | None = None,
     order: int | tuple[int, ...] | dict[str, int] = 0,
     lags: int = 1,
@@ -171,6 +172,7 @@ def uecm_fit(
         ``ARDL::multipliers()``); ``"statsmodels"`` returns the raw
         ``ci_params`` (opposite sign, ``y.L1`` normalized to 1.0).
     """
+    y = outcome
     call = _capture_call(
         y=y, exog=exog, order=order, lags=lags, trend=trend, causal=causal,
         lr_sign=lr_sign, **fit_kwargs,
@@ -264,8 +266,8 @@ def _long_run_coefficients(
 
 def ardl_select_order(
     data: pd.DataFrame,
-    y: str,
     *,
+    outcome: str,
     exog: str | Sequence[str] | None = None,
     maxlag: int = 4,
     maxorder: int | dict[str, int] = 4,
@@ -292,6 +294,7 @@ def ardl_select_order(
         If True, search over all lag combinations rather than only the
         symmetric grid.
     """
+    y = outcome
     call = _capture_call(
         y=y, exog=exog, maxlag=maxlag, maxorder=maxorder, trend=trend,
         ic=ic, glob=glob, causal=causal,

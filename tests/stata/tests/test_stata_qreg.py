@@ -30,9 +30,9 @@ TERMS = ["Intercept", "x1", "x2"]
 
 @pytest.mark.parametrize(("tau", "q"), [(0.5, "q50"), (0.25, "q25")], ids=["q50", "q25"])
 def test_qreg_matches_stata(tau, q):
-    """Coefficients and Stata ``qreg`` DEFAULT VCE (== ``se_method='stata'``,
+    """Coefficients and Stata ``qreg`` DEFAULT VCE (== ``convention="stata"``,
     rule-15 default); at the median also N and sqrt(diag(vcov))."""
-    r = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=tau, se_method="stata")
+    r = oe.quantile_reg("y ~ x1 + x2", INPUT, tau=tau, convention="stata")
     npt.assert_allclose(r.coefficients[TERMS], [S_QREG[f"b{i}_{q}"] for i in range(3)],
                         atol=STATA_TOL)
     se_stata = [S_QREG[f"se{i}_{q}"] for i in range(3)]

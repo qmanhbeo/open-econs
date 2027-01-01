@@ -20,8 +20,8 @@ every estimator, so the mental model you build once transfers across methods.
 | `xtabond / xtdpdsys` (dynamic panel) | `oe.abond("y ~ x", data=df, entity="firm", time="year")` |
 | `logit y x` / `probit y x` | `oe.logit("y ~ x", data=df, vcov="iid")` / `oe.probit(..., vcov="iid")` |
 | `did` (two-period) | `oe.did("y ~ treat*post", data=df, treatment="treat", post="post")` |
-| `did_multiplegt` / `csdid` (staggered) | `oe.did_cs(df, y="y", entity="firm", time="year", treatment="treat")` |
-| `rdrobust y x, c(0)` | `oe.rdd(df, y="y", running="x", cutoff=0.0)` |
+| `did_multiplegt` / `csdid` (staggered) | `oe.did_cs(df, outcome="y", entity="firm", time="year", treatment="treat")` |
+| `rdrobust y x, c(0)` | `oe.rdd(df, outcome="y", running="x", cutoff=0.0)` |
 | `nl (y = {a}*exp(-{b}*x)+{c}), initial(a 1 b 1 c 0)` | `oe.nls("y ~ a*exp(-b*x)+c", data=df, start_values={"a": 1.0, "b": 1.0, "c": 0.0})` |
 | `esttab` (LaTeX/HTML) | `result.to_latex()` / `result.to_html()` |
 

@@ -8,6 +8,8 @@ from scipy.stats import norm as _norm
 
 from open_econs._version import __version__
 from open_econs.core.base import BaseModel
+from open_econs._internal import errors
+from open_econs._internal.rng import legacy_int_seed
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs.core.cov_type import validate_cov_type
@@ -631,10 +633,12 @@ def _one_bootstrap_rep(
 
 def did_cs(
     data: pd.DataFrame,
-    y: str,
+    *,
+    outcome: str,
     entity: str,
     time: str,
-    treatment: str,
+    treatment: str | None = None,
+    cohort: str | None = None,
     covariates: list[str] | None = None,
     method: str | None = None,
     cluster: str | None = None,
@@ -642,10 +646,10 @@ def did_cs(
     lags: int | None = None,
     control_cohorts: str = "not_yet_treated",
     bootstrap: bool = False,
-    bootstrap_reps: int = 500,
-    seed: int | None = None,
+    reps: int = 500,
+    seed: int | np.random.Generator | None = None,
     parallel: bool = False,
-    ) -> CsDiDResult:
+) -> CsDiDResult:
     """Callaway & Sant'Anna (2021) staggered difference-in-differences.
 
     Implements the Callaway & Sant'Anna (2021) group-time estimator.  Two
@@ -666,12 +670,17 @@ def did_cs(
     data : pd.DataFrame
         Panel data.  ``treatment`` must be a binary indicator that turns on at
         treatment and stays on (staggered adoption).
-    y : str
+    outcome : str
         Outcome column.
     entity, time : str
         Panel entity and time columns.
-    treatment : str
-        Binary treatment-indicator column.
+    treatment : str, optional
+        Binary treatment-indicator column that turns on at treatment and
+        stays on.  Give this or *cohort*, not both.
+    cohort : str, optional
+        First treated period of each unit (Stata ``csdid``'s ``gvar``, R
+        ``did``'s ``gname``).  ``0``, missing or infinite marks a unit that is
+        never treated.  Give this or *treatment*, not both.
     covariates : list of str, optional
         Covariate column names for the doubly-robust estimator.  Ignored when
         ``method="reg"``.
@@ -696,9 +705,9 @@ def did_cs(
     bootstrap : bool, default False
         If True, compute bootstrap confidence intervals for the overall ATT
         by resampling entities.  When False (default), uses analytic SEs.
-    bootstrap_reps : int, default 500
+    reps : int, default 500
         Number of bootstrap replications (only used when ``bootstrap=True``).
-    seed : int, optional
+    seed : int or numpy.random.Generator, optional
         Random seed for reproducible bootstrap.
     parallel : bool, default False
         If True and ``bootstrap=True`` with at least ``_MIN_PARALLEL_ITEMS``
@@ -781,6 +790,20 @@ def did_cs(
     the influence-function aggregation above.
     """
     # Cluster on the entity unless another cluster is named (Callaway-Sant'Anna).
+    if (treatment is None) == (cohort is None):
+        raise ValueError("did_cs(): give exactly one of treatment= or cohort=.")
+    if cohort is not None:
+        for col in (cohort, time):
+            if col not in data.columns:
+                raise errors.missing_column_error(col, data.columns.tolist())
+        # Staggered adoption: treated from the first treated period onward.
+        g = pd.to_numeric(data[cohort], errors="coerce")
+        g = g.where(np.isfinite(g) & (g != 0))
+        treatment = "_oe_treated"
+        while treatment in data.columns:
+            treatment = "_" + treatment
+        data = data.assign(**{treatment: (g.notna() & (data[time] >= g)).astype(int)})
+    assert treatment is not None
     _cluster_eff = cluster if cluster is not None else entity
     vcov_token = resolve_vcov(
         vcov, estimator="did_cs()", cluster=_cluster_eff, robust=None,
@@ -789,7 +812,7 @@ def did_cs(
     _internal_cov = vcov_token
     result = _did_cs_fit(
         data=data,
-        y=y,
+        y=outcome,
         entity=entity,
         time=time,
         treatment=treatment,
@@ -800,7 +823,7 @@ def did_cs(
         lags=lags,
         control_cohorts=control_cohorts,
         bootstrap=bootstrap,
-        bootstrap_reps=bootstrap_reps,
+        bootstrap_reps=reps,
         seed=seed,
         parallel=parallel,
     )
@@ -821,7 +844,7 @@ def _did_cs_fit(
     control_cohorts: str = "not_yet_treated",
     bootstrap: bool = False,
     bootstrap_reps: int = 500,
-    seed: int | None = None,
+    seed: int | np.random.Generator | None = None,
     parallel: bool = False,
     ) -> CsDiDResult:
     if method is None:
@@ -991,7 +1014,7 @@ def _did_cs_fit(
     ev = ev.sort_values("lead").reset_index(drop=True)
 
     if bootstrap and bootstrap_reps > 0:
-        rng = np.random.RandomState(seed)
+        rng = np.random.RandomState(legacy_int_seed(seed))
         entities_unique = df[entity].unique()
         n_entities = len(entities_unique)
 

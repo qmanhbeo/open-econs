@@ -132,6 +132,7 @@ class DiDResult(BaseModel):
 def did(
     formula: str,
     data: pd.DataFrame,
+    *,
     treatment: str,
     post: str,
     cluster: str | None = None,
@@ -493,6 +494,7 @@ class EventStudyResult(BaseModel):
 def event_study(
     formula: str,
     data: pd.DataFrame,
+    *,
     treatment: str,
     post: str,
     cluster: str | None = None,

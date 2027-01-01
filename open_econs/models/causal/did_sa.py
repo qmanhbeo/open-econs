@@ -396,7 +396,8 @@ def _compute_sunab_aggregates(
 
 def did_sa(
     data: pd.DataFrame,
-    y: str,
+    *,
+    outcome: str,
     cohort: str,
     period: str,
     ref_period: int = -1,
@@ -422,7 +423,7 @@ def did_sa(
     ----------
     data : pd.DataFrame
         Analysis data.
-    y : str
+    outcome : str
         Outcome variable name.
     cohort : str
         Cohort column (NA for never-treated).
@@ -443,6 +444,7 @@ def did_sa(
     -------
     SaDiDResult
     """
+    y = outcome
     call = _capture_call(
         y=y,
         cohort=cohort,

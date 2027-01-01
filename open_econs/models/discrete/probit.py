@@ -13,6 +13,7 @@ from open_econs.core.cov_type import validate_cov_type
 def probit(
     formula: str,
     data: pd.DataFrame,
+    *,
     vcov: str | None = None,
 ) -> BinaryResult:
     """Estimate a binary probit model.

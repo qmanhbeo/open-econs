@@ -15,6 +15,7 @@ from open_econs.core.vcov import resolve_vcov, stamp_vcov
 def ols(
     formula: str,
     data: pd.DataFrame,
+    *,
     cluster: str | list[str] | None = None,
     vcov: str | None = None,
     weights: str | np.ndarray | pd.Series | None = None,
