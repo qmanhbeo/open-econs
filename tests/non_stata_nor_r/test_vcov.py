@@ -121,3 +121,10 @@ def test_binary_hc1_is_stata_robust(panel, model):
     n = len(panel)
     npt.assert_allclose(hc1.std_errors ** 2, hc0.std_errors ** 2 * n / (n - 1), rtol=1e-12)
 
+
+def test_ols_one_element_cluster_list_clusters(panel):
+    # 1.x silently fell back to HC2 for cluster=["entity"].
+    a = oe.ols("y ~ x + z", data=panel, cluster=["entity"])
+    b = oe.ols("y ~ x + z", data=panel, cluster="entity")
+    assert a.vcov_type == "cluster"
+    npt.assert_allclose(a.std_errors, b.std_errors, rtol=0, atol=1e-14)

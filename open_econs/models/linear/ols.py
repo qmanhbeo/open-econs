@@ -107,9 +107,12 @@ def ols(
     >>> result.tidy()
     >>> result.coefficients["education"]
     """
-    _cluster_eff = cluster
+    # A one-element list is one-way clustering; the multi-way path needs 2+.
+    _cluster_eff = (
+        cluster[0] if isinstance(cluster, (list, tuple)) and len(cluster) == 1 else cluster
+    )
     vcov_token = resolve_vcov(
-        vcov, estimator="ols()", cluster=cluster,
+        vcov, estimator="ols()", cluster=_cluster_eff,
         accepted={"iid", "HC0", "HC1", "HC2", "HC3", "cluster", "HAC"},
     )
     _internal_cov = {"iid": "nonrobust", "cluster": "HC1"}.get(vcov_token, vcov_token)
