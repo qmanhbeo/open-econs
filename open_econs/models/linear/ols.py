@@ -6,6 +6,7 @@ import pandas as pd
 
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs._internal import errors
+from open_econs._internal import pyfixest_compat as _pfc
 from open_econs.core.results import OLSResult
 from open_econs.core.cov_type import validate_cov_type
 
@@ -384,13 +385,13 @@ def _ols_pyfixest_path(
     conf_upper = np.array([ci_df.loc[c, ci_df.columns[1]] if c in ci_df.index else np.nan for c in all_columns])
     conf_arr = np.column_stack([conf_lower, conf_upper])
 
-    n = int(fit._N)
+    n = _pfc.n_obs(fit)
     k = n_cols
     df_resid = max(n - k, 1)
     df_model = k - 1 if has_intercept else k
 
-    r2 = float(fit._r2)
-    adj_r2 = float(fit._adj_r2)
+    r2 = _pfc.r2(fit)
+    adj_r2 = _pfc.adj_r2(fit)
 
     residuals = fit.resid()
     fitted_values = fit.predict()
@@ -410,7 +411,7 @@ def _ols_pyfixest_path(
     condition_number = float(np.linalg.cond(XX.values)) if XX.shape[1] > 0 else 0.0
 
     _cov = pd.DataFrame(
-        fit._vcov,
+        _pfc.vcov(fit),
         index=all_columns,
         columns=all_columns,
     )
@@ -760,7 +761,7 @@ def _compute_f_stat(
         from scipy.stats import f as _f_dist
 
         b = fit.coef().values
-        V = fit._vcov
+        V = _pfc.vcov(fit)
         k_total = len(b)
 
         if k_total <= 1:

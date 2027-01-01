@@ -9,6 +9,7 @@ import pandas as pd
 from open_econs._version import __version__
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs._internal import errors
+from open_econs._internal import pyfixest_compat as _pfc
 from open_econs._internal.errors import VcovTypeNotSupportedError
 from open_econs.core.base import BaseModel
 from open_econs.core.cov_type import validate_cov_type
@@ -500,9 +501,8 @@ def _iv_pyfixest_path(
     # For now, we'll need to reconstruct from the formula parsing.
     # The simplest approach: parse the IV formula for pyfixest directly.
 
-    # Build the pyfixest formula:
-    # Without FE: "y ~ exog | endog ~ instruments"
-    # With FE: "y ~ exog | fe1 + fe2 | endog ~ instruments"
+    # Build the pyfixest formula (syntax depends on the pyfixest release; see
+    # pyfixest_compat.iv_formula).
     exog_part = " + ".join(c for c in exog_col_names if c != "Intercept")
     endog_part = " + ".join(endog_col_names)
     instr_part = " + ".join(instr_col_names)
@@ -512,22 +512,19 @@ def _iv_pyfixest_path(
     else:
         pf_y_rhs = f"{y_name} ~ 1"
 
-    iv_block = f"{endog_part} ~ {instr_part}"
-
-    if fe_parts:
-        fe_block = " + ".join(fe_parts)
-        pf_fml = f"{pf_y_rhs} | {fe_block} | {iv_block}"
-    else:
-        pf_fml = f"{pf_y_rhs} | {iv_block}"
+    fe_block = " + ".join(fe_parts) if fe_parts else None
+    pf_fml = _pfc.iv_formula(pf_y_rhs, fe_block, endog_part, instr_part)
 
     # Determine vcov for pyfixest
     pf_vcov: Any
     cov_label: str
     if cluster is not None:
-        # pyfixest CRV1 applies the G/(G-1) SSC when debiased=True; matches
-        # R sandwich::vcovCL default. debiased=False (default) matches Stata
-        # ivregress (no SSC).
-        pf_vcov = {"CRV1": cluster, "debiased": debiased}
+        # Footgun (rule 18): `debiased` does NOT reach this FE path.  pyfixest
+        # applies its default CRV1 small-sample correction either way (0.60
+        # silently ignored the old "debiased" dict key; 0.70 rejects it).
+        # Open item in FUTURE_WORK ("iv(): `debiased` has no effect on FE-IV
+        # cluster-robust SEs").
+        pf_vcov = {"CRV1": cluster}
         cov_label = f"clustered({cluster})"
     elif cov_type == "HAC":
         # pyfixest NW requires post-hoc vcov() call; fit with HC1 first
@@ -547,7 +544,7 @@ def _iv_pyfixest_path(
         #     demeaned data (pre-fix behavior); does NOT match Stata FE
         #     robust and is exposed only as an intentional alternative.
         if fe_parts and fe_robust == "xtivreg":
-            pf_vcov = {"CRV1": fe_parts[0], "debiased": debiased}
+            pf_vcov = {"CRV1": fe_parts[0]}
             cov_label = f"robust (xtivreg: CRV1 by {fe_parts[0]})"
         else:
             # HC1 already includes the N/(N-K) factor; debiased only changes
@@ -634,7 +631,7 @@ def _iv_pyfixest_path(
     conf_upper = np.array([ci_df.loc[c, ci_df.columns[1]] if c in ci_df.index else np.nan for c in kept_columns])
     conf_arr = np.column_stack([conf_lower, conf_upper])
 
-    n = int(fit._N)
+    n = _pfc.n_obs(fit)
     k = len(kept_columns)
 
     # Compute absorbed DOF
@@ -647,10 +644,10 @@ def _iv_pyfixest_path(
 
     # First-stage F statistics
     fs_f_stats = {}
-    first_stage_model = fit._model_1st_stage
+    first_stage_model = _pfc.first_stage_model(fit)
     if first_stage_model is not None:
         # Joint first-stage F for all instruments
-        joint_f = float(fit._f_stat_1st_stage)
+        joint_f = _pfc.first_stage_f(fit)
         # For single endogenous variable, this IS the per-endog F
         for ev in endog_vars:
             fs_f_stats[ev] = joint_f
@@ -676,7 +673,7 @@ def _iv_pyfixest_path(
 
     # Covariance matrix
     _cov = pd.DataFrame(
-        fit._vcov,
+        _pfc.vcov(fit),
         index=kept_columns,
         columns=kept_columns,
     )

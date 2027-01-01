@@ -7,6 +7,7 @@ import pandas as pd
 
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs._internal import errors
+from open_econs._internal import pyfixest_compat as _pfc
 from open_econs._internal.errors import VcovTypeNotSupportedError
 from open_econs.core.results import OLSResult
 from open_econs.core.cov_type import validate_cov_type
@@ -359,7 +360,7 @@ def _fe_pyfixest_path(
     conf_upper = np.array([ci_df.loc[c, ci_df.columns[1]] if c in ci_df.index else np.nan for c in kept_columns])
     conf_arr = np.column_stack([conf_lower, conf_upper])
 
-    n = int(fit._N)
+    n = _pfc.n_obs(fit)
     k = len(kept_columns)  # slopes only (no intercept)
 
     # Count absorbed degrees of freedom. For 1-way FE it's simply the number
@@ -375,8 +376,8 @@ def _fe_pyfixest_path(
     df_resid_adj = max(n - n_absorbed - k, 1)
     df_model_adj = k
 
-    r2 = float(fit._r2)
-    adj_r2 = float(fit._adj_r2)
+    r2 = _pfc.r2(fit)
+    adj_r2 = _pfc.adj_r2(fit)
 
     # Within R-squared: use the first FE column for demeaning (entity convention).
     first_fe_col = fe_cols_for_nabs[0] if fe_cols_for_nabs else None
@@ -392,7 +393,7 @@ def _fe_pyfixest_path(
         r2_within = r2
 
     # F-statistic from pyfixest.
-    f_stat = float(fit._f_statistic) if fit._f_statistic is not None else float("nan")
+    f_stat = _pfc.wald_f(fit)
 
     fitted_values = pd.Series(
         fit.predict(), index=XX.index, name="fitted",
@@ -404,7 +405,7 @@ def _fe_pyfixest_path(
     # Build covariance DataFrame for vcov().
     # pyfixest._vcov is (n_slope x n_slope), slopes only — same as kept_columns.
     _cov = pd.DataFrame(
-        fit._vcov,
+        _pfc.vcov(fit),
         index=kept_columns,
         columns=kept_columns,
     )
