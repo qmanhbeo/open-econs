@@ -382,7 +382,7 @@ def bounds_test(
     # The F-statistic itself is convention-free and identical across all four
     # reference tools (asymptotic flag only affects statsmodels' CV table).
     bt = sm_res.bounds_test(case=case, asymptotic=True)
-    f_stat = float(bt.stat)
+    f_stat = float(_bt_field(bt, "statistic", "stat"))
 
     k = len(result.exog_names)
     if cv_vintage == "pss2001":
@@ -391,7 +391,9 @@ def bounds_test(
     else:
         # statsmodels' simulated finite-sample F-bounds (documented divergence).
         sim = sm_res.bounds_test(case=case, asymptotic=False)
-        f_lower, f_upper = _extract_bounds(sim.crit_vals, signif)
+        f_lower, f_upper = _extract_bounds(
+            _bt_field(sim, "critical_values", "crit_vals"), signif
+        )
 
     # ── t-bounds (OE-computed): t on the level y_{t-1} coefficient ──
     t_case = _T_CASE_FOLD[case]
@@ -409,8 +411,8 @@ def bounds_test(
         f_crit_lower=f_lower,
         f_crit_upper=f_upper,
         f_pvalues={
-            "lower": float(bt.p_values["lower"]),
-            "upper": float(bt.p_values["upper"]),
+            "lower": float(_bt_field(bt, "pvalue", "p_values")["lower"]),
+            "upper": float(_bt_field(bt, "pvalue", "p_values")["upper"]),
         },
         t_stat=t_stat,
         t_crit_lower=t_lower,
@@ -422,6 +424,15 @@ def bounds_test(
         alternative=str(bt.alternative),
         call=call,
     )
+
+
+def _bt_field(bt: Any, new: str, old: str) -> Any:
+    """Read a statsmodels ``BoundsTestResult`` field under either release.
+
+    statsmodels 0.15 renamed ``stat``/``crit_vals``/``p_values`` to
+    ``statistic``/``critical_values``/``pvalue``; the values are unchanged.
+    """
+    return getattr(bt, new) if hasattr(bt, new) else getattr(bt, old)
 
 
 def _extract_bounds(
