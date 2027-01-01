@@ -10,6 +10,27 @@ from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.models.timeseries.results import UnitRootResult
 
 from arch.unitroot import ADF, DFGLS, KPSS, PhillipsPerron, ZivotAndrews
+from arch import __version__ as _arch_version
+from statsmodels.tsa.adfvalues import mackinnoncrit as _sm_mackinnoncrit
+from statsmodels.tsa.adfvalues import mackinnonp as _sm_mackinnonp
+
+
+# ── ADF / PP tau p-values and critical values ──────────────────────────
+# Stata's "MacKinnon approximate p-value" for dfuller / pperron Z(t) is the
+# MacKinnon (1994) response surface, and the printed-beside critical values
+# here are MacKinnon (2010).  arch 8 used exactly these (identical to
+# statsmodels.tsa.adfvalues to machine precision); arch 9 re-simulated both
+# surfaces, which moves p-values by up to ~1e-3 and breaks Stata parity.
+# Reading them from statsmodels keeps the parity anchor fixed whichever arch
+# release is installed.  See methodology/timeseries/unitroot_cv_and_dfgls.md.
+_ARCH_TABLES = f"arch {_arch_version.split('.')[0]} tables"
+
+
+def _mackinnon_tau(stat: float, trend: str, nobs: int) -> tuple[float, dict[str, float]]:
+    """MacKinnon (1994) p-value and MacKinnon (2010) CVs for a one-root tau test."""
+    pvalue = float(_sm_mackinnonp(stat, regression=trend, N=1))
+    cv = _sm_mackinnoncrit(N=1, regression=trend, nobs=nobs)
+    return pvalue, {"1%": float(cv[0]), "5%": float(cv[1]), "10%": float(cv[2])}
 
 
 # ── bandwidth helpers (OE-side overrides of arch's hard-coded defaults) ──
@@ -81,11 +102,12 @@ def adf(
     else:
         raise ValueError(f"lag_selection must be one of {_LAG_SELECTION}")
 
+    pvalue, cvs = _mackinnon_tau(float(res.stat), trend, int(res.nobs))
     return UnitRootResult(
         test_name="Augmented Dickey-Fuller",
         stat=float(res.stat),
-        pvalue=float(res.pvalue),
-        critical_values=dict(res.critical_values),
+        pvalue=pvalue,
+        critical_values=cvs,
         lags=int(res.lags),
         trend=trend,
         nobs=int(res.nobs),
@@ -149,15 +171,24 @@ def pp(
         raise ValueError("bandwidth must be 'stata', 'schwert', or 'fixed'")
 
     res = PhillipsPerron(s.values, lags=nw, trend=trend, test_type=test_type)
+    if test_type == "tau":
+        pvalue, cvs = _mackinnon_tau(float(res.stat), trend, int(res.nobs))
+        cv_vintage = "MacKinnon (2010, ADF tables)"
+    else:
+        # Z(rho) has no Stata p-value to anchor on, so arch's own surface is
+        # forwarded and its release is named in the label (arch 9 re-simulated
+        # the adf-z tables).
+        pvalue, cvs = float(res.pvalue), dict(res.critical_values)
+        cv_vintage = f"MacKinnon (ADF-z, {_ARCH_TABLES})"
     return UnitRootResult(
         test_name=f"Phillips-Perron ({'Z-'+test_type})",
         stat=float(res.stat),
-        pvalue=float(res.pvalue),
-        critical_values=dict(res.critical_values),
+        pvalue=pvalue,
+        critical_values=cvs,
         lags=int(res.lags),
         trend=trend,
         nobs=int(res.nobs),
-        cv_vintage="MacKinnon (2010, ADF tables)",
+        cv_vintage=cv_vintage,
         null_hypothesis=res.null_hypothesis,
         alternative_hypothesis=res.alternative_hypothesis,
         call=call,
@@ -261,7 +292,7 @@ def dfgls(
         lags=int(res.lags),
         trend=trend,
         nobs=int(res.nobs),
-        cv_vintage="MacKinnon (DF-GLS simulation)",
+        cv_vintage=f"MacKinnon (DF-GLS simulation, {_ARCH_TABLES})",
         null_hypothesis=res.null_hypothesis,
         alternative_hypothesis=res.alternative_hypothesis,
         call=call,
