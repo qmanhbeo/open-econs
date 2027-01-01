@@ -5,7 +5,7 @@ most influence the OLS coefficients. All the data are generated below. Each
 section explains the model, shows its options, and links to the reference
 checks where available.
 
-[Open in Colab](https://colab.research.google.com/github/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.ipynb) ·
+[Open in Colab](https://colab.research.google.com/github/qmanhbeo/verimetrics/blob/main/docs/tutorials/applied_micro_tour.ipynb) ·
 [Download the notebook](applied_micro_tour.ipynb)
 
 ## Install
@@ -129,9 +129,9 @@ fe_cluster = vm.fe(
 print(fe_cluster.summary())
 ```
 
-**Reference checks.** The [OLS fixtures](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_ols.py)
+**Reference checks.** The [OLS fixtures](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_ols.py)
 check standard errors against Stata `regress` with `vce(robust)` and
-`vce(cluster firm)`. The [two-way FE fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_panel.py)
+`vce(cluster firm)`. The [two-way FE fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_panel.py)
 checks slopes and conventional standard errors against
 `xtreg y x1 x2 i.year, fe` after `xtset firm year`. For the clustered example,
 the corresponding Stata setup adds `vce(cluster firm)` and the R formula is
@@ -172,9 +172,9 @@ print("\nIncidence-rate ratios:")
 print(pois_clust.irr())
 ```
 
-**Reference checks.** The [Stata PPML fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_poisson.py)
+**Reference checks.** The [Stata PPML fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_poisson.py)
 compares coefficients and unclustered and clustered standard errors with
-`ppmlhdfe` with the default `convention="stata"`. The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_poisson.py)
+`ppmlhdfe` with the default `convention="stata"`. The [R fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/r/tests/test_r_poisson.py)
 checks `fixest::fepois` with `convention="r"`. A firm-clustered R specification
 sets `vcov = ~firm`.
 
@@ -210,9 +210,9 @@ nb_clust = vm.nbreg("y_od ~ x1 + x2", data=df,
 print(nb_clust.summary())
 ```
 
-**Reference checks.** The [Stata fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_nbreg.py)
+**Reference checks.** The [Stata fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_nbreg.py)
 checks a slope for the pooled `dispersion="const_stata"` fit against
-`nbreg y_od x1 x2, dispersion(constant)`. The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_nbreg.py)
+`nbreg y_od x1 x2, dispersion(constant)`. The [R fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/r/tests/test_r_nbreg.py)
 checks the NB2 parameterization against `MASS::glm.nb` for pooled fits and
 `fixest::fenegbin` for fixed effects.
 
@@ -248,9 +248,9 @@ tobit_clust = vm.tobit("y_cens ~ x1 + x2", data=df, left=0, cluster="firm")
 print(tobit_clust.summary())
 ```
 
-**Reference checks.** The [Stata Tobit fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_tobit.py)
+**Reference checks.** The [Stata Tobit fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_tobit.py)
 covers conventional, robust, and clustered standard errors for left-censored
-fits. The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_tobit.py)
+fits. The [R fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/r/tests/test_r_tobit.py)
 checks coefficients, scale, and conventional standard errors against
 `AER::tobit`. The Stata censoring option is `ll(0)`.
 
@@ -279,13 +279,13 @@ ologit_hc1 = vm.ologit("y_ord ~ x1 + x2", data=df, vcov="HC1")
 print(ologit_hc1.summary())
 ```
 
-**Reference checks.** The [Stata fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_ordered.py)
+**Reference checks.** The [Stata fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/stata/tests/test_stata_ordered.py)
 checks coefficients and thresholds against `ologit`, along with conventional and
-robust standard errors. The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_ordered.py)
+robust standard errors. The [R fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/r/tests/test_r_ordered.py)
 checks log likelihood and conventional standard errors against
 `MASS::polr(..., method="logistic")`. The documented coefficient and
 threshold differences between the Stata and R fits are tracked in the
-[ordered response methodology](https://github.com/qmanhbeo/open-econs/blob/main/methodology/limited/ordered.md).
+[ordered response methodology](https://github.com/qmanhbeo/verimetrics/blob/main/methodology/limited/ordered.md).
 
 ## 6. Influence diagnostics: DFBETAS
 
@@ -309,7 +309,7 @@ print(f"Observations with |DFBETAS| > {threshold:.2f} (screening threshold):")
 print(d.index[mask].tolist())
 ```
 
-**Reference check.** The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_diagnostics.py)
+**Reference check.** The [R fixture](https://github.com/qmanhbeo/verimetrics/blob/main/tests/r/tests/test_r_diagnostics.py)
 compares standardized values from `backend="stata_r"` with `stats::dfbetas`.
 
 ## Recap

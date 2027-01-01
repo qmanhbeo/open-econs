@@ -2,8 +2,8 @@
 
 [![PyPI version](https://img.shields.io/pypi/v/verimetrics?color=blue)](https://pypi.org/project/verimetrics/)
 [![Python versions](https://img.shields.io/pypi/pyversions/verimetrics)](https://pypi.org/project/verimetrics/)
-[![CI](https://github.com/qmanhbeo/open-econs/actions/workflows/ci.yml/badge.svg)](https://github.com/qmanhbeo/open-econs/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/qmanhbeo/open-econs)](https://github.com/qmanhbeo/open-econs/blob/main/LICENSE)
+[![CI](https://github.com/qmanhbeo/verimetrics/actions/workflows/ci.yml/badge.svg)](https://github.com/qmanhbeo/verimetrics/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/github/license/qmanhbeo/verimetrics)](https://github.com/qmanhbeo/verimetrics/blob/main/LICENSE)
 [![Downloads](https://img.shields.io/pypi/dm/verimetrics)](https://pypi.org/project/verimetrics/)
 
 **verimetrics is a Python library for empirical economics and causal inference
@@ -13,7 +13,7 @@ inference, it is the econometrics toolkit a Stata/R researcher would reach for,
 but native in Python.**
 
 verimetrics was called **open-econs** until 2.0. Coming from
-`import open_econs as oe`? See [migrating to 2.0](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_to_2.0.md).
+`import open_econs as oe`? See [migrating to 2.0](https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_to_2.0.md).
 
 The library checks supported configurations against Stata and R reference
 fixtures in CI. The methodology notes describe which results are compared,
@@ -73,11 +73,11 @@ print(vm.etable([m2, r], drop=["Intercept"]))
 print(vm.etable([m2, r]).to_latex())   # booktabs table for LaTeX
 ```
 
-For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.md)
-([open in Colab](https://colab.research.google.com/github/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.ipynb)),
-[difference-in-differences](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/did.md),
-[matching](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/psm.md), and
-[synthetic control](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/synth_control.md).
+For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/applied_micro_tour.md)
+([open in Colab](https://colab.research.google.com/github/qmanhbeo/verimetrics/blob/main/docs/tutorials/applied_micro_tour.ipynb)),
+[difference-in-differences](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/did.md),
+[matching](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/psm.md), and
+[synthetic control](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/synth_control.md).
 
 ## Stata / R → verimetrics (top mappings)
 
@@ -94,9 +94,9 @@ For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhb
 | `teffects psmatch` (Stata) / `MatchIt` (R) | `vm.psm()` |
 | `synth_runner` (Stata) / `synth` (R) | `vm.synth()` / `vm.placebo_space()` / `vm.placebo_time()` |
 
-Full mapping: [docs/stata-r-mapping.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/stata-r-mapping.md). Migration
-guides: [Stata](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_stata.md) / [R](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_r.md).
-Upgrading from 1.x: [what changed in 2.0](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_to_2.0.md).
+Full mapping: [docs/stata-r-mapping.md](https://github.com/qmanhbeo/verimetrics/blob/main/docs/stata-r-mapping.md). Migration
+guides: [Stata](https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_from_stata.md) / [R](https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_from_r.md).
+Upgrading from 1.x: [what changed in 2.0](https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_to_2.0.md).
 
 ## Stata and R reference coverage
 
@@ -128,22 +128,22 @@ no parity tolerance loosened: `psm` is ~4× faster (k-NN + variance loops
 batched), `_hac_S` Newey-West accumulation is a single `einsum`, and `did_cs`
 bootstrap runs through an opt-in `parallel=` pool. GPU offload was evaluated
 and deliberately declined (BLAS is already CPU-threaded). Full detail:
-[docs/performance.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/performance.md).
+[docs/performance.md](https://github.com/qmanhbeo/verimetrics/blob/main/docs/performance.md).
 
 ## Compare
 
 Compare features with statsmodels, linearmodels, and fixest:
-[docs/comparison.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/comparison.md).
+[docs/comparison.md](https://github.com/qmanhbeo/verimetrics/blob/main/docs/comparison.md).
 
 ## Documentation
 
-- [Methodology](https://github.com/qmanhbeo/open-econs/tree/main/methodology/) — per-estimator math, assumptions, inference, and
+- [Methodology](https://github.com/qmanhbeo/verimetrics/tree/main/methodology/) — per-estimator math, assumptions, inference, and
   Stata/R equivalents.
-- [Tutorials](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/README.md) — OLS, FE, IV, DiD, RDD, PSM, synthetic
+- [Tutorials](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/README.md) — OLS, FE, IV, DiD, RDD, PSM, synthetic
   control walkthroughs.
-- [Roadmap](https://github.com/qmanhbeo/open-econs/blob/main/ROADMAP.md) · [Changelog](https://github.com/qmanhbeo/open-econs/blob/main/CHANGELOG.md) ·
-  [v1.1.0 release notes](https://github.com/qmanhbeo/open-econs/blob/main/docs/release_notes_v1.1.0.md) ·
-  [v1.0.3 release notes](https://github.com/qmanhbeo/open-econs/blob/main/docs/release_notes_v1.0.3.md)
+- [Roadmap](https://github.com/qmanhbeo/verimetrics/blob/main/ROADMAP.md) · [Changelog](https://github.com/qmanhbeo/verimetrics/blob/main/CHANGELOG.md) ·
+  [v1.1.0 release notes](https://github.com/qmanhbeo/verimetrics/blob/main/docs/release_notes_v1.1.0.md) ·
+  [v1.0.3 release notes](https://github.com/qmanhbeo/verimetrics/blob/main/docs/release_notes_v1.0.3.md)
 
 ## Development
 

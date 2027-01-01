@@ -307,7 +307,7 @@ promise with a date on it.
 
 *The committed roadmap above is what's being built. The North Star is
 deliberately larger than any one contributor can promise — that's the point.
-If a piece of it excites you, [open an issue](https://github.com/qmanhbeo/open-econs/issues)
+If a piece of it excites you, [open an issue](https://github.com/qmanhbeo/verimetrics/issues)
 and help decide when it moves from "vision" to "roadmap."*
 
 ---

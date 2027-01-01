@@ -6,7 +6,7 @@ verimetrics reproduces Stata and R results in Python, checked to 1e-6 in CI.
 import with `import verimetrics as vm` (was `import open_econs as oe`). The
 `open-econs` package stays at 1.x and points here.
 
-Upgrading from 1.x: see [what changed in 2.0](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_to_2.0.md).
+Upgrading from 1.x: see [what changed in 2.0](https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_to_2.0.md).
 
 ## Highlights
 
@@ -55,4 +55,4 @@ README examples. The Stata and R cheat sheets are updated.
 250 tests against committed Stata and R output (132 Stata, 118 R), at 1e-6
 or tighter, on Python 3.10 and 3.13 and on the oldest supported dependencies.
 
-The full list of changes is in the [CHANGELOG](https://github.com/qmanhbeo/open-econs/blob/main/CHANGELOG.md).
+The full list of changes is in the [CHANGELOG](https://github.com/qmanhbeo/verimetrics/blob/main/CHANGELOG.md).

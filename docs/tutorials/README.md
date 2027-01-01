@@ -6,7 +6,7 @@ key attributes → output interpretation → honest parity note.
 
 | Tutorial | Estimator(s) | Maps to |
 |----------|--------------|---------|
-| [Applied Micro Tour](applied_micro_tour.md) ([Colab](https://colab.research.google.com/github/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.ipynb)) | `vm.ols`, `vm.fe`, `vm.poisson`, `vm.nbreg`, `vm.tobit`, `vm.ologit`, `result.dfbetas` | Stata and R mappings in each section |
+| [Applied Micro Tour](applied_micro_tour.md) ([Colab](https://colab.research.google.com/github/qmanhbeo/verimetrics/blob/main/docs/tutorials/applied_micro_tour.ipynb)) | `vm.ols`, `vm.fe`, `vm.poisson`, `vm.nbreg`, `vm.tobit`, `vm.ologit`, `result.dfbetas` | Stata and R mappings in each section |
 | [OLS](ols.md) | `vm.ols` | Stata `reg` / R `lm` |
 | [Fixed Effects](fe.md) | `vm.fe` | Stata `xtreg, fe` / R `fixest::feols` |
 | [IV](iv.md) | `vm.iv` | Stata `ivregress` / R `AER::ivreg` |
