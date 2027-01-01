@@ -176,7 +176,7 @@ def _ols_fit(
             m = _re.search(r"`(\w+)`", msg)
             bad_col = m.group(1) if m else formula.split("~", 1)[1].strip()
             raise errors.missing_column_error(bad_col, data.columns.tolist()) from e
-        raise
+        raise SpecificationError(f"ols(): could not parse the formula {formula!r}: {e}") from e
     if hasattr(model_spec, "rhs"):
         XX = model_spec.rhs
         yy = model_spec.lhs
@@ -187,7 +187,15 @@ def _ols_fit(
 
     original_n = len(data)
     dropped = original_n - len(yy)
-    vars_needed = {str(v) for v in formula_obj.required_variables}
+    try:
+        vars_needed = {str(v) for v in formula_obj.required_variables}
+    except SyntaxError as e:
+        # Older formulaic parses a column named like a Python keyword
+        # ("if", "class") but cannot list its variables.
+        raise SpecificationError(
+            f"ols(): could not parse the formula {formula!r}: {e}. A column "
+            "name that is a Python keyword must be quoted with Q('name')."
+        ) from e
     cols_with_nas = sorted(v for v in vars_needed if v in data.columns and data[v].isna().any())
     if dropped > 0:
         from open_econs._internal.errors import rows_dropped_warning

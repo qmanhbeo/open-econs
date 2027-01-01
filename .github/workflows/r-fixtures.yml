@@ -1,0 +1,46 @@
+name: Generate R fixtures
+
+# Regenerates R reference output for parity checks on a free runner.  Runs
+# when a branch named fixtures/* is pushed (or by hand), uploads the JSON as
+# an artifact and commits it to that branch under tests/r/fixtures/expected/,
+# where it is reviewed and merged like every other R fixture.
+
+on:
+  push:
+    branches: ["fixtures/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  r-fixtures:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+      - name: Install R packages
+        run: |
+          Rscript -e 'install.packages(c("fixest", "jsonlite"))'
+          Rscript -e 'install.packages("fwildclusterboot", repos = c("https://s3alfisc.r-universe.dev", "https://cloud.r-project.org"))'
+          Rscript -e 'library(fwildclusterboot); cat(as.character(packageVersion("fwildclusterboot")), "\n")'
+      - name: Run generators
+        run: |
+          mkdir -p out
+          Rscript tests/r/generate-fixtures/wildboot.R tests/r/fixtures/inputs/wildboot_input.csv out/wildboot.json
+          cat out/wildboot.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r-fixtures
+          path: out/
+      - name: Commit fixtures to the branch
+        if: startsWith(github.ref, 'refs/heads/fixtures/')
+        run: |
+          cp out/*.json tests/r/fixtures/expected/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/r/fixtures/expected/
+          git diff --cached --quiet || git commit -m "Regenerate R fixtures (${GITHUB_SHA::7})"
+          git push

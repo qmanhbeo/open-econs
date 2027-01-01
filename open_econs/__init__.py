@@ -44,6 +44,7 @@ from .models.causal.synth import synth, SynthResult
 from .models.causal.placebo import placebo_space, placebo_time
 from .core.panel_context import PanelContext
 from .tables import etable, RegressionTable
+from .inference import boottest, BootTestResult
 from .models.timeseries import (
     TimeSeriesContext,
     adf,
@@ -82,7 +83,7 @@ __all__ = [
     "OpenEconsError", "SpecificationError", "DataError", "CollinearityError",
     "ConvergenceError", "RowsDroppedWarning", "CollinearityWarning",
     "ConventionWarning", "NumericalWarning", "FewClustersWarning",
-    "PanelContext", "TimeSeriesContext", "__version__", "etable", "RegressionTable",
+    "PanelContext", "TimeSeriesContext", "__version__", "etable", "RegressionTable", "boottest", "BootTestResult",
     "adf", "pp", "kpss", "dfgls", "zivot_andrews",
     "garch", "arima", "arma",
     "var_fit", "var_select_order", "johansen_cointegration",

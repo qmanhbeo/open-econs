@@ -4,6 +4,17 @@
 
 ### Added
 
+- **`oe.boottest()`: wild cluster bootstrap for few clusters.** The wild
+  cluster restricted bootstrap p-value and confidence interval for one
+  coefficient after `ols` or `fe` with one-way clustering, as Stata
+  `boottest` and R `fwildclusterboot` compute them. With few clusters all
+  sign vectors are enumerated, so the p-value is exact. Checked against R
+  `fwildclusterboot` 0.14.3: p-values equal, t statistics to 1e-14,
+  interval bounds to 1e-9, including a fixed effect not nested in the
+  clusters. Rademacher, Webb and Mammen weights.
+- **R fixtures built on GitHub runners.** Pushing a `fixtures/*` branch runs
+  the R generators and commits their output to that branch
+  (`.github/workflows/r-fixtures.yml`).
 - **`oe.etable()`: regression tables for papers.** Put several results side
   by side, with significance stars, standard errors in parentheses,
   observations, fixed effects, R² and the standard-error type. Print it as
