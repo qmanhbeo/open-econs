@@ -17,6 +17,8 @@ import pytest
 import verimetrics as vm
 from ..r_runner import read_r
 
+pytestmark = pytest.mark.r
+
 INPUT = pd.read_csv("tests/r/fixtures/inputs/qreg_input.csv")
 
 R_TOL = 1e-6

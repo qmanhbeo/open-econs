@@ -18,6 +18,8 @@ import pytest
 import verimetrics as vm
 from ..stata_runner import read_stata
 
+pytestmark = pytest.mark.stata
+
 INPUT = pd.read_csv("tests/stata/fixtures/inputs/df_qreg.csv")
 
 STATA_TOL = 1e-6

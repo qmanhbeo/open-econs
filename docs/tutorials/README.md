@@ -6,6 +6,7 @@ key attributes → output interpretation → honest parity note.
 
 | Tutorial | Estimator(s) | Maps to |
 |----------|--------------|---------|
+| [Quickstart for Stata users](quickstart_stata.md) | `vm.ols`, `vm.etable`, `vm.boottest` | Stata `regress`, `test`, `predict`, `esttab` |
 | [Applied Micro Tour](applied_micro_tour.md) ([Colab](https://colab.research.google.com/github/qmanhbeo/verimetrics/blob/main/docs/tutorials/applied_micro_tour.ipynb)) | `vm.ols`, `vm.fe`, `vm.poisson`, `vm.nbreg`, `vm.tobit`, `vm.ologit`, `result.dfbetas` | Stata and R mappings in each section |
 | [OLS](ols.md) | `vm.ols` | Stata `reg` / R `lm` |
 | [Fixed Effects](fe.md) | `vm.fe` | Stata `xtreg, fe` / R `fixest::feols` |

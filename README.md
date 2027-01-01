@@ -15,9 +15,13 @@ but native in Python.**
 verimetrics was called **open-econs** until 2.0. Coming from
 `import open_econs as oe`? See [migrating to 2.0](https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_to_2.0.md).
 
-The library checks supported configurations against Stata and R reference
-fixtures in CI. The methodology notes describe which results are compared,
-the numerical tolerances, and known differences in conventions.
+**Start here:** [your first regression in five minutes, for Stata users](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/quickstart_stata.md)
+· [every check against Stata and R, with its tolerance](https://github.com/qmanhbeo/verimetrics/blob/main/docs/parity.md)
+
+The estimators are compared with Stata and R reference output on every push:
+the [parity page](https://github.com/qmanhbeo/verimetrics/blob/main/docs/parity.md) lists each comparison, the command it is
+checked against, the tolerance, and what is not checked yet. The methodology
+notes explain the known differences in conventions.
 
 It covers 40+ estimators in one consistent API: OLS, fixed effects, IV/2SLS,
 GMM & Arellano-Bond, logit/probit/mlogit, Oaxaca-Blinder, nonlinear least

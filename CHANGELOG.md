@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Documentation
+
+- **Parity page** (`docs/parity.md`): every Stata and R reference check,
+  with the command it is compared against, the number of tests and the
+  tolerances, and a list of what is not checked yet. It is generated from
+  the tests (`.github/scripts/build_parity_page.py`), and a test fails when
+  it is out of date.
+- **Quickstart for Stata users** (`docs/tutorials/quickstart_stata.md`): a
+  first regression in five minutes, with the Stata command beside each
+  call. It runs in CI with the other tutorials.
+- The quantile regression reference tests now carry the `stata` / `r`
+  markers, so `pytest -m "stata or r"` runs them.
+
 ## [2.0.0] - 2027-01-01
 
 2.0 makes every breaking change at once so the 2.x line can stay stable:
