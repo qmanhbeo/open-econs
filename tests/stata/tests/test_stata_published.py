@@ -34,7 +34,9 @@ def _download(name: str, cache: Path) -> pd.DataFrame:
     path = cache / f"{name}.dta"
     if not path.exists():
         try:
-            with urllib.request.urlopen(STATA_PRESS + f"{name}.dta", timeout=60) as resp:
+            req = urllib.request.Request(STATA_PRESS + f"{name}.dta",
+                                         headers={"User-Agent": "Mozilla/5.0 (verimetrics tests)"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
                 path.write_bytes(resp.read())
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             pytest.skip(f"cannot download {name}.dta from stata-press.com: {exc}")
