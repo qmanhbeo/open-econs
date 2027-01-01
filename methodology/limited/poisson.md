@@ -1,6 +1,6 @@
 # Poisson Fixed-Effects (PPML) Regression in Python — Stata `ppmlhdfe` / R `fixest::fepois` Parity
 
-`open-econs` implements **Poisson pseudo-maximum-likelihood (PPML) regression
+`verimetrics` implements **Poisson pseudo-maximum-likelihood (PPML) regression
 with high-dimensional fixed-effect absorption** via `vm.poisson()`, wrapping
 `pyfixest.fepois` and reconciled to Stata's SSC `ppmlhdfe` (Correia, Guimarães &
 Zylkin 2020) and R's `fixest::fepois` (Bergé 2018) to a numeric tolerance of

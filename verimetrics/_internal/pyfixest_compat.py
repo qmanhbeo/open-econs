@@ -3,7 +3,7 @@
 pyfixest 0.70 moved the fitted state of a model from private attributes
 (``fit._X``, ``fit._bread``, ``fit._f_statistic``, ``fit._loglik`` ...) to
 typed objects (``fit.sandwich``, ``fit.working_state``, ``fit.fitstat``,
-``fit.sample_info``).  Every open-econs estimator that wraps pyfixest reads
+``fit.sample_info``).  Every verimetrics estimator that wraps pyfixest reads
 fitted state through the helpers below, so the wrappers stay identical across
 both releases.  Each helper returns exactly what the 0.60 attribute held;
 ``tests/non_stata_nor_r/test_pyfixest_compat.py`` pins that equivalence.
@@ -90,7 +90,7 @@ def dropped_positions(fit: Any) -> np.ndarray:
     0.60's ``fit.na_index`` lists only rows dropped for separation (and
     singletons), as positions in the data after its own NA filtering; 0.70's
     ``dropped_row_index`` also lists rows with missing values.  Callers pass
-    data without missing values (open-econs drops and reports those rows
+    data without missing values (verimetrics drops and reports those rows
     itself), and on such data both releases give the same positions.
     """
     if _new_api(fit):

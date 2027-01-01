@@ -30,7 +30,7 @@ references:
 
 ## Overview
 
-What problem does this estimator solve? What does open-econs implement?
+What problem does this estimator solve? What does verimetrics implement?
 
 Keep this concise — 2–3 paragraphs maximum.
 
@@ -122,9 +122,9 @@ State the default `cov_type` and explain the choice.
 
 Document any parameterization or default differences from Stata, R, or statsmodels. For example:
 
-- "open-econs defaults to HC2; Stata `reg, robust` uses HC1."
-- "open-econs uses z-based (normal) inference for multi-way cluster and HAC; Stata uses t-based with various df approximations."
-- "Newey-West HAC in open-econs defaults to the original NW1987 formula (no N/(N−K) adjustment); Stata's `newey` applies the adjustment unconditionally."
+- "verimetrics defaults to HC2; Stata `reg, robust` uses HC1."
+- "verimetrics uses z-based (normal) inference for multi-way cluster and HAC; Stata uses t-based with various df approximations."
+- "Newey-West HAC in verimetrics defaults to the original NW1987 formula (no N/(N−K) adjustment); Stata's `newey` applies the adjustment unconditionally."
 
 ## Implementation Details
 
@@ -199,7 +199,7 @@ The `.diagnostics()` method returns:
 
 ### Stata
 
-| open-econs | Stata | Notes |
+| verimetrics | Stata | Notes |
 |------------|-------|-------|
 | `vm.ols("y ~ x1 + x2", data=df)` | `reg y x1 x2` | HC2 default vs Stata classical default |
 | `vm.ols("y ~ x1 + x2", data=df, cov_type="HC1")` | `reg y x1 x2, robust` | Matches Stata's `vce(robust)` |
@@ -209,7 +209,7 @@ The `.diagnostics()` method returns:
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
 | `vm.ols("y ~ x1 + x2", data=df)` | `lm(y ~ x1 + x2, data=df)` | — |
 | `vm.ols("y ~ x1 + x2", data=df, cov_type="HC2")` | `lmtest::coeftest(lm(y~x1+x2), vcov=vcovHC(type="HC2"))` | Both default to HC2 |

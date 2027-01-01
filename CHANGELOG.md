@@ -8,6 +8,14 @@ options, one set of `tidy()` columns, typed errors, and Stata/R-style
 handling of collinear regressors. It adds `vm.etable()` and `vm.boottest()`.
 Upgrading: [docs/migrating_to_2.0.md](docs/migrating_to_2.0.md).
 
+### Renamed
+
+- **open-econs is now verimetrics.** The PyPI package is `verimetrics`, the
+  import is `import verimetrics as vm` (was `import open_econs as oe`, the
+  same alias another Python econometrics project uses), and the base error
+  is `VerimetricsError`. The `open-econs` package stays on PyPI at 1.x and
+  warns on import that the project moved.
+
 ### Added
 
 - **`vm.boottest()`: wild cluster bootstrap for few clusters.** The wild

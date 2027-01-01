@@ -2,7 +2,7 @@
 
 Demonstrates vm.ols (robust by default, vcov= to choose) and vm.fe (two-way FE via
 entity=/time= or fixed_effects=) on a small synthetic panel. All computation
-is done with the open-econs Python API; no Stata/R subprocess is used.
+is done with the verimetrics Python API; no Stata/R subprocess is used.
 """
 
 import numpy as np

@@ -3,7 +3,7 @@
 Every estimator that accepts a ``cov_type`` string should route it through
 :func:`validate_cov_type` so that:
 
-* an invalid value raises a single, consistent, open-econs-native ``ValueError``
+* an invalid value raises a single, consistent, verimetrics-native ``ValueError``
   (instead of an opaque statsmodels/linearmodels internal error, or a silent
   fallback to a default that masks the typo);
 * the lowercase spelling ``"hac"`` is accepted as an alias for the project's

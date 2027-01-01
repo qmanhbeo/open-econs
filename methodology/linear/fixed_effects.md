@@ -32,13 +32,13 @@ references:
 
 # Fixed Effects Panel Regression in Python — Stata `xtreg, fe` / R `plm::plm` Parity
 
-> **Estimator summary**: open-econs implements one-way and two-way fixed-effects (within) estimators via group-mean subtraction for the one-way case and iterative alternating projections (Correia 2017) for the two-way case. The intercept is always absorbed by the fixed effects; standard errors are adjusted for the absorbed degrees of freedom set, matching Stata's `xtreg, fe` and `reghdfe` conventions.
+> **Estimator summary**: verimetrics implements one-way and two-way fixed-effects (within) estimators via group-mean subtraction for the one-way case and iterative alternating projections (Correia 2017) for the two-way case. The intercept is always absorbed by the fixed effects; standard errors are adjusted for the absorbed degrees of freedom set, matching Stata's `xtreg, fe` and `reghdfe` conventions.
 
 ## Overview
 
 The fixed-effects (within) estimator controls for time-invariant unobserved heterogeneity by removing unit-specific (entity) means — and, optionally, time-specific means — before estimation. It answers the question: "holding fixed the unobserved time-invariant characteristics of each entity, what is the effect of X on Y?"
 
-open-econs implements three distinct code paths inside `fe()`:
+verimetrics implements three distinct code paths inside `fe()`:
 
 - **One-way entity FE** (`entity="id"` only): group-mean subtraction on y and each X column using a vectorised `pandas groupby().transform("mean")`, then OLS on the demeaned data.
 - **One-way time FE** (`time="t"` only): same group-mean subtraction, grouped by the time column.
@@ -80,7 +80,7 @@ where `λ_t` is a time-specific intercept absorbing time-varying common shocks. 
 y_{it} - \bar{y}_i - \bar{y}_t + \bar{y} = \beta (X_{it} - \bar{X}_i - \bar{X}_t + \bar{X}) + (\text{transformed error})
 \]
 
-For unbalanced panels this transformation cannot be expressed as a single group-mean subtraction; open-econs uses iterative alternating projections (Correia 2017) instead.
+For unbalanced panels this transformation cannot be expressed as a single group-mean subtraction; verimetrics uses iterative alternating projections (Correia 2017) instead.
 
 ### Key Quantities of Interest
 
@@ -154,7 +154,7 @@ The `vm.fe()` top-level function matches the library-level HC2 default. The cont
 
 ### Technical Deviations from External Software
 
-| Feature | open-econs | Stata | R |
+| Feature | verimetrics | Stata | R |
 |---------|------------|-------|---|
 | Default SE for `fe()` | HC2 (top-level) or HC1 (context) | `xtreg, fe` defaults to iid; `vce(robust)` uses HC1 | `plm(model="within")` defaults to iid |
 | Cluster SE df adjustment | `√((n−k)/(n−n_absorbed−k))` applied to all SEs | Same | Different implementations |
@@ -318,7 +318,7 @@ Available via `result.diagnostics()`. Note that these diagnostics apply to the *
 
 ### Stata
 
-| open-econs | Stata | Notes |
+| verimetrics | Stata | Notes |
 |------------|-------|-------|
 | `vm.fe("y ~ x1 + x2", data=df, entity="id")` | `xtreg y x1 x2, fe` | One-way entity FE; HC2 default vs Stata iid default |
 | `vm.fe("y ~ x1 + x2", data=df, entity="id", time="t")` | `xtreg y x1 x2 i.t, fe` | Two-way FE with time dummies |
@@ -328,11 +328,11 @@ Available via `result.diagnostics()`. Note that these diagnostics apply to the *
 | `vm.fe("y ~ x1 + x2", data=df, entity="id", cov_type="HC1")` | `xtreg y x1 x2, fe vce(robust)` | HC1 robust SEs matching Stata |
 | `vm.fe("y ~ x1 + x2", data=df, entity="id", time="t", cov_type="HAC", lags=2)` | `xtscc y x1 x2, lag(2)` (Driscoll-Kraay) | Period-aggregation Newey-West; HAC requires `time` (doubles as time FE) |
 
-**Parameter mapping**: Stata's `xtreg y x1 x2, fe` estimates entity FE only. For two-way, Stata users include `i.time` in the regressor list or use `reghdfe`. open-econs uses the unified `entity=`/`time=` keyword interface. The within R² (`e(r2_w)`) is numerically identical between Stata and open-econs for both one-way and two-way FE.
+**Parameter mapping**: Stata's `xtreg y x1 x2, fe` estimates entity FE only. For two-way, Stata users include `i.time` in the regressor list or use `reghdfe`. verimetrics uses the unified `entity=`/`time=` keyword interface. The within R² (`e(r2_w)`) is numerically identical between Stata and verimetrics for both one-way and two-way FE.
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
 | `vm.fe("y ~ x1 + x2", data=df, entity="id")` | `plm(y ~ x1 + x2, data=pdf, model="within", effect="individual")` | — |
 | `vm.fe("y ~ x1 + x2", data=df, entity="id", time="t")` | `plm(y ~ x1 + x2, data=pdf, model="within", effect="twoways")` | R² differs: plm uses two-way demeaned SST |
@@ -398,13 +398,13 @@ r = ctx.fe("income ~ education + age", entity="province", time="year")
 
 ```python
 # Stata:    xtreg income education age, fe vce(robust)
-# open-econs equivalent:
+# verimetrics equivalent:
 result = vm.fe("income ~ education + age", data=df, entity="province", cov_type="HC1")
 ```
 
 ```python
 # Stata:    reghdfe income education age, absorb(province year)
-# open-econs equivalent:
+# verimetrics equivalent:
 result = vm.fe("income ~ education + age", data=df, entity="province", time="year")
 ```
 

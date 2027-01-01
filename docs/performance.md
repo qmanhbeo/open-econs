@@ -1,6 +1,6 @@
-# open-econs Performance — Vectorization & Parallelization
+# verimetrics Performance — Vectorization & Parallelization
 
-**open-econs uses Python's strengths (vectorization, parallelization) without
+**verimetrics uses Python's strengths (vectorization, parallelization) without
 ever loosening numerical parity.** Refactors of existing float math are held to
 **bit-identical** reproduction of the reference implementation; new methods are
 validated to the standard ≤1e-6 tolerance. This page is the long-form companion

@@ -32,11 +32,11 @@ references:
 
 # OLS Regression with Robust and Clustered Standard Errors in Python — Stata `reg` / R `lm` Parity
 
-> **Estimator summary**: open-econs implements Ordinary Least Squares via statsmodels with custom support for multi-way clustered errors (Cameron, Gelbach & Miller 2011) and Newey-West HAC standard errors, defaulting to HC2 robust covariance.
+> **Estimator summary**: verimetrics implements Ordinary Least Squares via statsmodels with custom support for multi-way clustered errors (Cameron, Gelbach & Miller 2011) and Newey-West HAC standard errors, defaulting to HC2 robust covariance.
 
 ## Overview
 
-OLS estimates the conditional mean `E[Y | X]` under a linear specification. The open-econs `ols()` function wraps statsmodels for the core OLS fit, then replaces the variance-covariance computation for multi-way clustering and HAC with custom implementations.
+OLS estimates the conditional mean `E[Y | X]` under a linear specification. The verimetrics `ols()` function wraps statsmodels for the core OLS fit, then replaces the variance-covariance computation for multi-way clustering and HAC with custom implementations.
 
 Three distinct code paths exist inside `ols()`:
 
@@ -120,7 +120,7 @@ X'X\hat{\beta} = X'Y
 | Multi-way cluster | `V_{g1}+V_{g2}−V_{g1∩g2}` (inclusion-exclusion minik) | Multiple clustering dimensions | @camerongelbachmiller2011 |
 | HAC (Newey-West) | `(X'X)⁻¹ Ŝ (X'X)⁻¹` with Bartlett kernel | Autocorrelated time-series errors | @neweywest1987 |
 
-**Notes on the default (`HC2`)**: open-econs defaults to `cov_type="HC2"`, matching R's `sandwich::vcovHC(type="HC2")` and modern Stata (which adopted HC2 in Stata 14+ for `reg, vce(robust)`). Original Stata `reg, robust` (pre-Stata 14) used HC1.
+**Notes on the default (`HC2`)**: verimetrics defaults to `cov_type="HC2"`, matching R's `sandwich::vcovHC(type="HC2")` and modern Stata (which adopted HC2 in Stata 14+ for `reg, vce(robust)`). Original Stata `reg, robust` (pre-Stata 14) used HC1.
 
 ### Multi-way Cluster Implementation
 
@@ -162,7 +162,7 @@ where `e_t` are OLS residuals and `L` is the `lags` parameter. When `hac_adjust=
 
 ### Technical Deviations from External Software
 
-| Feature | open-econs | Stata | R |
+| Feature | verimetrics | Stata | R |
 |---------|------------|-------|---|
 | Default robust SE | HC2 | HC1 (pre-14); HC2 (14+) | HC2 (`vcovHC`) |
 | Multi-way cluster t-dist | z-based (normal) | `reghdfe` uses t with `min(G, N−k)` df | `vcovCL` uses z-based |
@@ -268,7 +268,7 @@ When `weights` is specified:
 
 ### Stata
 
-| open-econs | Stata | Notes |
+| verimetrics | Stata | Notes |
 |------------|-------|-------|
 | `vm.ols("y ~ x1 + x2", data=df)` | `reg y x1 x2` | HC2 default vs Stata classical default |
 | `vm.ols("y ~ x1 + x2", data=df, cov_type="HC1")` | `reg y x1 x2, robust` | Matches Stata's `vce(robust)` |
@@ -278,7 +278,7 @@ When `weights` is specified:
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
 | `vm.ols("y ~ x1 + x2")` | `lm(y ~ x1 + x2, data=df)` | — |
 | `vm.ols("y ~ x1 + x2", cov_type="HC2")` | `lmtest::coeftest(lm(...), vcov=vcovHC(type="HC2"))` | Both default to HC2 |

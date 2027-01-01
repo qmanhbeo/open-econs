@@ -1,7 +1,7 @@
-# open-econs examples
+# verimetrics examples
 
 Runnable, self-contained quickstart scripts demonstrating the
-[open-econs](https://github.com/anomalyco/opencode) applied-micro
+[verimetrics](https://github.com/qmanhbeo/open-econs) applied-micro
 econometrics API. Every script generates its own small synthetic dataset
 (numpy / pandas) — **no Stata or R subprocess is invoked** (per project
 Standard of Practice rule 24).

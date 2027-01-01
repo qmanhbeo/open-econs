@@ -1,6 +1,6 @@
 # Testing
 
-open-econs has a large Stata-/R-backed **parity** test suite: tests that
+verimetrics has a large Stata-/R-backed **parity** test suite: tests that
 compare estimator output against genuine Stata (`.dta` fixtures) or R
 (`Rscript`) ground truth. Running those binaries on every local iteration is
 slow and, historically, even regenerated the committed `.dta` fixtures as a

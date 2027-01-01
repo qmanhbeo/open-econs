@@ -133,7 +133,7 @@ between-quantile cross-blocks of multi-quantile `sqreg` are out of scope.
 
 ## Stata / R mapping
 
-| open-econs                | Stata                          | R quantreg                          |
+| verimetrics                | Stata                          | R quantreg                          |
 |---------------------------|--------------------------------|-------------------------------------|
 | `quantile_reg(..., tau)`  | `qreg y x, quantile(τ)`        | `rq(y ~ x, tau=τ, method="br")`     |
 | `se_method="stata"`       | `qreg` default `e(V)` (iid)    | — (Stata-only convention)           |

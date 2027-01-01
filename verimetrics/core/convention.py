@@ -1,7 +1,7 @@
 """One ``convention=`` switch for Stata-vs-R reference conventions (2.0).
 
 Where Stata and R disagree on a finite-sample convention (a small-sample
-factor, a covariance formula, an estimator's defaults), open-econs
+factor, a covariance formula, an estimator's defaults), verimetrics
 reproduces both and lets the user pick with ``convention="stata"`` (the
 default everywhere) or ``convention="r"``.  The same spelling is used by
 every estimator that has such a switch:

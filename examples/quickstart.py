@@ -1,4 +1,4 @@
-"""Quick-start examples for open-econs.
+"""Quick-start examples for verimetrics.
 
 Each example maps to a familiar Stata / R workflow so Stata users can migrate
 easily.  Run with::

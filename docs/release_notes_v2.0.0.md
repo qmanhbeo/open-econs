@@ -1,7 +1,11 @@
-# open-econs 2.0.0
+# verimetrics 2.0.0
 
-open-econs reproduces Stata and R results in Python, checked to 1e-6 in CI.
+verimetrics reproduces Stata and R results in Python, checked to 1e-6 in CI.
 2.0 makes every breaking change at once, so the 2.x line can stay stable.
+**open-econs is now verimetrics.** Install with `pip install verimetrics` and
+import with `import verimetrics as vm` (was `import open_econs as oe`). The
+`open-econs` package stays at 1.x and points here.
+
 Upgrading from 1.x: see [what changed in 2.0](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_to_2.0.md).
 
 ## Highlights

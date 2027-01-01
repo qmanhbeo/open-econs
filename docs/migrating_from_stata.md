@@ -1,4 +1,4 @@
-# Migrating from Stata to open-econs
+# Migrating from Stata to verimetrics
 
 Every estimator returns the same kind of result (`summary()`, `tidy()`,
 `vcov()`, `export()`), and its numbers are checked against Stata at 1e-6
@@ -7,7 +7,7 @@ where a Stata command exists. Standard errors are robust (HC1, Stata's
 
 ## Side-by-side cheat sheet
 
-| Stata | open-econs |
+| Stata | verimetrics |
 | --- | --- |
 | `reg y x1 x2` | `vm.ols("y ~ x1 + x2", data=df, vcov="iid")` |
 | `reg y x, robust` | `vm.ols("y ~ x", data=df)` (HC1 is the default) |
@@ -51,7 +51,7 @@ version it was checked against.
   `vcov="iid"` away.
 - **Collinear regressors** are omitted with a warning and listed in
   `result.omitted`, as Stata's `(omitted)`.
-- **Few clusters.** With fewer than 30 clusters open-econs warns and points
+- **Few clusters.** With fewer than 30 clusters verimetrics warns and points
   to `vm.boottest`.
 - **Results are read-only** and return named pandas objects. `result.export`
   writes JSON or CSV.

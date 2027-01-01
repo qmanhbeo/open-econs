@@ -99,7 +99,7 @@ class BaseModel(ABC):
         returned DataFrame yourself in the meantime.
         """
         raise NotImplementedError(
-            "plot() is not implemented in this version of open-econs. "
+            "plot() is not implemented in this version of verimetrics. "
             "Planned for a future release; matplotlib will be an optional "
             "extra, not a hard dependency. In the meantime, call .tidy() "
             "and plot the DataFrame yourself."

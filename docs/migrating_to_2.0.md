@@ -1,4 +1,21 @@
-# Migrating from open-econs 1.x to 2.0
+# Migrating from open-econs 1.x to verimetrics 2.0
+
+open-econs is now called **verimetrics**. 2.0 is the first release under the
+new name, so moving to 2.0 also means switching packages:
+
+```bash
+pip uninstall open-econs
+pip install verimetrics
+```
+
+```python
+import verimetrics as vm   # was: import open_econs as oe
+```
+
+Every function keeps its name (`oe.ols` is `vm.ols`), apart from the 2.0
+changes below. The `open-econs` package stays on PyPI at 1.x and warns on
+import that the project moved.
+
 
 2.0 makes every breaking change in one release, so later versions can stay
 stable. Most code needs three edits: `cov_type=` becomes `vcov=`, options

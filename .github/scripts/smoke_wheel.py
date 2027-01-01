@@ -35,7 +35,7 @@ def main() -> None:
     series = pd.DataFrame({"x": x, "y": 0.8 * x + rng.normal(size=len(x))})
     model = vm.uecm_fit(series, outcome="y", exog="x", lags=1, order=1)
     assert isfinite(model.bounds_test(3).f_stat)
-    print(f"open-econs {vm.__version__}: OLS CSV export and ARDL bounds checks passed")
+    print(f"verimetrics {vm.__version__}: OLS CSV export and ARDL bounds checks passed")
 
 
 if __name__ == "__main__":

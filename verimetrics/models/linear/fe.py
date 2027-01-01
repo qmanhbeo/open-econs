@@ -385,7 +385,7 @@ def _fe_pyfixest_path(
         cov_label = cov_type
 
     # pyfixest drops regressors that are collinear with each other or with
-    # the fixed effects (the later one, as Stata and fixest do); open-econs
+    # the fixed effects (the later one, as Stata and fixest do); verimetrics
     # reports them itself, so its own warning is silenced.
     with _warnings.catch_warnings():
         _warnings.filterwarnings("ignore", message=r".*collinear.*")

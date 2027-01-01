@@ -1,6 +1,6 @@
 """Property-based adversarial tests using hypothesis.
 
-Generate random-valid DataFrames and formulas, asserting that open-econs
+Generate random-valid DataFrames and formulas, asserting that verimetrics
 either returns a sane result or raises a documented error — never an
 unhandled traceback."""
 

@@ -30,7 +30,7 @@ references:
 
 # Robust Regression (M- and MM-Estimators) in Python — Stata `rreg` / R `MASS::rlm` Parity
 
-> **Estimator summary**: open-econs `robust_reg()` fits a linear model resistant
+> **Estimator summary**: verimetrics `robust_reg()` fits a linear model resistant
 > to outliers and heteroskedasticity using redescending M-estimators of
 > regression with the Tukey biweight (bisquare) ψ function (`c = 4.685`).
 > **Stata `rreg` is the primary parity target** (default `parity="stata"`);
@@ -380,7 +380,7 @@ encoded in `_stata_rreg_fit`:
 
 ### Technical Deviations from External Software
 
-| Feature | open-econs (`parity="stata"`) | open-econs (`parity="rlm"`) | Stata `rreg` | R `MASS::rlm` |
+| Feature | verimetrics (`parity="stata"`) | verimetrics (`parity="rlm"`) | Stata `rreg` | R `MASS::rlm` |
 |---------|-----------|-----------|--------------|---------------|
 | Point estimate | bisquare M (rreg.ado v3.5.0) | bisquare MM | bisquare M | bisquare MM |
 | Coef agreement | < 3e-10 vs Stata | exact vs R (1e-6) | ground truth | exact (vs OE rlm) |
@@ -439,14 +439,14 @@ regenerate the committed R fixture `tests/r/fixtures/expected/rreg.json`. It is
 
 ### Stata
 
-| open-econs | Stata | Notes |
+| verimetrics | Stata | Notes |
 |------------|-------|-------|
 | `vm.robust_reg("y ~ x1 + x2", data=df)` | `rreg y x1 x2` | bisquare M, c=4.685, Huber init; coefs + SEs match to < 3e-10 |
 | `vm.robust_reg("y ~ x1 + x2", data=df, vcov="stata")` | `rreg` `e(V)` | Bias-correction OLS VCE; SEs match to < 3e-10 |
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
 | `vm.robust_reg("y ~ x1 + x2", data=df, method="mm", parity="rlm")` | `MASS::rlm(y~x1+x2, method="MM", psi=psi.bisquare, init="ls", scale.est="MAD")` | Exact to 1e-6 |
 | `vm.robust_reg("y ~ x1 + x2", data=df, method="huber", parity="rlm")` | `MASS::rlm(y~x1+x2, method="M", psi=psi.bisquare, scale.est="MAD")` | Exact to 1e-6 |

@@ -110,7 +110,7 @@ Per-entity clustering of S via `eq_entity` (default: each observation its own gr
 
 ### Stata (`gmm`, Stata/MP 17)
 
-| open-econs | Stata | Notes |
+| verimetrics | Stata | Notes |
 |------------|-------|-------|
 | `vm.gmm("y ~ x1 + x2 \| z1+z2+z3+z4+z5", df, step="two-step", cov_type="robust")` | `gmm (y - {b0} - {b1}*x1 - {b2}*x2), instruments(z1 z2 z3 z4 z5)` | default = Windmeijer; ~15% larger SEs than Stata `gmm` |
 | `... , windmeijer=False, robust_meat="two-step"` | same Stata `gmm` | **matches to ≤1e-6** (max gap 2.06e-08) |
@@ -124,7 +124,7 @@ Over-identified fixtures use `instruments()` + `winitial(unadjusted)` (standard 
 
 ### R (`gmm::gmm`, v1.9-1)
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
 | `vm.gmm(..., step="two-step", cov_type="robust")` | `gmm(g, type="twoStep", wmatrix="optimal", vcov="MDS", centeredVcov=FALSE)` | matches to machine epsilon |
 | `vm.gmm(..., robust_meat="two-step")` | — (R has no e2-meat option) | no clean R anchor; not asserted |
@@ -225,7 +225,7 @@ Construction: for stacked residuals `e = [e_diff; e_level]`, `H` couples `e_diff
 For system GMM with `gmm(L.y, lag(2 4) collapse)` (diff) and `gmm(L.y, lag(1 1) collapse)` (level):
 - **Diff-eq GMM depths = 2, 3, 4** (instruments `y_{t-3}, y_{t-4}, y_{t-5}`). The depth-4 column is ALL-ZERO for T=5 panels but **xtabond2 KEEPS it** (still counts toward `zrank`). Do NOT apply the degenerate-depth filter to the diff-eq GMM block in system mode.
 - **Level-eq GMM = 2 instruments**: `Δy_{t-1} = y_{t-1}−y_{t-2}` and `Δy_{t-2} = y_{t-2}−y_{t-3}` (i.e. `gmm(L.y, lag(1 1))` in the level equation collapses to two lagged-difference instruments). The single-`Δy_{t-1}` variant gets `b_Ly` close (0.0149) but `b_z` off; the two-instrument variant gets `b_x`, `b_z` to ~1e-3 but `b_Ly` stuck (~0.33). Earlier single-instrument attempts left b_Ly stuck (~0.33 vs target 0.0095); the two-instrument form is the correct Stata convention and now matches to <1e-7.
-- Total instrument columns `L = 11` for the controlled set: 3 diff-GMM + `D.x` + `D.z` + 2 level-GMM + `x` + `z` + `_cons`. Stata's on-screen "Number of instruments = 10" and Hansen `dof = 6` reflect that `e(j0)=11` counts the constant (Hansen dof uses 10). **Treat the open-econs `zrank` field with care** (see footgun).
+- Total instrument columns `L = 11` for the controlled set: 3 diff-GMM + `D.x` + `D.z` + 2 level-GMM + `x` + `z` + `_cons`. Stata's on-screen "Number of instruments = 10" and Hansen `dof = 6` reflect that `e(j0)=11` counts the constant (Hansen dof uses 10). **Treat the verimetrics `zrank` field with care** (see footgun).
 
 ### `sig2` normalization (RESOLVED convention)
 `xtabond2` computes the level-error variance from the **level-equation residuals only**, divided by 2 (ado line 662: `sig2 = e'e/2` for the level block). The single `sig2_scale` scalar in `_estimate_gmm` cannot encode both blocks, so bake the structure into `H` (the coupled `M'M`/`I`/`M'`/`M`) and pass `sig2_scale` consistent with how the core computes `sig2 = sig2_scale · e'e / wttot`. Do NOT use `sig2_scale=0.5` over the full stacked residual (wrong). The implemented `sig2` must match Stata `e(sig2)` (≈ 0.248590 two-step / 0.350040 one-step on the fixture).

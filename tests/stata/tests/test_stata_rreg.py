@@ -10,7 +10,7 @@ Convention notes (verified 2026-07-19, parity closed 2026-07-19):
   2. **Stata ``rreg`` is a bisquare M-estimator, NOT an MM-estimator.** The prior
      agent's default (R ``MASS::rlm(method="MM")``) differed from Stata at ~1e-3.
      The product now targets Stata ``rreg`` by default
-     (``vm.robust_reg(..., convention="stata")``).  open-econs reproduces Stata
+     (``vm.robust_reg(..., convention="stata")``).  verimetrics reproduces Stata
      ``e(b)`` and ``e(V)`` to < 3e-10 (machine precision, well within the 1e-6
      rule) by faithfully re-implementing rreg.ado v3.5.0, including two
      parity-critical subtleties: the bias-correction weight is the LAST in-loop

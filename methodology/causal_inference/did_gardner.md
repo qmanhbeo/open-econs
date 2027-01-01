@@ -25,7 +25,7 @@ references:
 
 # Gardner (2022) Two-Stage Difference-in-Differences (`did_gardner`)
 
-> **Estimator summary**: open-econs implements the Gardner (2022) two-stage
+> **Estimator summary**: verimetrics implements the Gardner (2022) two-stage
 > difference-in-differences (DID2S) estimator. Stage 1 regresses the
 > outcome on covariates / fixed effects using only **untreated** observations;
 > stage 2 regresses the stage-1 residuals on the treatment indicator using
@@ -165,13 +165,13 @@ the SE by ~17% (it yields SE ≈ 0.4191 instead of the correct 0.5026).
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
 | `vm.did_gardner(data=df, y="y", first_stage="0 + factor(entity) + factor(time)", second_stage="treat", treatment="treat", cluster="entity")` | `did2s::did2s(y ~ x | entity + time, treat ~ 0 | entity + time, data=df, cluster=~entity)` | Both use two-stage IF SEs |
 
 **Parameter mapping:**
 
-| open-econs | R did2s | Notes |
+| verimetrics | R did2s | Notes |
 |------------|---------|-------|
 | `first_stage` | first-stage formula (untreated only) | Covariates + FE for untreated outcome |
 | `second_stage` | second-stage formula | Typically the treatment indicator |

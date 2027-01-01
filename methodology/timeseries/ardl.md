@@ -1,6 +1,6 @@
 # ARDL, UECM & the Pesaran-Shin-Smith Bounds Test in Python — Stata `ardl` / R `ARDL` Parity
 
-`open-econs` implements the **autoregressive distributed-lag (ARDL)** model, its
+`verimetrics` implements the **autoregressive distributed-lag (ARDL)** model, its
 **unrestricted error-correction (UECM / ECM)** reparameterization, and the
 **Pesaran-Shin-Smith (2001) bounds test for a level relationship**, wrapping
 `statsmodels.tsa.ardl` and reconciled to Stata's SSC `ardl` (Kripfganz &

@@ -1,6 +1,6 @@
-# Migrating from R to open-econs
+# Migrating from R to verimetrics
 
-open-econs covers much of what `fixest`, `estimatr`, `plm`, `did`,
+verimetrics covers much of what `fixest`, `estimatr`, `plm`, `did`,
 `rdrobust`, `MatchIt` and `Synth` do, with one kind of result object
 (`summary()`, `tidy()`, `vcov()`, `export()`). Numbers are checked against
 the R packages at 1e-6. Where Stata and R use different small-sample
@@ -8,7 +8,7 @@ factors, the default follows Stata and `convention="r"` gives R's.
 
 ## Side-by-side cheat sheet
 
-| R | open-econs |
+| R | verimetrics |
 | --- | --- |
 | `lm(y ~ x1 + x2)` | `vm.ols("y ~ x1 + x2", data=df, vcov="iid")` |
 | `estimatr::lm_robust(y ~ x)` (HC2) | `vm.ols("y ~ x", data=df, vcov="HC2")` |

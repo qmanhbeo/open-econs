@@ -1,6 +1,6 @@
 """Cross-validation of Newey-West HAC standard errors against statsmodels.
 
-These tests need no Stata/R binary -- they compare open-econs' ``ols(...,
+These tests need no Stata/R binary -- they compare verimetrics' ``ols(...,
 cov_type="HAC")`` against statsmodels' ``OLS.fit(cov_type="HAC")`` (which
 delegates to ``statsmodels.stats.sandwich_covariance.cov_hac_simple``).
 

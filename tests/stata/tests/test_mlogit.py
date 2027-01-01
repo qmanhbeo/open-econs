@@ -1,7 +1,7 @@
 """Stata + R parity tests for the multinomial logit estimator (mlogit).
 
 The baseline category is pinned explicitly on every backend (Stata
-``baseoutcome(1)``, open-econs ``base=1``, R ``factor(y, levels=1:3)``) because
+``baseoutcome(1)``, verimetrics ``base=1``, R ``factor(y, levels=1:3)``) because
 Stata's default base is the *most frequent* category while statsmodels/R use the
 *first (sorted)* category — they disagree by default.
 """

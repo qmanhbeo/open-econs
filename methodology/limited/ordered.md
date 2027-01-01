@@ -1,6 +1,6 @@
 # Ordered Logit & Ordered Probit in Python — Stata `ologit` / `oprobit` and R `MASS::polr` Parity
 
-`open-econs` implements **ordered logit** (`vm.ologit()`) and **ordered probit**
+`verimetrics` implements **ordered logit** (`vm.ologit()`) and **ordered probit**
 (`vm.oprobit()`) via `statsmodels.miscmodels.ordinal_model.OrderedModel`,
 reconciled to Stata base `ologit` / `oprobit` and R `MASS::polr` (Venables &
 Ripley 2002) to a numeric tolerance of `1e-6` on point estimates, cutpoints,

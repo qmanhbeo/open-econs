@@ -129,7 +129,7 @@ def check_converged(fitted: Any, estimator: str) -> None:
 
     statsmodels only warns (``ConvergenceWarning``) and returns the last
     iterate, which can look like a normal result.  Stata stops with
-    "convergence not achieved" (r(430)), so open-econs raises instead of
+    "convergence not achieved" (r(430)), so verimetrics raises instead of
     returning numbers from an unfinished fit.
     """
     from verimetrics.errors import ConvergenceError

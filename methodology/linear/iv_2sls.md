@@ -30,11 +30,11 @@ references:
 
 # IV/2SLS Instrumental Variables Regression in Python — Stata `ivregress 2sls` / R `AER::ivreg` Parity
 
-> **Estimator summary**: open-econs implements two-stage least squares (IV-2SLS) via linearmodels, supporting a three-part formula syntax (`y ~ exog | endog ~ instruments`), robust and unadjusted variance estimation, first-stage F diagnostics, Cragg-Donald weak-instrument statistics, and Hansen J overidentification tests.
+> **Estimator summary**: verimetrics implements two-stage least squares (IV-2SLS) via linearmodels, supporting a three-part formula syntax (`y ~ exog | endog ~ instruments`), robust and unadjusted variance estimation, first-stage F diagnostics, Cragg-Donald weak-instrument statistics, and Hansen J overidentification tests.
 
 ## Overview
 
-IV-2SLS estimates causal effects when one or more regressors are correlated with the error term (endogenous). open-econs wraps the `linearmodels.iv.IV2SLS` estimator, using the formulaic library for model-matrix construction and formula parsing.
+IV-2SLS estimates causal effects when one or more regressors are correlated with the error term (endogenous). verimetrics wraps the `linearmodels.iv.IV2SLS` estimator, using the formulaic library for model-matrix construction and formula parsing.
 
 Two code paths exist inside `iv()`:
 
@@ -43,7 +43,7 @@ Two code paths exist inside `iv()`:
 
 ### Default Covariance
 
-The default `cov_type="robust"` produces heteroskedasticity-consistent standard errors (HC0 equivalent without finite-sample correction). This differs from the open-econs library-wide HC2 default used by `vm.ols()` and `vm.fe()`.
+The default `cov_type="robust"` produces heteroskedasticity-consistent standard errors (HC0 equivalent without finite-sample correction). This differs from the verimetrics library-wide HC2 default used by `vm.ols()` and `vm.fe()`.
 
 ## Mathematical Formulation
 
@@ -121,7 +121,7 @@ The `cov_type` parameter is mapped to linearmodels conventions.  The
 **`debiased`** toggle (default `False`) controls the variance scale
 `s2 = SSR/dof` and the cluster SSC, selecting the Stata-vs-R convention:
 
-| open-econs `cov_type` | linearmodels `cov_type` | `debiased=False` (Stata) | `debiased=True` (R) |
+| verimetrics `cov_type` | linearmodels `cov_type` | `debiased=False` (Stata) | `debiased=True` (R) |
 |------------------------|------------------------|--------------------------|---------------------|
 | `"nonrobust"` | `"unadjusted"` | `s2 = SSR/N` | `s2 = SSR/(N−K)` |
 | `"robust"` / `"HC0"` | `"robust"` | `s2 = SSR/N` (HC0 meat) | `s2 = SSR/(N−K)` |
@@ -173,7 +173,7 @@ The default `"robust"` corresponds to HC0 without finite-sample correction. Use 
 
 ### Technical Deviations from External Software
 
-| Feature | open-econs | Stata | R (`AER::ivreg`) |
+| Feature | verimetrics | Stata | R (`AER::ivreg`) |
 |---------|------------|-------|-------------------|
 | Default robust SE (nonrobust/robust) | `debiased=False`: `s2=SSR/N` (Stata) | `s2=SSR/N` (`ivregress 2sls`) | `s2=SSR/(N−K)` (AER/sandwich) |
 | HC0/HC2/HC3 distinction | All map to same linearmodels robust | Distinct formulas | Distinct formulas via `vcovHC` |
@@ -276,7 +276,7 @@ The estimation is delegated entirely to `linearmodels.iv.IV2SLS`:
 1. `_parse_iv_formula` splits the formula, builds model matrices, aligns rows across y/X/instruments, and separates exogenous/endogenous indices.
 2. `linearmodels.iv.IV2SLS(y, X_exog, X_endog, Z).fit(cov_type, debiased)` performs the 2SLS estimation.
    `X_exog` and `X_endog` are passed as DataFrames named after the formula's model-matrix columns. linearmodels labels bare arrays `exog.0`, `exog.1`, `endog`, and before 1.4.5 those labels leaked into `coefficients`, `tidy()` and `first_stage_f`. Column order is unchanged, so the numbers are identical and `_iv_hc_sandwich` still aligns positionally.
-3. Covariance mapping converts open-econs `cov_type` values to linearmodels conventions.
+3. Covariance mapping converts verimetrics `cov_type` values to linearmodels conventions.
 4. Results are extracted and wrapped in an `IVResult` object.
 
 ### Result Object
@@ -337,7 +337,7 @@ This is a standard weak-instrument diagnostic. The conventional Stock & Yogo (20
 - the number of instruments (`L`)
 - the desired maximal bias or maximal size distortion
 
-open-econs reports the Cragg-Donald statistic but does **not** embed critical values or produce a weak-instrument decision rule. Users should compare `result.cragg_donald_stat` against the Stock-Yogo tables.
+verimetrics reports the Cragg-Donald statistic but does **not** embed critical values or produce a weak-instrument decision rule. Users should compare `result.cragg_donald_stat` against the Stock-Yogo tables.
 
 ### Overidentification Test
 
@@ -400,18 +400,18 @@ Rows with any NaN in the formula variables are dropped with a `RuntimeWarning`. 
 
 ### Stata
 
-| open-econs | Stata | Notes |
+| verimetrics | Stata | Notes |
 |------------|-------|-------|
 | `vm.iv("y ~ w | x ~ z", data=df)` | `ivregress 2sls y w (x = z)` | New syntax with exogenous controls |
 | `vm.iv("y ~ w | x ~ z", data=df, cov_type="HC1")` | `ivregress 2sls y w (x = z), robust` | HC1 robust SEs matching Stata |
 | `vm.iv("y ~ w | x ~ z", data=df, cov_type="nonrobust")` | `ivregress 2sls y w (x = z)` | Homoskedastic SEs (Stata default) |
 | `r.first_stage_f`, `r.cragg_donald_stat` | `estat firststage` | First-stage diagnostics |
 
-**Parameter mapping**: Stata's `ivregress 2sls` syntax places endogenous regressors in parentheses with instruments. open-econs uses a three-part formula with explicit `| endog ~ instruments` syntax. Stata defaults to homoskedastic SEs; open-econs defaults to robust (HC0). Use `cov_type="HC1"` to match Stata's `robust` option.
+**Parameter mapping**: Stata's `ivregress 2sls` syntax places endogenous regressors in parentheses with instruments. verimetrics uses a three-part formula with explicit `| endog ~ instruments` syntax. Stata defaults to homoskedastic SEs; verimetrics defaults to robust (HC0). Use `cov_type="HC1"` to match Stata's `robust` option.
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
 | `vm.iv("y ~ w | x ~ z", data=df, debiased=True)` | `AER::ivreg(y ~ w + x | w + z, data=df)` then `sqrt(diag(vcov(fit)))` | nonrobust SEs match (`s2=SSR/(N−K)`) |
 | `vm.iv("y ~ w | x ~ z", data=df, cov_type="HC1", debiased=True)` | `coeftest(vcov=vcovHC, type="HC1")` | Matches HC1 |

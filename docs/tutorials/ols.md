@@ -35,7 +35,7 @@ something else.
 
 ## 3. Read the result
 
-Every open-econs estimator returns an immutable result object with the same
+Every verimetrics estimator returns an immutable result object with the same
 interface:
 
 ```python
@@ -68,7 +68,7 @@ res_hac = vm.ols("y ~ x1 + x2", data=df, vcov="HAC", lags=2, time="year")
 ```
 
 With fewer than about 30 clusters, cluster-robust t-tests reject too often and
-open-econs warns. The wild cluster bootstrap gives a reliable p-value and
+verimetrics warns. The wild cluster bootstrap gives a reliable p-value and
 confidence interval, as Stata's `boottest` and R's `fwildclusterboot` do:
 
 ```python

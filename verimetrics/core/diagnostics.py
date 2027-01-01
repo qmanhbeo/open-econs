@@ -4,7 +4,7 @@ Each function operates on residuals and the design matrix ``X`` (with the
 intercept column included, matching Stata's ``estat`` family conventions).
 They are deliberately backend-agnostic so they work whether the parent
 :class:`~verimetrics.core.results.OLSResult` was produced by statsmodels or by
-open-econs' own OLS engine (which stores ``_fit=None``).
+verimetrics' own OLS engine (which stores ``_fit=None``).
 
 Convention notes (parity with Stata ``estat`` / R):
 

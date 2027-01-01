@@ -43,7 +43,7 @@ def df_hac() -> pd.DataFrame:
 
 
 def test_iv_result_api(df_iv, tmp_path):
-    with pytest.raises(ValueError, match="removed in open-econs 2.0"):
+    with pytest.raises(ValueError, match="removed in verimetrics 2.0"):
         vm.iv("y ~ x | z1 + z2", data=df_iv)
     r = vm.iv("y ~ 1 | x ~ z1 + z2", data=df_iv)
     assert list(r.coefficients.index) == ["Intercept", "x"]

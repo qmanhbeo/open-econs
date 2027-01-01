@@ -6,9 +6,9 @@
 # argv[2] = output json (tests/r/fixtures/expected/poisson.json)
 #
 # Records BOTH conventions (rule 15 toggle):
-#   - "fixest" : fepois default ssc  -> matches vm.poisson vcov_backend="fixest"
+#   - "fixest" : fepois default ssc  -> matches oe.poisson vcov_backend="fixest"
 #   - "stata"  : ssc(fixef.K="none", adj=FALSE, cluster.adj=TRUE)
-#                -> matches vm.poisson vcov_backend="stata" (== Stata ppmlhdfe)
+#                -> matches oe.poisson vcov_backend="stata" (== Stata ppmlhdfe)
 # For each: coefs, cluster(firm) SEs, iid SEs, deviance, logLik, pseudo-R2.
 
 library(fixest)
@@ -49,7 +49,7 @@ out <- list(
   deviance   = as.numeric(deviance(mod_clu)),
   loglik     = as.numeric(logLik(mod_clu)),
   # fixest's McFadden pseudo-R2 is the 4th element of r2(); this is exactly the
-  # quantity pyfixest exposes as _pseudo_r2 (and vm.poisson reports as pseudo_r2).
+  # quantity pyfixest exposes as _pseudo_r2 (and oe.poisson reports as pseudo_r2).
   pseudo_r2  = as.numeric(r2(mod_clu)[4])
 )
 

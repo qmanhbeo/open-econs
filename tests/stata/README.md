@@ -62,7 +62,7 @@ if ($bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
 
 ### 2. Export ALL coefficients (including intercept)
 
-When open-econs returns 3 coefficients `[intercept, x, z]` and your `.do` exports 2
+When verimetrics returns 3 coefficients `[intercept, x, z]` and your `.do` exports 2
 `[x, z]`, the test gets a shape mismatch.  **Always export the intercept.**
 
 ```stata
@@ -128,11 +128,11 @@ Do NOT assume command syntax. Common mistakes:
 ### 5. Use absolute paths in `.do` files
 
 ```stata
-import delimited "C:\Users\manhn\Desktop\open-econs\tests\stata\fixtures\df_ols.csv", clear
-save "C:\Users\manhn\Desktop\open-econs\tests\stata\do\ols_basic.dta", replace
+import delimited "C:\Users\manhn\Desktop\verimetrics\tests\stata\fixtures\df_ols.csv", clear
+save "C:\Users\manhn\Desktop\verimetrics\tests\stata\do\ols_basic.dta", replace
 ```
 
-### 6. Check the open-econs API before writing the test
+### 6. Check the verimetrics API before writing the test
 
 Do NOT guess the API. Read the source:
 
@@ -147,8 +147,8 @@ Do NOT guess the API. Read the source:
 
 ### 7. Match defaults exactly
 
-If open-econs uses `cov_type="HC2"` by default but Stata uses conventional SEs, either:
-- Pass `cov_type="nonrobust"` to open-econs, OR
+If verimetrics uses `cov_type="HC2"` by default but Stata uses conventional SEs, either:
+- Pass `cov_type="nonrobust"` to verimetrics, OR
 - Document why the tolerance is relaxed
 
 ### 8. File naming convention

@@ -1,6 +1,6 @@
 # Tutorial: Difference-in-Differences
 
-open-econs covers static (two-way) DiD, event studies, and staggered adoption
+verimetrics covers static (two-way) DiD, event studies, and staggered adoption
 with the Callaway-Sant'Anna, Sun-Abraham and Gardner estimators. Every code
 block runs as written, in order.
 

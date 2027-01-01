@@ -2,14 +2,14 @@
 *! Ground truth = Stata SSC ppmlhdfe (Correia-Guimaraes-Zylkin 2020).
 *!
 *! Records, for the canonical two-way FE count panel (y ~ x1 x2 | firm year):
-*!   - cluster(firm) SEs  (default ppmlhdfe, matches vm.poisson vcov_backend="stata")
-*!   - nonrobust (iid) SEs (matches vm.poisson cov_type="nonrobust",
+*!   - cluster(firm) SEs  (default ppmlhdfe, matches oe.poisson vcov_backend="stata")
+*!   - nonrobust (iid) SEs (matches oe.poisson cov_type="nonrobust",
 *!     vcov_backend="stata")
 *!   - coefficient point estimates, deviance, log pseudolikelihood.
 *!
 *! ROOT CAUSE (rule 16, see methodology/limited/poisson.md): ppmlhdfe applies
 *! G_adj=G/(G-1) but NOT k_adj=(N-1)/(N-K), and treats FE nested in the cluster
-*! as redundant (0 dof). fixest/pyfixest default the opposite. vm.poisson
+*! as redundant (0 dof). fixest/pyfixest default the opposite. oe.poisson
 *! vcov_backend="stata" reproduces ppmlhdfe via ssc(k_adj=False,G_adj=True,
 *! k_fixef="none"). These fixtures are the ppmlhdfe numbers.
 

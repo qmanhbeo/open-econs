@@ -1654,7 +1654,7 @@ class OaxacaResult(BaseModel):
     an ``unexplained`` part (coefficients / treatment), with the overall total
     and gap stored as scalars.
 
-    **Stata** ``oaxaca`` **→ open-econs naming**:
+    **Stata** ``oaxaca`` **→ verimetrics naming**:
 
     ================== ==================== ==========================
     Stata ``e(b)``     OE attribute         Applies to

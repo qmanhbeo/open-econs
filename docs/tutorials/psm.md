@@ -1,6 +1,6 @@
 # Tutorial: Propensity Score Matching (PSM)
 
-open-econs provides a full matching + balance + sensitivity workflow:
+verimetrics provides a full matching + balance + sensitivity workflow:
 
 - `vm.psm` — nearest-neighbour 1:1 propensity-score matching **with replacement**
   (Abadie–Imbens robust SE), returning an ATE.

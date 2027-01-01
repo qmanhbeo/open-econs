@@ -141,7 +141,7 @@ def df_panel_dup_index() -> pd.DataFrame:
 #     confirmed distinct module names via __name__ tracing)
 #   · sys.path insertion order (–import-mode=importlib had no effect)
 #   · rddensity/rdrobust/lpdensity pytest plugin (none exist in env)
-#   · stale duplicate open-econs installation (single editable install)
+#   · stale duplicate verimetrics installation (single editable install)
 #   · Stata subprocess during collection (bug reproduced with STATA_EXE
 #     disabled; module-level read_stata deferred to fixture)
 #   · duplicate fixture definitions in sibling conftest (removing them

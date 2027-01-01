@@ -1,7 +1,7 @@
 # API Stability & Versioning Policy
 
 **Status:** in force as of v1.0.0, updated for v2.0.0. This document is the authoritative statement of
-what "stable" means for open-econs and supersedes looser wording in earlier
+what "stable" means for verimetrics and supersedes looser wording in earlier
 roadmap entries.
 
 ## What is the public API
@@ -26,7 +26,7 @@ Everything else is **not** public and may change without notice:
 
 ## Semantic versioning commitment
 
-open-econs follows [SemVer](https://semver.org):
+verimetrics follows [SemVer](https://semver.org):
 
 - **MAJOR** (`x.0.0`): a breaking change to the public API.
 - **MINOR** (`x.y.0`): new functionality in a backwards-compatible way.

@@ -3,7 +3,7 @@
 vm.poisson wraps pyfixest's fepois and requires fixed effects
 (fixed_effects= or entity=/time=). convention selects the small-sample
 convention: 'stata' (default, matches Stata ppmlhdfe) or 'r' (matches
-R fixest). All computation uses the open-econs Python API only.
+R fixest). All computation uses the verimetrics Python API only.
 """
 
 import numpy as np

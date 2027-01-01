@@ -77,7 +77,7 @@ def balance(
         the treatment indicator, also following Stata's ``[iw=w]`` convention.
 
         .. note::
-           open-econs applies weights uniformly as given — it does *not*
+           verimetrics applies weights uniformly as given — it does *not*
            replicate ``pstest``'s internal override that forces treated
            weights to 1.  This is a deliberate simplification: both of the
            library's current matching estimators (``psm()`` and ``cem()``)

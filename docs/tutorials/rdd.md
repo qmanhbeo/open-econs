@@ -1,13 +1,13 @@
 # Tutorial: Regression Discontinuity (RDD)
 
-open-econs implements both **sharp** and **fuzzy** RDD via triangular-kernel
+verimetrics implements both **sharp** and **fuzzy** RDD via triangular-kernel
 local linear regression (`vm.rdd`), plus the McCrary /
 Cattaneo–Jansson–Ma density (manipulation) test (`vm.density_test`). The
 estimator mirrors R's `rdrobust` and Stata's `rddensity`.
 
 This walkthrough runs with **no optional dependencies**. By default `vm.rdd`
 uses the `cct` bandwidth selector, which delegates to the `rdrobust` package;
-when that is not installed (or you pass `bandwidth_select="ik"`), open-econs
+when that is not installed (or you pass `bandwidth_select="ik"`), verimetrics
 falls back to the from-source Imbens–Kalyanaraman (IK) bandwidth with the
 nearest-neighbour (NN) or Eicker–Huber–White (EHW) variance — both implemented
 natively. Likewise `vm.density_test` falls back to a from-source CJM estimator
@@ -132,7 +132,7 @@ res_f.tidy()           # recovers tau = 2.0 (not the 0.6 first-stage jump)
   implementation and matches Stata `rddensity` to machine precision when given
   the same bandwidth; `backend="builtin"` is the from-source reproduction.
 - **Honest limitations**: the default (`cct`) bandwidth requires `rdrobust`;
-  without it open-econs falls back to IK and warns (pass `bandwidth_select`
+  without it verimetrics falls back to IK and warns (pass `bandwidth_select`
   explicitly if it matters).
   Only the triangular kernel is supported. Fuzzy RDD uses the ratio-of-sharp
   estimator, not a full local-IV polynomial specification. No Stata/R numerical

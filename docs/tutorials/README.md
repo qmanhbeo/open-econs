@@ -1,6 +1,6 @@
 # Tutorials
 
-Worked, runnable walkthroughs for open-econs estimators. Each mirrors the same
+Worked, runnable walkthroughs for verimetrics estimators. Each mirrors the same
 structure: generate a small dataset → estimator call → `tidy()` / `summary()` /
 key attributes → output interpretation → honest parity note.
 

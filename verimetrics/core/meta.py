@@ -37,7 +37,7 @@ def warn_few_clusters(result: Any, data: Any) -> None:
     With fewer than about 30 clusters the cluster-robust variance is biased
     down and t-tests over-reject (Cameron and Miller 2015, "A Practitioner's
     Guide to Cluster-Robust Inference", J. Human Resources 50(2)).  Stata and
-    R say nothing; open-econs warns once per fit.
+    R say nothing; verimetrics warns once per fit.
     """
     import warnings
 

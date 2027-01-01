@@ -1,4 +1,4 @@
-# OLS Regression Diagnostics in open-econs — Breusch-Godfrey, White, Ljung-Box, Cook's Distance, Leverage & DFBETAS (Stata/R Parity) {#diagnostics}
+# OLS Regression Diagnostics in verimetrics — Breusch-Godfrey, White, Ljung-Box, Cook's Distance, Leverage & DFBETAS (Stata/R Parity) {#diagnostics}
 
 A practical, source-verified reference for the post-estimation diagnostics
 shipped with `verimetrics` v1.3.0. Every statistic is implemented from the
@@ -97,7 +97,7 @@ where `b_{j(-i)}` is the leave-one-out coefficient and `SE_j(-i)` is the
 leave-one-out standard error. `dfbetas()` returns the **standardized** form
 (matching R `stats::dfbetas` and Stata's `predict, dfbeta` standardization);
 `dfbeta()` returns the **raw** difference (matching Stata's `dfbeta` command,
-which drops the constant by default — oe returns all parameters so callers can
+which drops the constant by default — verimetrics returns all parameters so callers can
 slice). Internally, the leave-one-out coefficient uses the standard updating
 formula `b(-i) = b - (X'X)^{-1} X_i' e_i / (1 - h_ii)`.
 
@@ -152,12 +152,12 @@ diag  = r.diagnostics()              # dict (legacy JB/BP/DW/RESET form)
   regressors `df = p + p(p+1)/2`.
 - **Stata `dfbeta` returns RAW deltas; `dfbetas` (R) is standardized.** oe
   exposes `dfbeta()` (raw) and `dfbetas()` (standardized) to cover both. Stata's
-  `dfbeta` drops the constant by default; oe keeps all columns.
+  `dfbeta` drops the constant by default; verimetrics keeps all columns.
 - **`diagnostics()` returns a dict while `diagnostics_table()` returns a
   DataFrame.** The dict form is retained for backward compatibility (an
   existing test asserts dict). See the roadmap note about flipping
   `diagnostics()` to a DataFrame in a future minor.
-- **DFBETAS convention (RESOLVED):** oe standardizes by the leave-one-out
+- **DFBETAS convention (RESOLVED):** verimetrics standardizes by the leave-one-out
   variance `s_{(-i)}^2 = (RSS - e_i^2/(1-h_ii)) / (n-k-1)`, matching R
   `stats::dfbetas` and Stata `predict, dfbeta`. `statsmodels.OLSInfluence.dfbetas`
   uses the *same* leave-one-out variance (`sigma2_not_obsi`); the two now agree to

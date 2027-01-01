@@ -102,7 +102,7 @@ def oaxaca(
         ``swap=False`` produce identical results. ``swap`` only affects sign
         — it does not reverse the decomposition direction.
 
-    Terminology (Stata ``oaxaca`` ↔ open-econs ``OaxacaResult``)
+    Terminology (Stata ``oaxaca`` ↔ verimetrics ``OaxacaResult``)
     ---------------------------------------------------------
     Stata's ``e(b)`` uses different names for the same decomposition
     components depending on the decomposition type:

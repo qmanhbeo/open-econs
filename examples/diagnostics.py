@@ -1,7 +1,7 @@
 """Influence diagnostics: DFBETAS on a small OLS model.
 
 DFBETAS measure how much each coefficient changes when an observation is
-dropped (standardized by the leave-one-out SE). oe exposes it as a result
+dropped (standardized by the leave-one-out SE). verimetrics exposes it as a result
 method: result.dfbetas(backend='stata_r'), which matches R stats::dfbetas
 and Stata predict, dfbeta. Python API only.
 """

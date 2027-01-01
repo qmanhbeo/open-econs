@@ -1,16 +1,19 @@
-﻿# open-econs
+﻿# verimetrics
 
-[![PyPI version](https://img.shields.io/pypi/v/open-econs?color=blue)](https://pypi.org/project/open-econs/)
-[![Python versions](https://img.shields.io/pypi/pyversions/open-econs)](https://pypi.org/project/open-econs/)
+[![PyPI version](https://img.shields.io/pypi/v/verimetrics?color=blue)](https://pypi.org/project/verimetrics/)
+[![Python versions](https://img.shields.io/pypi/pyversions/verimetrics)](https://pypi.org/project/verimetrics/)
 [![CI](https://github.com/qmanhbeo/open-econs/actions/workflows/ci.yml/badge.svg)](https://github.com/qmanhbeo/open-econs/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/qmanhbeo/open-econs)](https://github.com/qmanhbeo/open-econs/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/pypi/dm/open-econs)](https://pypi.org/project/open-econs/)
+[![Downloads](https://img.shields.io/pypi/dm/verimetrics)](https://pypi.org/project/verimetrics/)
 
-**open-econs is a Python library for empirical economics and causal inference
+**verimetrics is a Python library for empirical economics and causal inference
 that reproduces Stata and R results to a verified numerical tolerance — built
 for researchers migrating off Stata/R and for Python users who need causal
 inference, it is the econometrics toolkit a Stata/R researcher would reach for,
 but native in Python.**
+
+verimetrics was called **open-econs** until 2.0. Coming from
+`import open_econs as oe`? See [migrating to 2.0](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_to_2.0.md).
 
 The library checks supported configurations against Stata and R reference
 fixtures in CI. The methodology notes describe which results are compared,
@@ -27,7 +30,7 @@ Pesaran-Shin-Smith bounds test, unit-root & cointegration).
 ## Install
 
 ```bash
-pip install open-econs                      # core estimators
+pip install verimetrics                      # core estimators
 pip install verimetrics[plot]                # + matplotlib for .plot()
 pip install verimetrics[nls]                 # + sympy for nls()
 pip install verimetrics[dev,lint]            # + development & linting tools
@@ -76,9 +79,9 @@ For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhb
 [matching](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/psm.md), and
 [synthetic control](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/synth_control.md).
 
-## Stata / R → open-econs (top mappings)
+## Stata / R → verimetrics (top mappings)
 
-| Stata / R | open-econs |
+| Stata / R | verimetrics |
 |-----------|------------|
 | `regress` (Stata) | `vm.ols()` |
 | `xtreg, fe` (Stata) | `vm.fe()` |

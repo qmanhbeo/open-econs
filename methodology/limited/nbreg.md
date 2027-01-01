@@ -1,6 +1,6 @@
 # Negative Binomial Regression in Python — Stata `nbreg` / R `fixest::fenegbin` / `glm.nb` Parity
 
-`open-econs` implements **negative binomial regression** via `vm.nbreg()`,
+`verimetrics` implements **negative binomial regression** via `vm.nbreg()`,
 hand-rolled inside the HDFE demeaning core (the same alternating-projections
 IRLS engine that powers `vm.poisson`). There is **no `pyfixest.fenegbin`** in
 pyfixest 0.60.0 and **Stata's base `nbreg` has no fixed-effect absorption** (Stata
@@ -94,7 +94,7 @@ Stata `nbreg` non-clustered SEs use the inverse of the **full observed-informati
 Hessian** (beta + overdispersion aux jointly), not the GLM-style
 `inv(X' W X)` bread that R `glm.nb` / `oe` use. This diverges from R/oe OIM:
 
-| Coef | oe / R glm.nb (OIM) | Stata `dispersion(mean)` (full OIM) |
+| Coef | verimetrics / R glm.nb (OIM) | Stata `dispersion(mean)` (full OIM) |
 |------|---------------------|-------------------------------------|
 | SE x1 | 0.061023            | 0.060959 (≈1e-4 off)                |
 | SE x2 | 0.057102            | 0.059624 (**~4% off**)              |
@@ -176,7 +176,7 @@ rfe_stata = vm.nbreg("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
 Reference equivalents:
 
 ```stata
-* Pooled NB2 (== oe default, textbook/R convention)
+* Pooled NB2 (== verimetrics default, textbook/R convention)
 nbreg y x1 x2, dispersion(mean)
 ```
 

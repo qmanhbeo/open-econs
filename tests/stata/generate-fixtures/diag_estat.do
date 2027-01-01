@@ -45,9 +45,9 @@ restore
 
 * ---- DFBETAS ----
 * Stata's `dfbeta` command drops the constant by default and cannot be made to
-* include it, so we replicate verimetrics' standardized DFBETAS (b_j - b_{j(-i)})
+* include it, so we replicate open_econs' standardized DFBETAS (b_j - b_{j(-i)})
 * / SE_j(-i), leave-one-out) exactly in Mata for all 3 params, in the SAME
-* parameter order verimetrics uses: _dfbeta_1 = Intercept(const), _dfbeta_2 = x1,
+* parameter order open_econs uses: _dfbeta_1 = Intercept(const), _dfbeta_2 = x1,
 * _dfbeta_3 = x2. This is the faithful Stata-side ground truth for r.dfbetas().
 gen double _dfbeta_1 = .
 gen double _dfbeta_2 = .

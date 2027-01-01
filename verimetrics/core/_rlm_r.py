@@ -1,7 +1,7 @@
 """DEV-ONLY / OFFLINE backend wrapping ``MASS::rlm`` (R) for robust M-/MM-estimation.
 
 .. warning::
-   This module is **NOT imported by the open-econs library at runtime**.  As of
+   This module is **NOT imported by the verimetrics library at runtime**.  As of
    v1.4.2 the ``parity="rlm"`` branch of ``verimetrics.models.linear.robust_reg``
    is a pure-Python port of ``MASS::rlm`` (no R subprocess).  This file remains
    only as an offline cross-check utility for the test-suite (e.g.
@@ -11,7 +11,7 @@
    import of ``rlm_fit`` — the product must not require R at runtime (repo
    convention; rule 14).
 
-rpy2 is not a hard dependency of open-econs.  When R is available on the
+rpy2 is not a hard dependency of verimetrics.  When R is available on the
 machine (``Rscript`` on ``PATH`` or ``R_EXE``), we call ``MASS::rlm`` exactly
 once per fit via a small subprocess and parse its JSON output.
 

@@ -1,4 +1,4 @@
-# Applied Microeconomics Tour with open-econs
+# Applied Microeconomics Tour with verimetrics
 
 Fit six models on a synthetic firm-year panel, then check which observations
 most influence the OLS coefficients. All the data are generated below. Each
@@ -14,7 +14,7 @@ In Colab, run the first code cell to install the version used here. Locally,
 install it in your Python environment before running the examples.
 
 ```bash
-python -m pip install "open-econs>=2.0"
+python -m pip install "verimetrics>=2.0"
 ```
 
 ```python
@@ -23,7 +23,7 @@ import pandas as pd
 
 import verimetrics as vm
 
-print("open-econs version:", vm.__version__)
+print("verimetrics version:", vm.__version__)
 ```
 
 ## The dataset: one synthetic firm-year panel
@@ -229,7 +229,7 @@ for censoring?
 
 - `left=0` — left-censoring limit (Stata `ll(0)`).
 - `vcov="iid"` — observed-information (OIM) SEs, Stata's default; `"HC1"` —
-  robust (the open-econs default).
+  robust (the verimetrics default).
 - `cluster="firm"` — cluster-robust (CRV1) SEs.
 
 ```python

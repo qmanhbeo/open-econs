@@ -1,6 +1,6 @@
 # Tobit (Censored Normal) Regression in Python — Stata `tobit` / R `AER::tobit` Parity
 
-`open-econs` implements **Tobit (censored-normal) maximum-likelihood
+`verimetrics` implements **Tobit (censored-normal) maximum-likelihood
 regression** via `vm.tobit()`, a **hand-rolled MLE** over the Tobit
 log-likelihood using `scipy.optimize.minimize`. `statsmodels` 0.14.6 has **no**
 Tobit model, so — unlike `ologit`/`oprobit` — we cannot wrap a statsmodels

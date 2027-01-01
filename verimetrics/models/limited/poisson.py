@@ -242,7 +242,7 @@ def _poisson_fit(
         pf_ssc = pf.ssc()
 
     # pyfixest drops regressors collinear with others or absorbed by the
-    # fixed effects; open-econs reports them itself.
+    # fixed effects; verimetrics reports them itself.
     with _warnings.catch_warnings():
         _warnings.filterwarnings("ignore", message=r".*collinear.*")
         fit = pf.fepois(

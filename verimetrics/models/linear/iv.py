@@ -1142,7 +1142,7 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
         # from 1.x and was removed in 2.0.
         raise SpecificationError(
             f"The formula {formula!r} uses the 'y ~ rhs | instruments' form, "
-            "which was removed in open-econs 2.0 because it treated every "
+            "which was removed in verimetrics 2.0 because it treated every "
             "regressor as endogenous. Name the endogenous regressors inside "
             "the instrument block: 'y ~ exog | endog ~ instruments', for "
             "example 'y ~ w | x ~ z1 + z2', or 'y ~ 1 | x ~ z' with no "

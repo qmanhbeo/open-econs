@@ -5,7 +5,7 @@
 *! RE-ANCHORING NOTE (2026-07-19): the previous sysgmm fixture was generated with
 *! xtdpd and is WRONG for parity against xtabond2. xtdpd's difference-equation
 *! GMM-instrument convention differs from xtabond2 (xtabond2 is the target because
-*! verimetrics abond() already matches xtabond2 difference GMM to 1e-6). We now
+*! open_econs abond() already matches xtabond2 difference GMM to 1e-6). We now
 *! regenerate with xtabond2 system-GMM so that the diff-eq part is identical to
 *! abond()'s collapsed flavors and the level-eq is stacked exactly as xtabond2 does.
 *!

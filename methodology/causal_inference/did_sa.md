@@ -25,7 +25,7 @@ references:
 
 # Sun & Abraham (2021) Interaction-Weighted Difference-in-Differences (`did_sa`)
 
-> **Estimator summary**: open-econs implements the Sun & Abraham (2021)
+> **Estimator summary**: verimetrics implements the Sun & Abraham (2021)
 > interaction-weighted event-study estimator for staggered DiD settings. The
 > estimator builds period × cohort interaction dummies, partials out entity and
 > time fixed effects via Frisch-Waugh-Lovell (FWL), and runs OLS on the
@@ -173,13 +173,13 @@ coefficient index reconciles exactly with R `fixest::sunab()`'s `collvar`.
 
 ### R
 
-| open-econs | R | Notes |
+| verimetrics | R | Notes |
 |------------|---|-------|
 | `vm.did_sa(data=df, y="y", cohort="g", period="t", ref_period=-1, entity="id", time="t", cluster="id", covariates=["x"])` | `fixest::feols(y ~ x | id + t, sunab(g, t), cluster=~id)` | Both default to cluster-robust; ATT = cohort-weighted period aggregate |
 
 **Parameter mapping:**
 
-| open-econs | R fixest | Notes |
+| verimetrics | R fixest | Notes |
 |------------|---------|-------|
 | `cohort` | `sunab(cohort, ...)` | Cohort (first-treatment period); `NA` for never-treated |
 | `period` | `sunab(..., period)` | Calendar time |

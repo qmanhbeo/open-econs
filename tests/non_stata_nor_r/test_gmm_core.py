@@ -7,7 +7,7 @@ weighting matrix ``W``.  When ``W is None`` it defaults to the identity
 Mathematical anchor: when a GMM system is *exactly identified* (number of
 instrument columns ``L`` equals number of regressors ``p``) and weighted by the
 identity, the GMM estimator is identical (in point estimates) to linear
-2SLS/IV.  open-econs already ships a Stata-validated IV-2SLS estimator
+2SLS/IV.  verimetrics already ships a Stata-validated IV-2SLS estimator
 (``vm.iv`` -> linearmodels), which is used here as the *independent* reference --
 no fabricated numbers, no .dta fixtures.  (The public ``vm.gmm``/``vm.abond``
 paths through this core are pinned against Stata/R in the parity suites; here we

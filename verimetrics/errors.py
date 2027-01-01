@@ -1,4 +1,4 @@
-"""Typed errors and warnings raised by open-econs.
+"""Typed errors and warnings raised by verimetrics.
 
 Every error subclasses both :class:`VerimetricsError` and the built-in it
 replaced, so ``except ValueError`` / ``except RuntimeError`` written for 1.x
@@ -31,7 +31,7 @@ from __future__ import annotations
 
 
 class VerimetricsError(Exception):
-    """Base class for every open-econs error."""
+    """Base class for every verimetrics error."""
 
 
 class SpecificationError(VerimetricsError, ValueError):

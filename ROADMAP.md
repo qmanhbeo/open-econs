@@ -1,6 +1,6 @@
 ## Roadmap
 
-open-econs exists to provide a rigorous, source-verified econometric
+verimetrics exists to provide a rigorous, source-verified econometric
 foundation for causal inference in policy and resource-allocation analysis.
 It targets Stata/R migrators and is built in two horizons: the **committed
 roadmap** (what's actually being built) and the **North Star** (long-run
@@ -12,7 +12,7 @@ vision if the project earns a community).
 
 The longer-term motivation is an RL-based resource allocation system for
 small, self-sustaining communities (50–150 people, farming + solar).
-`open-econs` provides the econometric toolkit that work and adjacent applied
+`verimetrics` provides the econometric toolkit that work and adjacent applied
 research — urban energy burden analysis, agent-based simulation — need. The
 library is also useful on its own as a Stata/R migration target, but that's
 secondary to the causal-inference-for-allocation mission.
@@ -45,7 +45,7 @@ secondary to the causal-inference-for-allocation mission.
 - [x] `wald_test()` / `f_test()` on `OLSResult`
 - [x] `ols(weights=...)` — weighted least squares
 - [x] `.plot()` implemented (matplotlib as optional extra)
-- [x] First PyPI release (`pip install open-econs`)
+- [x] First PyPI release (`pip install open-econs`, the name before 2.0)
 
 #### v0.4 — Causal Inference Core *(shipped)*
 - [x] `fe()` — one-way and two-way fixed effects (within transformation + absorbed dummies)
@@ -281,7 +281,7 @@ promise with a date on it.
 #### v2.0 — The Plugin Architecture: "Papers as Packages"
 - [ ] `verimetrics.register_estimator()` — stable plugin API so a method can use the `BaseModel` contract without living in core.
 - [ ] **Methodology registry** — each estimator's docstring links its source paper(s) via a machine-readable citation block (`estimator.citation` → BibTeX).
-- [ ] `open-econs-contrib` PyPI namespace (mirroring scikit-learn-contrib).
+- [ ] `verimetrics-contrib` PyPI namespace (mirroring scikit-learn-contrib).
 - [ ] **New-method intake template** — parity test, edge-case tests, docstring example.
 - [ ] Versioned methodology: track which package version implements which version of a method.
 
@@ -301,7 +301,7 @@ promise with a date on it.
 - [ ] Formal governance: maintainer council, RFC process (modeled on NumFOCUS).
 - [ ] Fiscal sponsorship / foundation status for CI + docs infrastructure.
 - [ ] Annual/biennial contributor sprint.
-- [ ] open-econs becomes a citable methodological standard ("estimated using open-econs v5.x, method registry entry X").
+- [ ] verimetrics becomes a citable methodological standard ("estimated using verimetrics v5.x, method registry entry X").
 
 ---
 

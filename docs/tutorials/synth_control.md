@@ -1,6 +1,6 @@
 # Tutorial: Synthetic Control
 
-open-econs implements the Abadie–Diamond–Hainmueller synthetic control **core
+verimetrics implements the Abadie–Diamond–Hainmueller synthetic control **core
 point estimator** (`vm.synth`) plus ADH permutation inference
 (`placebo_space` / `placebo_time`). The estimator mirrors R's `Synth` (primary
 reference) and Stata's `synth` (secondary reference).

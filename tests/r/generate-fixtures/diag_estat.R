@@ -1,4 +1,4 @@
-#! diag_estat.R -- R ground truth for verimetrics OLS post-estimation diagnostics.
+#! diag_estat.R -- R ground truth for open_econs OLS post-estimation diagnostics.
 #
 # Reference for v1.3 diagnostics parity (Breusch-Godfrey, White's general test,
 # Ljung-Box, Cook's distance, leverage/hatvalues, DFBETAS).  Fits
@@ -10,11 +10,11 @@
 #  * Breusch-Godfrey: lmtest::bgtest(fit, order=L).  bgtest's auxiliary
 #    regression includes the FULL original design (constant + x1 + x2) plus L
 #    lagged residuals, and the LM statistic is n * R^2 ~ chi2(L).  This is the
-#    same construction as verimetrics' hand-rolled breusch_godfrey (statsmodels'
+#    same construction as open_econs' hand-rolled breusch_godfrey (statsmodels'
 #    acorr_breusch_godfrey dropped the design matrix, hence OE reimplemented it).
 #    Captured for order = 1 and order = 2.
 #
-#  * White's general test: replicated EXACTLY as verimetrics builds it -- regress
+#  * White's general test: replicated EXACTLY as open_econs builds it -- regress
 #    resid^2 on the non-constant regressors [x1, x2], their squares
 #    [x1^2, x2^2], and the pairwise cross-product [x1*x2], each MEAN-CENTERED,
 #    with an auxiliary intercept.  LM = n * R^2 ~ chi2(5).  (No off-the-shelf R
@@ -28,7 +28,7 @@
 #  * DFBETAS: dfbetas(fit)                 -- full n x 3 matrix, cols
 #    (Intercept, x1, x2).  R standardizes by the leave-one-out residual sd
 #    sigma_(-i) = sqrt( (SSR - e_i^2/(1-h_i)) / (n-k-1) ) (== lm.influence()$sigma).
-#    verimetrics uses a different LOO-variance formula (missing the 1/(1-h_i)
+#    open_econs uses a different LOO-variance formula (missing the 1/(1-h_i)
 #    factor), a documented ~1e-4 divergence -- see test_r_diagnostics.py xfail.
 args <- commandArgs(trailingOnly = TRUE)
 in_csv   <- args[1]
@@ -47,7 +47,7 @@ n <- length(res)
 bg1 <- bgtest(fit, order = 1)
 bg2 <- bgtest(fit, order = 2)
 
-## --- White's general test: replicate verimetrics auxiliary exactly ---
+## --- White's general test: replicate open_econs auxiliary exactly ---
 u2 <- res^2
 x1 <- df$x1
 x2 <- df$x2

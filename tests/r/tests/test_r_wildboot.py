@@ -7,7 +7,7 @@ clusters and ``B = 9999 >= 2**G`` both packages enumerate every sign vector,
 so the p-values are exact fractions and no random numbers are involved.
 
 The confidence interval is the set of nulls the test does not reject; R finds
-its bounds with a root finder run to ``tol = 1e-10``, open-econs by bisection
+its bounds with a root finder run to ``tol = 1e-10``, verimetrics by bisection
 on the same step function.
 
 No Stata ``boottest`` fixture yet (it would need a Stata run).

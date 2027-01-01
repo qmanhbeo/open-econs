@@ -1,14 +1,14 @@
-# open-econs ↔ Stata / R Command Mapping
+# verimetrics ↔ Stata / R Command Mapping
 
-**If you know the Stata or R command, you already know the open-econs
+**If you know the Stata or R command, you already know the verimetrics
 equivalent.** This is the full mapping companion to the README's short list.
-Every open-econs estimator is validated against the corresponding Stata / R
+Every verimetrics estimator is validated against the corresponding Stata / R
 implementation to ≤1e-6 (machine precision for IV / Arellano-Bond / synthetic
 control).
 
-## Stata → open-econs
+## Stata → verimetrics
 
-| Stata                | open-econs                  |
+| Stata                | verimetrics                  |
 | -------------------- | --------------------------- |
 | `regress`            | `vm.ols()`                  |
 | `xtreg, fe`          | `vm.fe()`                   |
@@ -31,9 +31,9 @@ control).
 | `ardl`               | `vm.ardl_fit()` / `vm.uecm_fit()` |
 | `ardl` (bounds) / `ardlbounds` | `vm.uecm_fit(...).bounds_test()` |
 
-## R → open-econs
+## R → verimetrics
 
-| R                    | open-econs                  |
+| R                    | verimetrics                  |
 | -------------------- | --------------------------- |
 | `fixest` / `plm`     | `vm.fe()` / `vm.PanelContext()` |
 | `AER::ivreg`         | `vm.iv()`                   |
