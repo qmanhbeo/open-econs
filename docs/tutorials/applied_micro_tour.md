@@ -11,11 +11,10 @@ checks where available.
 ## Install
 
 In Colab, run the first code cell to install the version used here. Locally,
-install it in your Python environment before running the examples. This tour
-uses the 2.0 API, which is on the main branch until 2.0 is on PyPI.
+install it in your Python environment before running the examples.
 
 ```bash
-python -m pip install "open-econs @ git+https://github.com/qmanhbeo/open-econs"
+python -m pip install "open-econs>=2.0"
 ```
 
 ```python

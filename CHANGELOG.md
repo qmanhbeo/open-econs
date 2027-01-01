@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [2.0.0] - 2027-01-01
+
+2.0 makes every breaking change at once so the 2.x line can stay stable:
+robust standard errors by default, one `vcov=` argument, keyword-only
+options, one set of `tidy()` columns, typed errors, and Stata/R-style
+handling of collinear regressors. It adds `oe.etable()` and `oe.boottest()`.
+Upgrading: [docs/migrating_to_2.0.md](docs/migrating_to_2.0.md).
 
 ### Added
 
