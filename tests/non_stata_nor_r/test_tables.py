@@ -1,0 +1,58 @@
+"""oe.etable: side-by-side regression tables built from tidy()."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import open_econs as oe
+
+
+@pytest.fixture(scope="module")
+def fits():
+    rng = np.random.default_rng(5)
+    n = 400
+    df = pd.DataFrame({
+        "educ": rng.normal(12, 2, n), "exper": rng.normal(10, 5, n),
+        "firm": rng.integers(0, 40, n),
+    })
+    df["wage"] = 1 + 0.08 * df.educ + 0.02 * df.exper + rng.normal(0, 0.5, n)
+    df["hi"] = (df.wage > df.wage.median()).astype(int)
+    return (
+        oe.ols("wage ~ educ", data=df),
+        oe.fe("wage ~ educ + exper", data=df, entity="firm"),
+        oe.logit("hi ~ educ + exper", data=df),
+    )
+
+
+def test_cells_match_tidy_and_stars(fits):
+    t = oe.etable(list(fits), drop=["Intercept"], labels={"educ": "Schooling"})
+    frame = t.to_frame()
+    assert list(frame.columns) == ["(1)", "(2)", "(3)"]
+    row = frame.index.get_loc("Schooling")
+    tidy = fits[2].tidy().set_index("term")
+    est, se, p = tidy.loc["educ", ["estimate", "std_error", "p_value"]]
+    stars = "*" * sum(p < c for c in (0.1, 0.05, 0.01))
+    assert frame.iloc[row, 2] == f"{est:.3f}{stars}"
+    assert frame.iloc[row + 1, 2] == f"({se:.3f})"
+    assert "Intercept" not in frame.index
+    assert frame.loc["Fixed effects"].tolist() == ["", "firm", ""]
+    assert frame.loc["Std. errors"].tolist() == ["HC1", "Clustered (firm)", "HC1"]
+    assert frame.loc["Observations"].tolist() == ["400"] * 3
+    # exper is not in model (1): blank cells, not zeros
+    r_exper = frame.index.get_loc("exper")
+    assert frame.iloc[r_exper, 0] == "" and frame.iloc[r_exper + 1, 0] == ""
+
+
+def test_formats_and_options(fits):
+    t = oe.etable({"OLS": fits[0], "Logit": fits[2]}, keep=["educ"], stars=(0.05, 0.01, 0.001), digits=2)
+    s = str(t)
+    assert "OLS" in s and "Logit" in s and "* p<0.05, ** p<0.01, *** p<0.001" in s
+    assert t.terms == ["educ"]
+    assert t.to_markdown().startswith("|  | OLS | Logit |")
+    tex = t.to_latex(caption="Wages", label="tab:w")
+    assert r"\begin{tabular}{lcc}" in tex and r"\label{tab:w}" in tex and "$R^2$" in tex
+    assert "<table>" in t.to_html()
+    with pytest.raises(oe.SpecificationError, match="names"):
+        oe.etable(list(fits), names=["a"])
+    with pytest.raises(oe.SpecificationError, match="unknown stat"):
+        oe.etable(fits[0], stats=["aic2"])

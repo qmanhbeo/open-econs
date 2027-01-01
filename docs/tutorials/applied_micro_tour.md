@@ -14,7 +14,7 @@ In Colab, run the first code cell to install the version used here. Locally,
 install it in your Python environment before running the examples.
 
 ```bash
-python -m pip install open-econs==1.4.4
+python -m pip install "open-econs>=2.0"
 ```
 
 ```python
@@ -91,19 +91,20 @@ df.head()
 answer survive absorbing unobserved firm and year heterogeneity?
 
 We start with pooled OLS using heteroskedasticity-robust (HC1) standard errors,
-then cluster by firm, then move to a two-way fixed-effects model that absorbs
-firm and year effects.
+the default, then cluster by firm, then move to a two-way fixed-effects model
+that absorbs firm and year effects.
 
 **Key options**
 
-- `cov_type="HC1"` — heteroskedasticity-robust (Stata's `, robust`).
+- `vcov="HC1"` — heteroskedasticity-robust (Stata's `, robust`; the default).
+  `vcov="iid"` gives classical standard errors.
 - `cluster="firm"` — one-way cluster-robust SEs.
 - `entity="firm", time="year"` absorbs firm and year effects.
   `fixed_effects=["firm", "year"]` specifies those same effects.
   `cluster="firm"` sets one-way clustering separately.
 
 ```python
-ols_robust = oe.ols("y ~ x1 + x2", data=df, cov_type="HC1")
+ols_robust = oe.ols("y ~ x1 + x2", data=df, vcov="HC1")
 print(ols_robust.summary())
 ```
 
@@ -114,7 +115,7 @@ print(ols_cluster.summary())
 
 ```python
 fe_model = oe.fe(
-    "y ~ x1 + x2", data=df, entity="firm", time="year", cov_type="nonrobust",
+    "y ~ x1 + x2", data=df, entity="firm", time="year", vcov="iid",
 )
 print(fe_model.summary())
 print("\nFE slope estimates:")
@@ -143,22 +144,21 @@ Small-sample conventions can affect clustered standard errors.
 semi-elasticities of `x1` and `x2`, net of firm and year effects?
 
 `oe.poisson` estimates Poisson pseudo-maximum-likelihood (PPML) and takes
-fixed effects through `fixed_effects=` or `entity=` and `time=`. The `vcov_backend`
-option selects the covariance convention. Use `"fixest"` for the R fixest
-convention or `"stata"` for the Stata `ppmlhdfe` convention. The option governs
-standard errors and does not change the fitted coefficients.
+fixed effects through `fixed_effects=` or `entity=` and `time=`. Standard errors
+follow Stata's `ppmlhdfe` by default; `convention="r"` gives R fixest's
+small-sample factors instead. The switch changes standard errors, not the
+coefficients.
 
 **Key options**
 
 - `fixed_effects=["firm", "year"]` — absorbed high-dimensional fixed effects.
-- `cov_type="HC1"` — robust SEs; `cluster="firm"` — cluster-robust.
-- `vcov_backend="stata"` — Stata `ppmlhdfe` small-sample convention.
+- `vcov="HC1"` — robust SEs; `cluster="firm"` — cluster-robust.
+- `convention="r"` — R fixest small-sample factors (default `"stata"`).
 - `.irr()` — incidence-rate ratios (exponentiated coefficients).
 
 ```python
 pois_hc1 = oe.poisson(
-    "y_count ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
-    cov_type="HC1", vcov_backend="stata",
+    "y_count ~ x1 + x2", data=df, fixed_effects=["firm", "year"], vcov="HC1",
 )
 print(pois_hc1.summary())
 ```
@@ -166,7 +166,7 @@ print(pois_hc1.summary())
 ```python
 pois_clust = oe.poisson("y_count ~ x1 + x2", data=df,
                          fixed_effects=["firm", "year"],
-                         cluster="firm", vcov_backend="stata")
+                         cluster="firm")
 print(pois_clust.summary())
 print("\nIncidence-rate ratios:")
 print(pois_clust.irr())
@@ -174,8 +174,8 @@ print(pois_clust.irr())
 
 **Reference checks.** The [Stata PPML fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/stata/tests/test_stata_poisson.py)
 compares coefficients and unclustered and clustered standard errors with
-`ppmlhdfe` using `vcov_backend="stata"`. The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_poisson.py)
-checks `fixest::fepois` with the default backend. A firm-clustered R specification
+`ppmlhdfe` with the default `convention="stata"`. The [R fixture](https://github.com/qmanhbeo/open-econs/blob/main/tests/r/tests/test_r_poisson.py)
+checks `fixest::fepois` with `convention="r"`. A firm-clustered R specification
 sets `vcov = ~firm`.
 
 ## 3. Negative binomial regression
@@ -196,11 +196,10 @@ variance parameterization:
 **Key options**
 
 - `dispersion="const_stata"` — Stata constant-dispersion parameterization.
-- `cov_type="HC1"` — robust SEs; `cluster="firm"` — cluster-robust.
+- `vcov="HC1"` — robust SEs (the default); `cluster="firm"` — cluster-robust.
 
 ```python
-nb_stata = oe.nbreg("y_od ~ x1 + x2", data=df,
-                     dispersion="const_stata", vcov_backend="stata")
+nb_stata = oe.nbreg("y_od ~ x1 + x2", data=df, dispersion="const_stata")
 print(nb_stata.summary())
 print("alpha:", nb_stata.alpha(), " theta (1/alpha):", nb_stata.theta())
 ```
@@ -229,17 +228,18 @@ for censoring?
 **Key options**
 
 - `left=0` — left-censoring limit (Stata `ll(0)`).
-- `cov_type="nonrobust"` — observed-information (OIM) SEs; `"HC1"` — robust.
+- `vcov="iid"` — observed-information (OIM) SEs, Stata's default; `"HC1"` —
+  robust (the open-econs default).
 - `cluster="firm"` — cluster-robust (CRV1) SEs.
 
 ```python
-tobit_oim = oe.tobit("y_cens ~ x1 + x2", data=df, left=0, cov_type="nonrobust")
+tobit_oim = oe.tobit("y_cens ~ x1 + x2", data=df, left=0, vcov="iid")
 print(tobit_oim.summary())
 print("sigma (scale):", tobit_oim.sigma)
 ```
 
 ```python
-tobit_hc1 = oe.tobit("y_cens ~ x1 + x2", data=df, left=0, cov_type="HC1")
+tobit_hc1 = oe.tobit("y_cens ~ x1 + x2", data=df, left=0, vcov="HC1")
 print(tobit_hc1.summary())
 ```
 
@@ -265,17 +265,17 @@ exposed via `.cutpoints`.
 
 **Key options**
 
-- `cov_type="nonrobust"` — OIM SEs; `"HC1"` — robust.
+- `vcov="iid"` — OIM SEs; `"HC1"` — robust (the default).
 - `.cutpoints` — estimated category thresholds.
 
 ```python
-ologit_oim = oe.ologit("y_ord ~ x1 + x2", data=df, cov_type="nonrobust")
+ologit_oim = oe.ologit("y_ord ~ x1 + x2", data=df, vcov="iid")
 print(ologit_oim.summary())
 print("cutpoints:", dict(ologit_oim.cutpoints))
 ```
 
 ```python
-ologit_hc1 = oe.ologit("y_ord ~ x1 + x2", data=df, cov_type="HC1")
+ologit_hc1 = oe.ologit("y_ord ~ x1 + x2", data=df, vcov="HC1")
 print(ologit_hc1.summary())
 ```
 
@@ -297,7 +297,7 @@ coefficient's design-based scale. Inspect the observations flagged below
 before deciding whether they warrant a sensitivity analysis.
 
 ```python
-fit = oe.ols("y ~ x1 + x2", data=df, cov_type="HC1")
+fit = oe.ols("y ~ x1 + x2", data=df, vcov="HC1")
 d = fit.dfbetas(backend="stata_r")
 d.head()
 ```
@@ -315,7 +315,13 @@ compares standardized values from `backend="stata_r"` with `stats::dfbetas`.
 ## Recap
 
 Use `.summary()` for a readable model report and `.tidy()` for the coefficient
-table. Call `.export("coefficients.csv")` to save the table.
+table. Call `.export("coefficients.csv")` to save the table, and `oe.etable()`
+to put several models side by side:
+
+```python
+print(oe.etable({"OLS": ols_robust, "FE": fe_cluster, "Tobit": tobit_hc1},
+                keep=["x1", "x2"]))
+```
 
 **Next steps.** See the [tutorials index](README.md) for OLS, FE, IV, DiD, RDD,
 PSM, and synthetic-control walkthroughs, and the migration guides

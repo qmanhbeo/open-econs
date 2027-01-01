@@ -105,3 +105,38 @@ jobs:
 
       - name: Run fast test suite (not slow, not synth_placebo)
         run: python -m pytest -m "not slow and not synth_placebo" tests/ -q --tb=short
+
+  # The same build and installed-wheel check that publish.yml runs before
+  # uploading, on every push, so a stale smoke script or a packaging slip shows
+  # up here instead of in a release run.
+  wheel-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build
+        run: |
+          pip install build
+          python -m build
+
+      - name: Smoke test installed wheel
+        shell: bash
+        run: |
+          shopt -s nullglob
+          wheels=("$GITHUB_WORKSPACE"/dist/*.whl)
+          if [[ ${#wheels[@]} -ne 1 ]]; then
+            echo "Expected exactly one built wheel, found ${#wheels[@]}" >&2
+            exit 1
+          fi
+          smoke_dir=$(mktemp -d "$RUNNER_TEMP/open-econs-smoke.XXXXXX")
+          python -m venv "$smoke_dir/venv"
+          cd "$smoke_dir"
+          venv_python="$smoke_dir/venv/bin/python"
+          "$venv_python" -I -m pip install "${wheels[0]}"
+          "$venv_python" -I -m pip check
+          "$venv_python" -I "$GITHUB_WORKSPACE/.github/scripts/smoke_wheel.py"

@@ -1,6 +1,50 @@
 # Changelog
 
-## [Unreleased]
+## [2.0.0] - 2027-01-01
+
+2.0 makes every breaking change at once so the 2.x line can stay stable:
+robust standard errors by default, one `vcov=` argument, keyword-only
+options, one set of `tidy()` columns, typed errors, and Stata/R-style
+handling of collinear regressors. It adds `oe.etable()` and `oe.boottest()`.
+Upgrading: [docs/migrating_to_2.0.md](docs/migrating_to_2.0.md).
+
+### Added
+
+- **`oe.boottest()`: wild cluster bootstrap for few clusters.** The wild
+  cluster restricted bootstrap p-value and confidence interval for one
+  coefficient after `ols` or `fe` with one-way clustering, as Stata
+  `boottest` and R `fwildclusterboot` compute them. With few clusters all
+  sign vectors are enumerated, so the p-value is exact. Checked against R
+  `fwildclusterboot` 0.14.3: p-values equal, t statistics to 1e-14,
+  interval bounds to 1e-9, including a fixed effect not nested in the
+  clusters. Rademacher, Webb and Mammen weights.
+- **R fixtures built on GitHub runners.** Pushing a `fixtures/*` branch runs
+  the R generators and commits their output to that branch
+  (`.github/workflows/r-fixtures.yml`).
+- **`oe.etable()`: regression tables for papers.** Put several results side
+  by side, with significance stars, standard errors in parentheses,
+  observations, fixed effects, R² and the standard-error type. Print it as
+  text or export it with `.to_latex()` (booktabs), `.to_markdown()`,
+  `.to_html()` or `.to_frame()`. Options: `names`, `labels`, `keep`,
+  `drop`, `stats`, `stars` (default 10/5/1 percent) and `digits`. The
+  numbers are exactly those of each result's `tidy()`.
+
+### Documentation
+
+- **Every tutorial runs on 2.0.** The OLS, FE, IV, DiD, RDD, PSM,
+  synthetic-control and Applied Micro Tour tutorials were rewritten for the
+  2.0 API (most no longer ran), and a test now executes every Python block
+  in the tutorials and the README. The Colab notebook is generated from the
+  Markdown tour (`.github/scripts/md_to_notebook.py`).
+- **Migration page:** `docs/migrating_to_2.0.md` lists every 2.0 change.
+  The Stata and R cheat sheets and the API stability policy are updated.
+
+### Changed
+
+- `oaxaca(..., by="g")` no longer needs `g` in the formula, as Stata's
+  `oaxaca y x, by(g)`. The result equals writing `g` at the end.
+- `rdd` warns when CCT bandwidths are requested but `rdrobust` is not
+  installed, instead of falling back to IK silently.
 
 ### 2.0: first-stage F and Cragg-Donald in `iv()`
 
@@ -128,6 +172,14 @@ This part covers standard errors.
   likelihood maximisation stops before converging. They used to return the
   last iterate with only statsmodels' warning, where Stata stops with
   "convergence not achieved".
+- **Few-clusters warning.** A fit with cluster-robust standard errors on
+  fewer than 30 clusters warns with `FewClustersWarning` (Cameron and
+  Miller 2015); Stata and R are silent. The numbers are unchanged.
+- **No silent zero standard errors.** A clearly negative estimated variance
+  (possible with multi-way clustering or a near-singular design) used to be
+  clamped to 0, reporting a standard error of 0; it is now NaN with a
+  `NumericalWarning` naming the coefficient. Rounding-level negatives still
+  read as 0.
 - **Result metadata:** every result has `omitted` (a tuple, empty when
   nothing was dropped), `n_dropped` (rows of `data` the fit did not use, for
   the formula estimators; `None` elsewhere) and `convention` (`"stata"` /

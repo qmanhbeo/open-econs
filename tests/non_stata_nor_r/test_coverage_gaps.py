@@ -64,12 +64,8 @@ def test_dropped_rows_warning_names_columns(df_with_gaps, call, expected):
          "y ~ x", None, ValueError, "0 rows"),
         (pd.DataFrame({"y": [5.0], "x": [2.0]}),
          "y ~ x", None, oe.DataError, "Too few observations: 1 observation for 2 parameters"),
-        # by column is in data but not in the formula RHS.
-        (pd.DataFrame({"y": [1.0, 2.0, 3.0, 4.0], "x": [1.0, 3.0, 2.0, 5.0],
-                       "g": [0.0, 0.0, 1.0, 1.0]}),
-         "y ~ x", "g", ValueError, "not found in the design matrix"),
     ],
-    ids=["all_nan", "single_observation", "oaxaca_by_not_in_rhs"],
+    ids=["all_nan", "single_observation"],
 )
 def test_degenerate_inputs_raise(df, formula, by, exc, match):
     with pytest.raises(exc, match=match):

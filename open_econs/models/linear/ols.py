@@ -11,7 +11,7 @@ from open_econs.core.results import OLSResult
 from open_econs.core.cov_type import validate_cov_type
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal.collinear import check_collinear_arg, drop_collinear
-from open_econs.core.meta import stamp_n_dropped, stamp_omitted
+from open_econs.core.meta import stamp_sample, stamp_omitted
 from open_econs.errors import DataError, RowsDroppedWarning, SpecificationError
 
 
@@ -138,7 +138,7 @@ def ols(
         hac_adjust=hac_adjust,
         collinear=collinear,
     )
-    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
+    return stamp_sample(stamp_vcov(result, vcov_token), data)
 
 
 def _ols_fit(
@@ -176,7 +176,7 @@ def _ols_fit(
             m = _re.search(r"`(\w+)`", msg)
             bad_col = m.group(1) if m else formula.split("~", 1)[1].strip()
             raise errors.missing_column_error(bad_col, data.columns.tolist()) from e
-        raise
+        raise SpecificationError(f"ols(): could not parse the formula {formula!r}: {e}") from e
     if hasattr(model_spec, "rhs"):
         XX = model_spec.rhs
         yy = model_spec.lhs
@@ -187,7 +187,15 @@ def _ols_fit(
 
     original_n = len(data)
     dropped = original_n - len(yy)
-    vars_needed = {str(v) for v in formula_obj.required_variables}
+    try:
+        vars_needed = {str(v) for v in formula_obj.required_variables}
+    except SyntaxError as e:
+        # Older formulaic parses a column named like a Python keyword
+        # ("if", "class") but cannot list its variables.
+        raise SpecificationError(
+            f"ols(): could not parse the formula {formula!r}: {e}. A column "
+            "name that is a Python keyword must be quoted with Q('name')."
+        ) from e
     cols_with_nas = sorted(v for v in vars_needed if v in data.columns and data[v].isna().any())
     if dropped > 0:
         from open_econs._internal.errors import rows_dropped_warning
@@ -530,7 +538,7 @@ def _ols_statsmodels_fallback(
         V = fitted_robust.cov_params()
         coef_arr = fitted_robust.params
 
-    se_arr = np.sqrt(np.maximum(np.diag(V), 0.0))
+    se_arr = errors.se_from_vcov(V, "ols()")
     t_arr = np.where(se_arr > 0, coef_arr / se_arr, np.nan)
     from scipy.stats import norm as _norm
     p_arr = 2.0 * (1.0 - _norm.cdf(np.abs(t_arr)))
@@ -631,7 +639,7 @@ def _ols_hac_path(
         time_index=time_arr, cluster=cl,
         adjust=hac_adjust,
     )
-    se_arr = np.sqrt(np.maximum(np.diag(V), 0.0))
+    se_arr = errors.se_from_vcov(V, "ols()")
     cov_label = f"HAC({lags})" + (f" cluster({cluster})" if isinstance(cluster, str) else "")
     t_arr = np.where(se_arr > 0, coef_arr / se_arr, np.nan)
     from scipy.stats import norm as _norm
@@ -717,7 +725,7 @@ def _ols_multiway_cluster_path(
 
     groups = [_as_int_labels(data.loc[XX.index, c].values) for c in clusters]
     V = multiway_cluster_cov(XX.values, fitted.resid, groups)
-    se_arr = np.sqrt(np.maximum(np.diag(V), 0.0))
+    se_arr = errors.se_from_vcov(V, "ols()")
     cov_label = "cluster(" + ", ".join(clusters) + ")"
     t_arr = np.where(se_arr > 0, coef_arr / se_arr, np.nan)
     from scipy.stats import norm as _norm

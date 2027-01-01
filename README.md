@@ -62,6 +62,14 @@ interval. Every result's `tidy()` uses these same seven columns, so tables from
 different models stack; `summary()` keeps Stata's labels. The same
 table is saved to `coefficients.csv` in your current directory.
 
+To compare models side by side, as in a paper, pass them to `oe.etable`:
+
+```python
+m2 = oe.ols("income ~ education", data=df, vcov="HC1")
+print(oe.etable([m2, r], drop=["Intercept"]))
+print(oe.etable([m2, r]).to_latex())   # booktabs table for LaTeX
+```
+
 For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.md)
 ([open in Colab](https://colab.research.google.com/github/qmanhbeo/open-econs/blob/main/docs/tutorials/applied_micro_tour.ipynb)),
 [difference-in-differences](https://github.com/qmanhbeo/open-econs/blob/main/docs/tutorials/did.md),
@@ -85,6 +93,7 @@ For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhb
 
 Full mapping: [docs/stata-r-mapping.md](https://github.com/qmanhbeo/open-econs/blob/main/docs/stata-r-mapping.md). Migration
 guides: [Stata](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_stata.md) / [R](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_from_r.md).
+Upgrading from 1.x: [what changed in 2.0](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_to_2.0.md).
 
 ## Stata and R reference coverage
 

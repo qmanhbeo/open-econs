@@ -8,6 +8,8 @@ from .errors import (
     ConventionWarning,
     ConvergenceError,
     DataError,
+    FewClustersWarning,
+    NumericalWarning,
     OpenEconsError,
     RowsDroppedWarning,
     SpecificationError,
@@ -41,6 +43,8 @@ from .models.causal.rdd import density_test, rdd
 from .models.causal.synth import synth, SynthResult
 from .models.causal.placebo import placebo_space, placebo_time
 from .core.panel_context import PanelContext
+from .tables import etable, RegressionTable
+from .inference import boottest, BootTestResult
 from .models.timeseries import (
     TimeSeriesContext,
     adf,
@@ -78,8 +82,8 @@ __all__ = [
     "robust_reg", "RobustRegResult", "VcovTypeNotSupportedError",
     "OpenEconsError", "SpecificationError", "DataError", "CollinearityError",
     "ConvergenceError", "RowsDroppedWarning", "CollinearityWarning",
-    "ConventionWarning",
-    "PanelContext", "TimeSeriesContext", "__version__",
+    "ConventionWarning", "NumericalWarning", "FewClustersWarning",
+    "PanelContext", "TimeSeriesContext", "__version__", "etable", "RegressionTable", "boottest", "BootTestResult",
     "adf", "pp", "kpss", "dfgls", "zivot_andrews",
     "garch", "arima", "arma",
     "var_fit", "var_select_order", "johansen_cointegration",

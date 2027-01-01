@@ -354,3 +354,24 @@ estimators:
     status: mature
     tier: 3
     methodology: methodology/causal_inference/balance.md
+
+  boottest:
+    name: Wild Cluster Restricted Bootstrap
+    aliases:
+      - wild cluster bootstrap
+      - WCR
+    category: diagnostics
+    api:
+      - oe.boottest()
+    context_api: []
+    panel_api: []
+    panel_context_api: []
+    problem: cluster-robust inference with few clusters
+    estimator: wild cluster restricted bootstrap
+    stata_equivalent:
+      - boottest
+    r_equivalent:
+      - fwildclusterboot::boottest
+    status: experimental
+    tier: 2
+    methodology: methodology/linear/wild_bootstrap.md

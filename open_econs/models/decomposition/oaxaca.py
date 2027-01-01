@@ -183,11 +183,16 @@ def oaxaca(
                     f"values (must be exactly 2 for Oaxaca decomposition)."
                 )
         else:
-            raise SpecificationError(
-                f"Column '{by}' not found in the design matrix. Ensure '{by}' "
-                f"appears on the RHS of the formula (e.g. '{formula}'). "
-                f"Available columns in design matrix: {list(XX.columns)}"
-            )
+            # ``by`` is not in the formula (Stata's ``oaxaca y x, by(g)``
+            # form): add the group column to the design, last, exactly as if
+            # it had been written at the end of the formula.
+            g = data.loc[XX.index, by]
+            if not pd.api.types.is_numeric_dtype(g):
+                from pandas import get_dummies
+                g = get_dummies(g, prefix=by, drop_first=True).iloc[:, 0]
+            XX = XX.copy()
+            XX.insert(XX.shape[1], str(by), g.to_numpy(dtype=float))
+            bifurcate_idx = XX.shape[1] - 1
     hasconst = any("Intercept" in c for c in XX.columns)
 
     # Bootstrap draws.  statsmodels 0.15 takes an explicit ``rng`` and no

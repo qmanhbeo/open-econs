@@ -24,7 +24,7 @@ from scipy.optimize import minimize
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal.collinear import check_collinear_arg, drop_collinear
-from open_econs.core.meta import stamp_n_dropped, stamp_omitted
+from open_econs.core.meta import stamp_sample, stamp_omitted
 from open_econs._internal import errors
 from open_econs.core.results import OrderedResult
 from open_econs.core.cov_type import validate_cov_type
@@ -349,7 +349,7 @@ def ologit(
         cov_type={"iid": "nonrobust"}.get(vcov_token, vcov_token),
         collinear=collinear,
     )
-    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
+    return stamp_sample(stamp_vcov(result, vcov_token), data)
 
 
 def oprobit(
@@ -392,4 +392,4 @@ def oprobit(
         cov_type={"iid": "nonrobust"}.get(vcov_token, vcov_token),
         collinear=collinear,
     )
-    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
+    return stamp_sample(stamp_vcov(result, vcov_token), data)

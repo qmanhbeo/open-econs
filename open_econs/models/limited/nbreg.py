@@ -39,7 +39,7 @@ from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.convention import resolve_convention, stamp_convention
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs._internal.collinear import check_collinear_arg, find_collinear, report_omitted, within
-from open_econs.core.meta import stamp_n_dropped, stamp_omitted
+from open_econs.core.meta import stamp_sample, stamp_omitted
 from open_econs._internal import errors
 from open_econs.core.results import NegBinResult
 from open_econs.core.cov_type import validate_cov_type
@@ -144,7 +144,7 @@ def nbreg(
         weights=weights,
         collinear=collinear,
     )
-    return stamp_n_dropped(stamp_convention(stamp_vcov(result, vcov_token), _conv), data)
+    return stamp_sample(stamp_convention(stamp_vcov(result, vcov_token), _conv), data)
 
 
 def _nbreg_fit(
@@ -748,7 +748,7 @@ def _nb_vcov(
                 )
             cov = bread @ meat @ bread
 
-    se = np.sqrt(np.maximum(np.diag(cov), 0.0))
+    se = errors.se_from_vcov(cov, "nbreg()")
     z = beta / np.where(se > 0, se, np.nan)
     p = 2.0 * (1.0 - _norm_cdf(np.abs(z)))
     crit = _norm_ppf(0.975)

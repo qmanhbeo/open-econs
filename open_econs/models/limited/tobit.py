@@ -30,7 +30,7 @@ from scipy.stats import norm
 
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
-from open_econs.core.meta import stamp_n_dropped, stamp_omitted
+from open_econs.core.meta import stamp_sample, stamp_omitted
 from open_econs._internal.collinear import check_collinear_arg, drop_collinear
 from open_econs._internal import errors
 from open_econs.core.results import TobitResult
@@ -111,7 +111,7 @@ def tobit(
         cluster=_cluster_eff,
         collinear=collinear,
     )
-    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
+    return stamp_sample(stamp_vcov(result, vcov_token), data)
 
 
 def _tobit_fit(

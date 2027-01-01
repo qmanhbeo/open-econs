@@ -24,8 +24,8 @@ def main() -> None:
     data = pd.DataFrame({"x": x, "y": 0.8 * x + rng.normal(size=len(x))})
     result = oe.ols("y ~ x", data=data)
     table = result.tidy()
-    assert set(table["Variable"]) == {"Intercept", "x"}
-    assert np.isfinite(table[["Coef", "Std Err"]].to_numpy()).all()
+    assert set(table["term"]) == {"Intercept", "x"}
+    assert np.isfinite(table[["estimate", "std_error"]].to_numpy()).all()
     with TemporaryDirectory() as temp:
         csv_path = Path(temp) / "coefficients.csv"
         result.export(str(csv_path))
@@ -33,7 +33,7 @@ def main() -> None:
 
     x = np.cumsum(rng.normal(size=120))
     series = pd.DataFrame({"x": x, "y": 0.8 * x + rng.normal(size=len(x))})
-    model = oe.uecm_fit(series, "y", exog="x", lags=1, order=1)
+    model = oe.uecm_fit(series, outcome="y", exog="x", lags=1, order=1)
     assert isfinite(model.bounds_test(3).f_stat)
     print(f"open-econs {oe.__version__}: OLS CSV export and ARDL bounds checks passed")
 

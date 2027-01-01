@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 from open_econs._version import __version__
+from open_econs._internal import errors
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.base import BaseModel
 from open_econs.core.tidy import stata_table
@@ -334,7 +335,7 @@ def did_gardner(
     else:
         V = sigma2 * XtX2_inv
 
-    se2 = np.sqrt(np.maximum(np.diag(V), 0.0))
+    se2 = errors.se_from_vcov(V, "did_gardner()")
 
     # t-stats and p-values
     from scipy.stats import t as _t_dist
