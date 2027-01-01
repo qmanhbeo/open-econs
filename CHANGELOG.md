@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.0] - 2027-01-01
+
+The last open-econs release. The project is now **verimetrics**
+(`pip install verimetrics`, `import verimetrics as vm`). No API changes.
+
+- Importing `open_econs` shows a `FutureWarning` saying that the project is
+  now verimetrics and how to switch.
+- The README and the PyPI description point to verimetrics.
+
 ## [1.4.5] - 2027-01-01
 
 Patch: fixes for problems a new user hits on day one. No API changes.

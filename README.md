@@ -1,5 +1,11 @@
 ﻿# open-econs
 
+> **open-econs is now [verimetrics](https://pypi.org/project/verimetrics/).**
+> This package stays on 1.x and gets no new features. To switch, run
+> `pip install verimetrics` and use `import verimetrics as vm`. Version 2.0
+> changes some defaults: see
+> [migrating to 2.0](https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_to_2.0.md).
+
 [![PyPI version](https://img.shields.io/pypi/v/open-econs?color=blue)](https://pypi.org/project/open-econs/)
 [![Python versions](https://img.shields.io/pypi/pyversions/open-econs)](https://pypi.org/project/open-econs/)
 [![CI](https://github.com/qmanhbeo/open-econs/actions/workflows/ci.yml/badge.svg)](https://github.com/qmanhbeo/open-econs/actions/workflows/ci.yml)
