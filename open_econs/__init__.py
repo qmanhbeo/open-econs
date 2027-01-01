@@ -4,15 +4,6 @@ import warnings as _warnings
 from typing import Any
 
 from ._version import __version__
-
-_warnings.warn(
-    "open-econs is now verimetrics. This package stays on 1.x and gets no new "
-    "features. To switch: pip install verimetrics, then "
-    "`import verimetrics as vm`. Version 2.0 changes some defaults; see "
-    "https://github.com/qmanhbeo/open-econs/blob/main/docs/migrating_to_2.0.md",
-    FutureWarning,
-    stacklevel=2,
-)
 from ._internal.errors import VcovTypeNotSupportedError
 from .models.linear.ols import ols
 from .models.linear.quantile import quantile_reg, QuantileResult
@@ -104,3 +95,13 @@ __all__ = [
     "vecm_fit", "vec2var",
     "ardl_fit", "uecm_fit", "ardl_select_order", "bounds_test",
 ]
+
+# Shown once, on first import: the project continues as verimetrics.
+_warnings.warn(
+    "open-econs is now verimetrics. This package stays on 1.x and gets no new "
+    "features. To switch: pip install verimetrics, then "
+    "`import verimetrics as vm`. Version 2.0 changes some defaults; see "
+    "https://github.com/qmanhbeo/verimetrics/blob/main/docs/migrating_to_2.0.md",
+    FutureWarning,
+    stacklevel=2,
+)
