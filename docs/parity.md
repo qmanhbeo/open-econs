@@ -6,7 +6,7 @@ below on the same data; they are committed to the repository, and the
 tests compare verimetrics with them in CI on Python 3.10 and 3.13 and
 on the oldest supported dependency versions.
 
-**217 reference tests run in CI:** 125 against Stata and 92 against R.
+**236 reference tests run in CI:** 125 against Stata and 111 against R.
 Most quantities are compared at an absolute or relative tolerance of
 1e-6 or tighter. Where a comparison is looser, the notes say which
 quantity and why.
@@ -29,7 +29,7 @@ their Stata output is generated, so they are not counted above.
 | OLS diagnostics (White, Breusch-Godfrey, Cook's distance, DFBETAS, leverage, Ljung-Box) | `estat imtest`, `estat bgodfrey`, `predict`, `wntestq` | `lmtest`, `stats` (R 4.6.1) | 4 / 6 | 1e-6 to 1e-4 | Cook's distance and DFBETAS are compared with Stata at 1e-4: Stata accumulates them in a different floating-point order (largest absolute gap about 4e-8). |
 | `fe`, `PanelContext` (within, random effects, first differences, Hausman) | `xtreg, fe` / `re`, `hausman`, `reghdfe` | none | 20 / - | 1e-10 to 1e-4 | Two-way clustered standard errors (against `reghdfe`) are compared at 1e-4. |
 | `fe(vcov="HAC")` (Driscoll-Kraay style) | none | manual `sandwich` computation | - / 1 | 1e-8 to 1e-6 | Also checked against statsmodels `cov_nw_groupsum`. |
-| `iv` (2SLS, fixed-effects IV) | `ivregress 2sls`, `xtivreg, fe` | `AER::ivreg` + `sandwich` | 6 / 6 | 1e-6 |  |
+| `iv` (2SLS, fixed-effects IV) | `ivregress 2sls`, `xtivreg, fe` | `AER::ivreg` + `sandwich` | 6 / 25 | 1e-10 to 1e-6 |  |
 | `gmm` | `gmm` (Stata 17) | `gmm` 1.9-1 | 10 / 12 | 1e-6 to 1e-3 | R's HAC standard errors are compared at 1e-3: R takes them from different residuals than its own coefficients, and verimetrics keeps one consistent weighting matrix. |
 | `abond` (Arellano-Bond) | `xtabond2` 3.7.2 | none | 12 / - | 1e-6 |  |
 | `quantile_reg` | `qreg`, `bsqreg` | `quantreg::rq` | 4 / 2 | 1e-6 | Bootstrap standard errors use different random draws, so they are compared loosely (1e-2 plus 10 percent). |

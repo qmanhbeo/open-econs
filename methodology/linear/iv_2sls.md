@@ -532,3 +532,13 @@ Reference: R `AER::ivreg` + `sandwich` (`vcovHC`/`estfun.ivreg`/`bread.ivreg`/`h
 - @hausman1978
 - @hansen1982
 - @stockyogo2005
+
+## Formula parsing
+
+`_parse_iv_formula` (shared with `gmm()`) gives each block of `y ~ exog | endog ~ instruments` to formulaic as written, in one joint call, so operators mean the same as in `ols()` and missing values drop the same rows everywhere.
+
+- **Constant.** Only the exogenous block decides. `0` or `- 1` there removes the constant from the regressors and from the instruments, like Stata's `noconstant`. R's `ivreg` would keep it as an instrument unless it is removed on both sides.
+- **Endogenous or exogenous** is decided by the block a column comes from. A regressor listed in both blocks is endogenous.
+- **Fixed-effects path.** pyfixest receives the evaluated columns under placeholder names (`_vm_x0`, ...), because labels such as `C(g)[T.b]` would be parsed again as formulas. The labels are restored afterwards.
+
+**Root cause of the error up to 2.0.0.** The string was split on `+ - * /` and joined with `+`, which changed `I(w**2)` into `I(w + 2)`, and endogenous columns were found by comparing names, which missed `C(x)`. Checked in `tests/r/tests/test_r_iv_formula.py` against `AER::ivreg`, and by hand on 2027-01-01 against stored Stata `ivreg2, noconstant` output from the R package `ivreg2r` (gaps below 1e-15).

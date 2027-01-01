@@ -61,7 +61,7 @@ ROWS: list[Row] = [
         note="Also checked against statsmodels `cov_nw_groupsum`."),
     Row("Linear models", "`iv` (2SLS, fixed-effects IV)",
         "`ivregress 2sls`, `xtivreg, fe`", [STATA + "test_stata_iv.py"],
-        "`AER::ivreg` + `sandwich`", [R + "test_r_iv.py"]),
+        "`AER::ivreg` + `sandwich`", [R + "test_r_iv.py", R + "test_r_iv_formula.py"]),
     Row("Linear models", "`gmm`",
         "`gmm` (Stata 17)", [STATA + "test_stata_gmm.py"],
         "`gmm` 1.9-1", [R + "test_r_gmm.py"],

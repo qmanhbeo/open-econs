@@ -483,53 +483,20 @@ def _iv_pyfixest_path(
     endog_idx = parsed["endog_idx"]
     instr_matrix = parsed["instr_matrix"]
 
-    # Build working dataframe: LHS + RHS + FE + cluster + instruments + time
-    dep_var = formula.split("~")[0].strip()
-    y_name = dep_var
-    endog_col_names = [all_cols[i] for i in endog_idx]
-    exog_col_names = [c for c in all_cols if c not in endog_col_names]
+    # The matrices are already evaluated, so pyfixest gets plain column names:
+    # labels such as ``C(g)[T.b]``, ``w:v`` or ``np.log(y)`` would be parsed
+    # again as formula terms.  ``labels`` maps the coefficients back.
+    y_name = "_vm_y"
+    x_names = [f"_vm_x{i}" for i in range(len(all_cols))]
+    instr_col_names = [f"_vm_z{i}" for i in range(instr_matrix.shape[1])]
+    labels = dict(zip(x_names, all_cols))
 
-    # Collect all needed columns
-    needed_cols = list(all_cols)
-    needed_cols.extend(fe_parts)
-    if cluster is not None:
-        needed_cols.append(cluster)
-    if cov_type == "HAC" and time is not None:
-        needed_cols.append(time)
-    # Instrument columns
-    instr_formula = formula.split("|", 1)[1].strip()
-    if "~" in instr_formula:
-        instr_expr = instr_formula.split("~", 1)[1].strip()
-    else:
-        instr_expr = instr_formula
-    from verimetrics.models.linear.iv import _extract_vars as _ev
-    instr_col_names = _ev(instr_expr)
-    needed_cols.extend(c for c in instr_col_names if c not in needed_cols)
-
-    # Deduplicate
-    seen: set[str] = set()
-    unique_cols: list[str] = []
-    for c in needed_cols:
-        if c not in seen:
-            seen.add(c)
-            unique_cols.append(c)
-
-    # We need the original data for FE/cluster/time columns
-    # Since we don't have it directly, reconstruct from parsed
-    # Actually, we need the original data passed to iv(). Let's store it in parsed.
-    # For now, we'll need to reconstruct from the formula parsing.
-    # The simplest approach: parse the IV formula for pyfixest directly.
-
-    # Build the pyfixest formula (syntax depends on the pyfixest release; see
-    # pyfixest_compat.iv_formula).
-    exog_part = " + ".join(c for c in exog_col_names if c != "Intercept")
-    endog_part = " + ".join(endog_col_names)
+    exog_part = " + ".join(
+        x_names[i] for i in parsed["exog_idx"] if all_cols[i] != "Intercept"
+    )
+    endog_part = " + ".join(x_names[i] for i in endog_idx)
     instr_part = " + ".join(instr_col_names)
-
-    if exog_part:
-        pf_y_rhs = f"{y_name} ~ {exog_part}"
-    else:
-        pf_y_rhs = f"{y_name} ~ 1"
+    pf_y_rhs = f"{y_name} ~ {exog_part or '1'}"
 
     fe_block = " + ".join(fe_parts) if fe_parts else None
     pf_fml = _pfc.iv_formula(pf_y_rhs, fe_block, endog_part, instr_part)
@@ -574,32 +541,12 @@ def _iv_pyfixest_path(
         pf_vcov = "HC1"
         cov_label = cov_type
 
-    # Build working dataframe
-    work_data_cols = [y_name] + [c for c in all_cols if c != "Intercept"]
-    work_data_cols.extend(fe_parts)
-    if cluster is not None:
-        work_data_cols.append(cluster)
-    if cov_type == "HAC" and time is not None:
-        work_data_cols.append(time)
-    work_data_cols = list(dict.fromkeys(work_data_cols))  # deduplicate preserving order
-
-    # We need the original data to get FE/cluster/time columns
-    original_data = parsed.get("original_data")
-
-    # For now, work with the data we have: we know the index alignment
-    # The y_arr and X_full are aligned to data_index
-    work = pd.DataFrame({y_name: y_arr}, index=data_index)
-    for i, col in enumerate(all_cols):
-        if col == "Intercept":
-            continue
-        xi = X_full[:, [j for j, c in enumerate(all_cols) if c == col]]
-        if xi.shape[1] > 0:
-            work[col] = xi.ravel()
-
-    # Add instrument columns from the original data
-    for i, col in enumerate(instr_col_names):
-        if col not in work.columns:
-            work[col] = instr_matrix[:, i] if instr_matrix.shape[1] > i else 0.0
+    original_data = parsed["original_data"]
+    work = pd.DataFrame(
+        np.column_stack([y_arr, X_full, instr_matrix]),
+        columns=[y_name, *x_names, *instr_col_names],
+        index=data_index,
+    )
 
     # Add FE, cluster, and time columns from the original data
     if original_data is not None:
@@ -652,6 +599,9 @@ def _iv_pyfixest_path(
 
     n = _pfc.n_obs(fit)
     k = len(kept_columns)
+
+    # Back to the formula's labels
+    kept_columns = [labels.get(c, c) for c in kept_columns]
 
     # Compute absorbed DOF
     n_absorbed = _count_absorbed_dof(work, fe_parts) if fe_parts else 0
@@ -1077,17 +1027,6 @@ def _norm_cdf(x: np.ndarray) -> np.ndarray:
     return _norm.cdf(x)
 
 
-def _extract_vars(expr: str) -> list[str]:
-    import re
-    terms = re.split(r"[+\-*/]", expr)
-    result = []
-    for t in terms:
-        t = t.strip()
-        if t and t not in ("1", "0", "-1"):
-            result.append(t)
-    return result
-
-
 def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
     """Parse an IV/2SLS/GMM formula into aligned model matrices.
 
@@ -1104,14 +1043,25 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
     * ``instr_matrix`` : ndarray (n, L_instr) instrument variables only (intercept
       dropped) -- the explicit instruments named after ``~`` in the inner block.
     * ``has_inner_endog`` : whether the ``| endog ~ instruments`` syntax was used.
-    * ``endog_vars`` : list of endogenous variable names.
+    * ``endog_vars`` : column labels of the endogenous regressors.
+    * ``instr_names`` : column labels of ``instr_matrix``.
+    * ``dep_var`` : the left-hand side as written.
     * ``index`` : pandas.Index of the kept (aligned, non-missing) rows.
     * ``dropped`` / ``original_n`` : row accounting.
 
     The instrument matrix ``Z`` handed to a GMM solver must be the exogenous
     regressors (their own instruments) concatenated with ``instr_matrix``;
-    the caller assembles that.  Rows of ``y``, ``X`` and ``instr_matrix`` are
-    aligned to a common index so they never silently disagree.
+    the caller assembles that.
+
+    Each block is handed to formulaic as written and all blocks are evaluated in
+    one pass, so operators (``*``, ``:``, ``-``, ``0``), ``I()`` and ``C()``
+    mean the same as in :func:`ols`, and missing values drop the same rows
+    everywhere.  Do not split the strings on operators here: doing so turned
+    ``I(w**2)`` into ``I(w + 2)`` up to 2.0.0.  Columns are classified by the
+    block they come from, never by matching names.
+
+    ``0`` or ``- 1`` in the exogenous block removes the constant from the
+    regressors and the instruments, as Stata's ``noconstant`` does.
     """
     if "|" not in formula:
         raise SpecificationError(
@@ -1128,14 +1078,7 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
 
     has_inner_endog = "~" in instr_part
     if has_inner_endog:
-        endog_part, instr_expr = instr_part.split("~", 1)
-        endog_expr = endog_part.strip()
-        instr_expr = instr_expr.strip()
-        endog_vars = _extract_vars(endog_expr)
-        exog_vars = _extract_vars(rhs_expr)
-        all_rhs_vars = list(dict.fromkeys(exog_vars + endog_vars))
-        full_rhs_formula = " + ".join(all_rhs_vars)
-        y_formula = f"{dep_var} ~ {full_rhs_formula}"
+        endog_expr, instr_expr = (p.strip() for p in instr_part.split("~", 1))
     else:
         # 'y ~ rhs | instruments' treated every regressor as endogenous,
         # which is wrong whenever there are exogenous controls.  It warned
@@ -1151,8 +1094,17 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
 
     from formulaic import Formula
 
+    if not endog_expr or not instr_expr:
+        raise SpecificationError(
+            f"The formula {formula!r} needs endogenous regressors and instruments: "
+            "'y ~ exog | endog ~ instruments'."
+        )
+    main = Formula(f"{dep_var} ~ {rhs_expr or '1'}")
+    spec = Formula(
+        y=main.lhs, exog=main.rhs, endog=Formula(endog_expr), instr=Formula(instr_expr),
+    )
     try:
-        matrices = Formula(y_formula).get_model_matrix(data, na_action="drop")
+        matrices = spec.get_model_matrix(data, na_action="drop")
     except Exception as e:
         msg = str(e)
         if "not present in the dataset" in msg or "is not present" in msg:
@@ -1162,38 +1114,21 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
             raise errors.missing_column_error(bad_col, data.columns.tolist()) from e
         raise
 
-    if hasattr(matrices, "rhs"):
-        XX = matrices.rhs
-        yy = matrices.lhs
-    else:
-        from verimetrics._internal.formula import parse_formula as _parse
-        yy, XX = _parse(y_formula, data)
-        matrices = None
-
     original_n = len(data)
-    used_vars = [
-        *Formula(y_formula).required_variables,
-        *Formula(instr_expr).required_variables,
-    ]
-    if len(yy) == 0:
-        raise errors.empty_data_error(
-            original_n, original_n, errors.columns_with_missing(data, used_vars),
+    used_vars = list(spec.required_variables)
+    yy = matrices.y
+    keep = yy.index
+    # Only the exogenous block decides whether there is a constant.
+    X_endog = matrices.endog.drop(columns="Intercept", errors="ignore")
+    Z_instr = matrices.instr.drop(columns="Intercept", errors="ignore")
+    endog_vars = X_endog.columns.tolist()
+    if not endog_vars:
+        raise SpecificationError(
+            f"The formula {formula!r} has no endogenous regressor before the inner '~'."
         )
-
-    x_index = XX.index
-    instr_matrices = Formula(instr_expr).get_model_matrix(
-        data.loc[x_index], na_action="drop",
-    )
-    # A single-sided instrument formula ("z1 + z2") returns a bare DataFrame;
-    # a two-sided one returns a ModelMatrix with .rhs/.lhs.
-    Z_instr = instr_matrices.rhs if hasattr(instr_matrices, "rhs") else instr_matrices
-
-    # Align instrument rows to the regressor rows (instruments may carry their
-    # own missing values), so y / X / instruments are always the same length.
-    keep = x_index.intersection(Z_instr.index)
-    yy = yy.loc[keep]
-    XX = XX.loc[keep]
-    Z_instr = Z_instr.loc[keep]
+    # A regressor listed in both blocks is endogenous.
+    X_exog = matrices.exog.drop(columns=endog_vars, errors="ignore")
+    XX = pd.concat([X_exog, X_endog], axis=1)
 
     # Warn once, after the instrument alignment, so the count and the column
     # list also cover rows dropped for missing instruments.
@@ -1215,11 +1150,8 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
     y_arr = yy.values.ravel().astype(float)
     X_full = XX.values.astype(float)
     all_cols = XX.columns.tolist()
-    instr_cols = [c for c in Z_instr.columns if c != "Intercept"]
-    instr_matrix = (
-        Z_instr[instr_cols].values.astype(float) if instr_cols
-        else np.zeros((len(X_full), 0))
-    )
+    instr_cols = Z_instr.columns.tolist()
+    instr_matrix = Z_instr.values.astype(float)
 
     # Collinear regressors or instruments leave the IV/GMM estimate
     # unidentified.  Name them instead of returning an arbitrary solution.
@@ -1230,8 +1162,7 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
             "earlier regressors, so the coefficients are not identified. "
             "Drop them from the formula."
         )
-    exog_cols = [c for c in all_cols if c not in endog_vars]
-    Z_full = pd.concat([XX[exog_cols], Z_instr[instr_cols]], axis=1)
+    Z_full = pd.concat([X_exog, Z_instr], axis=1)
     bad_z = [c for c in find_collinear(Z_full) if c in instr_cols]
     if bad_z:
         raise CollinearityError(
@@ -1240,9 +1171,9 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
             "the formula."
         )
 
-    endog_cols_in_model = [c for c in all_cols if c in endog_vars]
-    exog_idx = [i for i, c in enumerate(all_cols) if c not in endog_cols_in_model]
-    endog_idx = [i for i, c in enumerate(all_cols) if c in endog_cols_in_model]
+    k_exog = X_exog.shape[1]
+    exog_idx = list(range(k_exog))
+    endog_idx = list(range(k_exog, len(all_cols)))
 
     return {
         "y": y_arr,
@@ -1253,6 +1184,8 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
         "instr_matrix": instr_matrix,
         "has_inner_endog": has_inner_endog,
         "endog_vars": endog_vars,
+        "instr_names": instr_cols,
+        "dep_var": dep_var,
         "index": keep,
         "dropped": original_n - len(keep),
         "original_n": original_n,

@@ -2,6 +2,26 @@
 
 ## [Unreleased]
 
+### Fixed: `iv()` and `gmm()` misread some formulas
+
+**Affects every earlier release, including 2.0.0, mostly without an error.**
+Formulas were split on `+ - * /` and joined again with `+`, so the model that
+was fitted was not the one written. Plain `a + b` formulas were not affected.
+
+| Written | Fitted before |
+|---|---|
+| `y ~ 0 \| ...`, `- 1` | constant kept |
+| `a*b` among the controls | `a + b`, no interaction |
+| `I(a**2)` | `I(a + 2)` |
+| `a - b` | `a + b` |
+| `C(x)` as the endogenous regressor | treated as exogenous |
+| `z1*z2` as instruments, with fixed effects | `z1 + z2` |
+
+- Operators now mean the same as in `ols()`. Checked against R `AER::ivreg`.
+- With fixed effects, factors, interactions and transformed outcomes
+  (`C(g)`, `w:v`, `np.log(y)`) now work instead of raising an error.
+- **Re-run any `iv()` or `gmm()` model whose formula uses these.**
+
 ### Documentation
 
 - **Parity page** (`docs/parity.md`): every Stata and R reference check,
