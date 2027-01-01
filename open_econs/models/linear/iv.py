@@ -8,6 +8,7 @@ import pandas as pd
 
 from open_econs._version import __version__
 from open_econs.core.call_capture import capture_call as _capture_call
+from open_econs.core.cov import multiway_cluster_cov, newey_west_cov, white_cov
 from open_econs.core.convention import resolve_convention, stamp_convention
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs.core.meta import stamp_n_dropped
@@ -124,7 +125,7 @@ class IVResult(BaseModel):
             f"Df Model:                    {self.df_model}\n"
             f"Covariance Type:             {self.vcov_label}\n"
             f"======================================================================\n"
-            f"First-stage F-statistics:\n{fs_block}\n"
+            f"First-stage F (excluded instruments):\n{fs_block}\n"
             f"======================================================================\n"
             f"Cragg-Donald Wald F-stat:   {self.cragg_donald_stat:.4f}\n"
             f"Hansen J (overid) chi2:      {self.hansen_j_stat:.4f}\n"
@@ -261,16 +262,19 @@ def iv(
     -------
     IVResult
         Immutable result object with coefficient arrays, weak-instrument
-        diagnostics (Cragg-Donald Wald F-stat), and overidentification test
-        (Hansen J statistic).
+        diagnostics, and overidentification test (Hansen J statistic).
+        ``first_stage_f`` tests the excluded instruments for each endogenous
+        regressor, using the covariance chosen with *vcov*.
+        ``cragg_donald_stat`` is the minimum-eigenvalue statistic and assumes
+        iid errors whatever *vcov* is.
 
     Notes
     -----
     This function uses ``pyfixest.feols`` as the compute backend for
     non-HAC covariance types (HC1, iid, CRV1).  The Hansen J
-    overidentification test and Cragg-Donald statistic are computed via
+    overidentification test is computed via
     a narrow ``linearmodels`` fallback call, since pyfixest does not
-    expose these diagnostics.  ``linearmodels`` is already a project
+    expose it.  ``linearmodels`` is already a project
     dependency (used by ``gmm()``, ``abond()``, ``PanelContext``).
 
     **Breaking changes** (v1.1):
@@ -673,11 +677,12 @@ def _iv_pyfixest_path(
 
     fs_f_series = pd.Series(fs_f_stats, name="F") if fs_f_stats else pd.Series(dtype=float, name="F")
 
-    # Cragg-Donald: min of per-endogenous first-stage Fs
-    try:
-        cragg_donald = float(min(fs_f_stats.values())) if fs_f_stats else float("nan")
-    except Exception:
-        cragg_donald = float("nan")
+    # Cragg-Donald assumes iid errors whatever `vcov` is.  pyfixest allows one
+    # endogenous regressor, for which it equals the iid first-stage F.
+    cragg_donald = float("nan")
+    if fs_f_stats:
+        iid_fit = fit if pf_vcov == "iid" else pf.feols(pf_fml, data=work, vcov="iid")
+        cragg_donald = _pfc.first_stage_f(iid_fit)
 
     # Hansen J: requires linearmodels fallback (pyfixest doesn't expose it)
     hansen_j, hansen_p = _compute_hansen_j(
@@ -880,23 +885,17 @@ def _iv_linearmodels_path(
     residuals_arr = fitted.resids.values
     fitted_arr = y_arr - residuals_arr
 
-    # First-stage F
-    fs_f_stats = {}
-    for en_name in fitted.model.endog.cols:
-        fs = _cast(Any, fitted).first_stage
-        if fs is not None and en_name in fs.individual:
-            ind_res = fs.individual[en_name]
-            f_stat = ind_res.f_statistic.stat if hasattr(ind_res, "f_statistic") else float("nan")
-            fs_f_stats[en_name] = float(f_stat)
-        else:
-            fs_f_stats[en_name] = float("nan")
-
-    fs_f_series = pd.Series(fs_f_stats, name="F")
-
-    try:
-        cragg_donald = float(min(fs_f_stats.values())) if fs_f_stats else float("nan")
-    except Exception:
-        cragg_donald = float("nan")
+    fs_f_series, cragg_donald = _first_stage_diagnostics(
+        X_full=X_full,
+        instr_matrix=instr_matrix,
+        exog_idx=exog_idx,
+        endog_idx=endog_idx,
+        endog_names=[coef_names_in[i] for i in endog_idx],
+        cov_type=cov_type,
+        cluster_arr=cluster_arr,
+        lags=lags,
+        hac_adjust=hac_adjust,
+    )
 
     # Hansen J
     try:
@@ -932,6 +931,72 @@ def _iv_linearmodels_path(
         _exog_names=exog_vars,
         _endog_names=endog_vars,
     )
+
+
+def _first_stage_diagnostics(
+    *,
+    X_full: np.ndarray,
+    instr_matrix: np.ndarray,
+    exog_idx: list[int],
+    endog_idx: list[int],
+    endog_names: list[str],
+    cov_type: str,
+    cluster_arr: np.ndarray | None,
+    lags: int | None,
+    hac_adjust: bool,
+) -> tuple[pd.Series, float]:
+    """First-stage F of the excluded instruments, and the Cragg-Donald statistic.
+
+    Each endogenous regressor is regressed on the exogenous regressors and the
+    instruments.  Its F tests the **instruments only**, ``b' V^-1 b / L`` with
+    ``V`` the OLS covariance of the requested type.  The linearmodels
+    ``first_stage.individual[...].f_statistic`` used before 2.0 is the wrong
+    quantity: it tests every slope, controls included, and is an undivided
+    chi2 when ``debiased=False``.
+
+    The Cragg-Donald statistic is the minimum eigenvalue of the matrix
+    first-stage F (Stock & Yogo 2005).  It assumes iid errors whatever
+    ``cov_type`` is, and equals the iid F with one endogenous regressor.
+
+    Neither depends on ``convention``: the first stage is OLS, where Stata
+    ``regress`` and R ``lm`` + ``sandwich`` use the same corrections.
+    """
+    W = X_full[:, exog_idx]
+    X = X_full[:, endog_idx]
+    Z = np.column_stack([W, instr_matrix])
+    n, k = Z.shape
+    k_w, n_instr = W.shape[1], instr_matrix.shape[1]
+    if n <= k or n_instr == 0:
+        return pd.Series(float("nan"), index=endog_names, name="F"), float("nan")
+
+    Pi = np.linalg.lstsq(Z, X, rcond=None)[0]
+    V_hat = X - Z @ Pi
+    sigma = V_hat.T @ V_hat / (n - k)
+
+    # Explained by the instruments after partialling out W, per instrument.
+    X_w = X - W @ np.linalg.lstsq(W, X, rcond=None)[0]
+    explained = (X_w.T @ X_w - V_hat.T @ V_hat) / n_instr
+    cragg_donald = float(np.linalg.eigvals(np.linalg.solve(sigma, explained)).real.min())
+
+    fs = {}
+    for j, name in enumerate(endog_names):
+        resid = V_hat[:, j]
+        if cluster_arr is not None:
+            codes = pd.factorize(cluster_arr)[0]
+            g = codes.max() + 1
+            cov = multiway_cluster_cov(Z, resid, [codes])
+            cov *= g / (g - 1) * (n - 1) / (n - k) if g > 1 else float("nan")
+        elif cov_type == "HAC":
+            assert lags is not None
+            cov = newey_west_cov(Z, resid, max_lags=lags, adjust=hac_adjust)
+        elif cov_type in ("nonrobust", "unadjusted", "homoskedastic"):
+            cov = sigma[j, j] * np.linalg.inv(Z.T @ Z)
+        else:
+            kind = cov_type if cov_type in ("HC0", "HC2", "HC3") else "HC1"
+            cov = white_cov(Z, resid, kind)
+        b = Pi[k_w:, j]
+        fs[name] = float(b @ np.linalg.solve(cov[k_w:, k_w:], b) / n_instr)
+    return pd.Series(fs, name="F"), cragg_donald
 
 
 def _compute_hansen_j(

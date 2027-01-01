@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+### 2.0: first-stage F and Cragg-Donald in `iv()`
+
+- **Fix: `iv()` overstated instrument strength when the model had controls.**
+  `first_stage_f` tested the controls together with the instruments, and by
+  default was a chi2 not divided by its degrees of freedom. It now tests the
+  excluded instruments only, using the covariance chosen with `vcov=`, and
+  matches R `AER`'s "Weak instruments" diagnostic to 1e-6. Models with fixed
+  effects already reported the right F.
+- **Fix: `cragg_donald_stat` is now the Cragg-Donald statistic** (minimum
+  eigenvalue, iid errors). It was the smallest first-stage F, so it was wrong
+  with several endogenous regressors and changed with `vcov=`.
+- Coefficients, standard errors and Hansen J are unchanged. **Recheck any
+  weak-instrument conclusion drawn from earlier versions.**
+
 ### 2.0 (breaking): one covariance argument, robust defaults
 
 2.0 makes every breaking change at once; a migration page lists them all.

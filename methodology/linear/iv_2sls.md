@@ -89,7 +89,7 @@ This is the standard IV estimator when `L ≥ k` (order condition for identifica
 - p-values (normal-based)
 - 95% confidence intervals (normal-based)
 - First-stage F-statistic per endogenous regressor
-- Cragg-Donald Wald F-statistic (minimum of first-stage F values)
+- Cragg-Donald Wald F-statistic (minimum eigenvalue of the matrix first-stage F)
 - Hansen J-statistic (overidentification test for `L > k`)
 
 ## Assumptions
@@ -180,7 +180,7 @@ The default `"robust"` corresponds to HC0 without finite-sample correction. Use 
 | Inference distribution | z-based (normal) | t-based (`df = n−k−p`) | t-based |
 | Stata `ivregress 2sls, robust` match | `cov_type="HC1", debiased=False` (default) | Default robust | — |
 | R `vcovHC(type="HC1")` match | `cov_type="HC1", debiased=True` | — | Default robust |
-| First-stage F | Per-endog variable; Cragg-Donald = min(F) | Same | Same |
+| First-stage F | Excluded instruments, per endogenous variable, using `vcov` | `estat firststage` (no fixture yet) | AER "Weak instruments" (verified) |
 | Weak instrument critical values | Not implemented (user compares against Stock-Yogo) | `estat weakiv` | Available |
 | Hansen J overidentification | Yes (via linearmodels sargan) | `estat overid` | `summary()` output |
 | Cluster-robust SE | `cluster="<col>"` (one-way); `debiased=False` no SSC (Stata), `debiased=True` `G/(G−1)` SSC (R) | `ivregress 2sls, vce(cluster)` | `vcovCL` |
@@ -295,8 +295,8 @@ Returns an `IVResult` (immutable via `BaseModel._freeze()`):
 | `.df_resid` | `int` | Residual degrees of freedom |
 | `.df_model` | `int` | Model degrees of freedom |
 | `.cov_type` | `str` | Label for the covariance estimator used |
-| `.first_stage_f` | `pd.Series` | First-stage F-statistic per endogenous variable |
-| `.cragg_donald_stat` | `float` | Cragg-Donald Wald F-statistic (min of first-stage F) |
+| `.first_stage_f` | `pd.Series` | First-stage F of the excluded instruments, per endogenous variable |
+| `.cragg_donald_stat` | `float` | Cragg-Donald Wald F-statistic (minimum eigenvalue, iid errors) |
 | `.hansen_j_stat` | `float` | Hansen J overidentification chi-squared statistic |
 | `.hansen_j_p_value` | `float` | Hansen J p-value |
 | `.fitted_values` | `pd.Series` | Fitted values `\hat{y} = X\hat{β} + W\hat{γ}` |
@@ -316,21 +316,25 @@ Returns an `IVResult` (immutable via `BaseModel._freeze()`):
 
 ### Weak Instrument Diagnostics
 
-First-stage F-statistics are extracted per endogenous variable from linearmodels' `first_stage.individual[var].f_statistic.stat`:
+`first_stage_f` tests the **excluded instruments only**. Each endogenous variable is regressed on the exogenous regressors and the instruments by OLS, and
 
-```python
-for en_name in fitted.model.endog.cols:
-    fs = fitted.first_stage
-    if fs is not None and en_name in fs.individual:
-        ind_res = fs.individual[en_name]
-        f_stat = ind_res.f_statistic.stat
-```
+\[
+F = \hat{\pi}' \, \hat{V}_{\pi}^{-1} \, \hat{\pi} / L
+\]
 
-The **Cragg-Donald Wald F-statistic** is computed as the minimum of the per-endogenous-variable first-stage F-statistics:
+where `π̂` holds the `L` instrument coefficients and `V̂_π` is their block of the OLS covariance. The covariance follows `vcov`: classical for `"iid"`, `HC0`-`HC3`, cluster-robust with `G/(G−1)·(N−1)/(N−K)`, or Newey-West. `convention` has no effect, because Stata `regress` and R `lm` + `sandwich` agree on OLS corrections.
 
-```python
-cragg_donald = min(fs_f_stats.values())
-```
+`cragg_donald_stat` is the minimum eigenvalue of the matrix version of this F (Stock & Yogo 2005):
+
+\[
+\lambda_{min}\left( \hat{\Sigma}_{VV}^{-1} \, \tilde{X}' P_{\tilde{Z}} \tilde{X} / L \right), \qquad \hat{\Sigma}_{VV} = \hat{V}'\hat{V} / (N-K)
+\]
+
+with `X̃` and `Z̃` net of the exogenous regressors. It assumes iid errors whatever `vcov` is, so it does not change with `vcov`. With one endogenous variable it equals the iid first-stage F.
+
+**Root cause of the pre-2.0 error.** Without fixed effects, `first_stage_f` was linearmodels' `first_stage.individual[var].f_statistic`. That statistic tests every slope in the first stage, controls included, and with `debiased=False` it is a chi2 not divided by its degrees of freedom. A strong control could therefore make weak instruments look strong: in column 8 of Table 4 of Acemoglu, Johnson & Robinson (2001) it gave 31.2 where the F is 3.46. `cragg_donald_stat` was the minimum of the per-variable F's, which is not the Cragg-Donald statistic with several endogenous variables, and it moved with `vcov`. The fixed-effects path took F from pyfixest and was already right; only its Cragg-Donald changed.
+
+Both are checked against R to 1e-6 (`tests/r/tests/test_r_iv_first_stage.py`): F against `AER`'s "Weak instruments" diagnostic, Cragg-Donald against canonical correlations. There is no Stata `estat firststage` fixture yet (see `FUTURE_WORK.md`).
 
 This is a standard weak-instrument diagnostic. The conventional Stock & Yogo (2005) critical values for the Cragg-Donald statistic depend on:
 - the number of endogenous regressors (`k`)

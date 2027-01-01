@@ -779,3 +779,11 @@ fixed as part of the trim; each needs its own change.
 - No Stata/R fixture covers a collinear design yet: add one `regress` and one
   `xtreg, fe` run with a duplicated and an absorbed regressor to pin which
   one is omitted.
+
+## iv(): Stata fixture for first-stage diagnostics (open)
+
+`first_stage_f` and `cragg_donald_stat` are checked against R
+(`tests/r/tests/test_r_iv_first_stage.py`) but not against Stata. Add a fixture
+from `ivregress 2sls` + `estat firststage, all` with iid, robust and cluster
+errors and two endogenous regressors. Confirm the robust F uses `regress`'s
+N/(N-K) factor, which open-econs assumes.
