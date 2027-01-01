@@ -752,3 +752,30 @@ fixed as part of the trim; each needs its own change.
   coefficients' covariance times the means, his eqs. 9–12) as the default
   `std` method, keeping the bootstrap as `std="bootstrap"`; (3) check it
   against the new fixtures at 1e-6.
+
+## Convergence checks for the scipy-based ML estimators
+
+- **What:** `logit`, `probit` and `mlogit` now raise `ConvergenceError` when
+  statsmodels reports that the fit did not converge. `tobit`, `nbreg`,
+  `ologit` / `oprobit` and `nls` polish their estimates with
+  `scipy.optimize.minimize`, whose `success` flag is often `False` at the
+  optimum ("precision loss"), so it cannot be used as the test.
+- **Path:** apply Stata's own criterion after the polish step: the scaled
+  gradient `g' H^{-1} g` below `nrtolerance` (1e-5), with `H` the Hessian
+  already computed for the OIM standard errors; raise `ConvergenceError`
+  when it fails. Check on the existing Stata fixtures that no current fit
+  trips it.
+
+## Collinear regressors: remaining estimators
+
+- `iv` and `gmm` raise `CollinearityError` rather than omitting, because
+  Stata's choice of which regressor or instrument to drop depends on its
+  exogenous/endogenous ordering. Port that ordering (`ivregress` drops
+  collinear exogenous regressors first, then instruments) and check it
+  against a Stata fixture with a duplicated control and a duplicated
+  instrument.
+- `did`, `event_study`, `abond`, `did_sa` and `did_gardner` keep their own
+  handling (`did_sa` already mirrors fixest's sequential projection).
+- No Stata/R fixture covers a collinear design yet: add one `regress` and one
+  `xtreg, fe` run with a duplicated and an absorbed regressor to pin which
+  one is omitted.

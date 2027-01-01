@@ -23,6 +23,7 @@ from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs.errors import SpecificationError
 
 _Z975 = float(_norm.ppf(0.975))
 
@@ -422,9 +423,9 @@ def rdd(
             from open_econs._internal import errors
             raise errors.missing_column_error(col, data.columns.tolist())
     if fuzzy and treatment is None:
-        raise ValueError("Fuzzy RDD requires a `treatment` column.")
+        raise SpecificationError("Fuzzy RDD requires a `treatment` column.")
     if kernel != "triangular":
-        raise ValueError("Only the triangular kernel is supported.")
+        raise SpecificationError("Only the triangular kernel is supported.")
 
     x = data[running].values.astype(float)
     y_vals = data[y].values.astype(float)
@@ -808,7 +809,7 @@ def density_test(
 
         raise errors.missing_column_error(running, data.columns.tolist())
     if kernel != "triangular":
-        raise ValueError("Only the triangular kernel is supported.")
+        raise SpecificationError("Only the triangular kernel is supported.")
 
     x = data[running].values.astype(float)
 

@@ -8,6 +8,7 @@ from scipy.stats import norm as _norm
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
 from open_econs.models._gmm_core import estimate_gmm as _estimate_gmm
+from open_econs.errors import DataError, SpecificationError
 
 
 def _build_noncollapsed_gmm_block(
@@ -284,9 +285,9 @@ def abond(
     )
     robust = vcov_token == "robust"
     if step not in ("one-step", "two-step"):
-        raise ValueError("step must be 'one-step' or 'two-step'.")
+        raise SpecificationError("step must be 'one-step' or 'two-step'.")
     if lags < 1:
-        raise ValueError("lags must be >= 1.")
+        raise SpecificationError("lags must be >= 1.")
     if system and not collapse:
         raise NotImplementedError(
             "Non-collapsed system GMM is not yet supported. "
@@ -339,7 +340,7 @@ def abond(
         maxL = min(max_iv_lag, max_T - 1)
     depths = list(range(2, maxL + 1))
     if not depths:
-        raise ValueError(
+        raise DataError(
             "Not enough time periods to form Arellano-Bond instruments. "
             "Each entity needs at least 3 time periods."
         )
@@ -355,7 +356,7 @@ def abond(
             if max_T - max(min_j, d) >= 2
         ]
         if not valid_depths:
-            raise ValueError(
+            raise DataError(
                 "No usable instrument depths after filtering degenerate columns."
             )
         depths = valid_depths
@@ -484,7 +485,7 @@ def abond(
                 eq_entity_list.append(e_val)
 
     if len(Y_list) == 0:
-        raise ValueError(
+        raise DataError(
             "No usable equations: every entity is too short for Arellano-Bond. "
             "Need at least 3 time periods per entity."
         )

@@ -23,6 +23,7 @@ Results of these estimators record the choice as ``result.convention``.
 from __future__ import annotations
 
 from typing import Any
+from open_econs.errors import SpecificationError
 
 _ACCEPTED = ("stata", "r")
 
@@ -31,7 +32,7 @@ def resolve_convention(convention: str, *, estimator: str) -> str:
     """Return ``"stata"`` or ``"r"`` for a case-insensitive *convention*."""
     if isinstance(convention, str) and convention.strip().lower() in _ACCEPTED:
         return convention.strip().lower()
-    raise ValueError(
+    raise SpecificationError(
         f"{estimator}: convention must be 'stata' or 'r', got {convention!r}."
     )
 

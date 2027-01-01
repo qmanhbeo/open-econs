@@ -6,8 +6,11 @@ import statsmodels.api as sm
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov, statsmodels_mle_cov
 from open_econs._internal import errors
+from open_econs._internal.collinear import check_collinear_arg, drop_collinear
+from open_econs.core.meta import stamp_n_dropped, stamp_omitted
 from open_econs.core.results import BinaryResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import RowsDroppedWarning
 
 
 def probit(
@@ -15,6 +18,7 @@ def probit(
     data: pd.DataFrame,
     *,
     vcov: str | None = None,
+    collinear: str = "drop",
 ) -> BinaryResult:
     """Estimate a binary probit model.
 
@@ -30,6 +34,10 @@ def probit(
         Default (``None``): HC1, the sandwich times N/(N-1) that Stata
         ``probit, vce(robust)`` reports.  Also ``"iid"`` (OIM, Stata's
         default), ``"HC0"`` (plain sandwich), ``"HC1"``.
+    collinear : {"drop", "raise"}, default "drop"
+        A regressor that is an exact linear combination of earlier ones is
+        omitted, as Stata does, and listed in ``result.omitted``;
+        ``"raise"`` stops with :class:`~open_econs.errors.CollinearityError`.
 
     Returns
     -------
@@ -51,14 +59,16 @@ def probit(
         formula=formula,
         data=data,
         cov_type=_internal_cov,
+        collinear=collinear,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
 
 
 def _probit_fit(
     formula: str,
     data: pd.DataFrame,
     cov_type: str = "nonrobust",
+    collinear: str = "drop",
 ) -> BinaryResult:
     call = _capture_call(formula=formula, cov_type=cov_type, model_type="probit")
 
@@ -98,7 +108,7 @@ def _probit_fit(
                 dropped, original_n,
                 errors.columns_with_missing(data, formula_obj.required_variables),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
 
@@ -107,6 +117,11 @@ def _probit_fit(
             original_n, dropped,
             errors.columns_with_missing(data, formula_obj.required_variables),
         )
+
+    check_collinear_arg(collinear, "probit()")
+    if XX.shape[0] < XX.shape[1]:
+        raise errors.too_few_observations_error(*XX.shape)
+    XX, omitted = drop_collinear(XX, collinear=collinear, estimator="probit()")
 
     y_arr = yy.values.ravel()
     X_arr = XX.values
@@ -129,6 +144,7 @@ def _probit_fit(
     if sm_kwds:
         fit_kwargs["cov_kwds"] = sm_kwds
     fitted = sm.Probit(y_arr, X_arr).fit(**fit_kwargs)
+    errors.check_converged(fitted, "probit()")
 
     coef_arr = fitted.params
     se_arr = fitted.bse
@@ -143,7 +159,7 @@ def _probit_fit(
 
     fitted_values = pd.Series(fitted.predict(X_arr), index=XX.index, name="predicted_proba")
 
-    return BinaryResult(
+    return stamp_omitted(BinaryResult(
         formula=formula,
         rhs_formula=rhs_formula,
         nobs=int(fitted.nobs),
@@ -163,7 +179,7 @@ def _probit_fit(
         call=call,
         model_type="probit",
         _fit=fitted,
-    )
+    ), omitted)
 
 
 def _check_collinearity(XX: pd.DataFrame) -> None:

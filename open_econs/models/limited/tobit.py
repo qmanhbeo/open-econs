@@ -30,9 +30,12 @@ from scipy.stats import norm
 
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs.core.meta import stamp_n_dropped, stamp_omitted
+from open_econs._internal.collinear import check_collinear_arg, drop_collinear
 from open_econs._internal import errors
 from open_econs.core.results import TobitResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import RowsDroppedWarning, SpecificationError
 
 
 def tobit(
@@ -43,6 +46,7 @@ def tobit(
     right: float | None = None,
     vcov: str | None = None,
     cluster: str | list[str] | None = None,
+    collinear: str = "drop",
 ) -> TobitResult:
     """Estimate a Tobit (censored normal) regression by maximum likelihood.
 
@@ -105,8 +109,9 @@ def tobit(
         right=right,
         cov_type=_internal_cov,
         cluster=_cluster_eff,
+        collinear=collinear,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
 
 
 def _tobit_fit(
@@ -116,7 +121,9 @@ def _tobit_fit(
     right: float | None = None,
     cov_type: str = "nonrobust",
     cluster: str | list[str] | None = None,
+    collinear: str = "drop",
 ) -> TobitResult:
+    check_collinear_arg(collinear, "tobit()")
     call = _capture_call(
         formula=formula, left=left, right=right, cov_type=cov_type, cluster=cluster
     )
@@ -168,7 +175,7 @@ def _tobit_fit(
                 dropped, original_n,
                 errors.columns_with_missing(data, formula_obj.required_variables),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
     if len(yy) == 0:
@@ -179,6 +186,7 @@ def _tobit_fit(
 
     y_series = yy.iloc[:, 0] if hasattr(yy, "iloc") else pd.Series(yy)
     y = pd.Series(y_series).reset_index(drop=True).astype(float)
+    XX, omitted = drop_collinear(XX, collinear=collinear, estimator="tobit()")
     X = XX.reset_index(drop=True).astype(float)
 
     if cluster_cols:
@@ -328,7 +336,7 @@ def _tobit_fit(
         _y=y.values,
         _names=names,
     )
-    return result
+    return stamp_omitted(result, omitted)
 
 
 def _tobit_loglik(
@@ -484,7 +492,7 @@ def _sandwich_cov(
             else:
                 w = 1.0 / (1.0 - h) ** 2
         else:
-            raise ValueError(f"Unsupported cov_type for sandwich: {cov_type}")
+            raise SpecificationError(f"Unsupported cov_type for sandwich: {cov_type}")
         meat = (scores * w[:, None]).T @ scores
         return bread @ meat @ bread
 

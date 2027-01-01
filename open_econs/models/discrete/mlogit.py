@@ -8,8 +8,11 @@ from typing import Any
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov, statsmodels_mle_cov
 from open_econs._internal import errors
+from open_econs._internal.collinear import check_collinear_arg, drop_collinear
+from open_econs.core.meta import stamp_n_dropped, stamp_omitted
 from open_econs.core.results import MultinomialResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import DataError, RowsDroppedWarning, SpecificationError
 
 
 def mlogit(
@@ -19,6 +22,7 @@ def mlogit(
     base: object = None,
     vcov: str | None = None,
     cluster: str | None = None,
+    collinear: str = "drop",
     **kwargs: Any,
 ) -> MultinomialResult:
     """Estimate a multinomial logit (MNLogit) model.
@@ -86,9 +90,10 @@ def mlogit(
         base=base,
         cov_type=_internal_cov,
         cluster=_cluster_eff,
+        collinear=collinear,
         **kwargs,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
 
 
 def _mlogit_fit(
@@ -98,8 +103,10 @@ def _mlogit_fit(
     base: object = None,
     cov_type: str = "HC2",
     cluster: str | None = None,
+    collinear: str = "drop",
     **kwargs: Any,
 ) -> MultinomialResult:
+    check_collinear_arg(collinear, "mlogit()")
     call = _capture_call(
         formula=formula, base=base, cov_type=cov_type,
         cluster=cluster, model_type="mlogit",
@@ -149,7 +156,7 @@ def _mlogit_fit(
                 dropped, original_n,
                 errors.columns_with_missing(data, formula_obj.required_variables),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
 
@@ -161,12 +168,12 @@ def _mlogit_fit(
 
     cats = sorted(y_series.dropna().unique())
     if len(cats) < 2:
-        raise ValueError(
+        raise DataError(
             f"mlogit() requires at least 2 distinct outcome categories in '{lhs_name}'. "
             f"Found {len(cats)}: {cats}."
         )
     if base is not None and base not in cats:
-        raise ValueError(
+        raise SpecificationError(
             f"base={base!r} is not one of the outcome categories {cats} in '{lhs_name}'."
         )
     base_cat = base if base is not None else cats[0]
@@ -182,7 +189,9 @@ def _mlogit_fit(
             raise errors.cluster_column_error(cluster, data.columns.tolist())
         cluster_arr = data[cluster].loc[XX.index].loc[valid].to_numpy()
 
-    _check_collinearity(XX)
+    if XX.shape[0] < XX.shape[1]:
+        raise errors.too_few_observations_error(*XX.shape)
+    XX, omitted = drop_collinear(XX, collinear=collinear, estimator="mlogit()")
 
     # Stata conventions: HC1 = sandwich * N/(N-1); cluster = cluster sandwich
     # * G/(G-1).  See open_econs.core.vcov.statsmodels_mle_cov.
@@ -196,6 +205,7 @@ def _mlogit_fit(
     if cov_kwds:
         fit_kwargs["cov_kwds"] = cov_kwds
     fitted = sm.MNLogit(y_codes, XX.values).fit(**fit_kwargs, **kwargs)
+    errors.check_converged(fitted, "mlogit()")
 
     non_base = ordered[1:]
     var_names = list(XX.columns)
@@ -228,7 +238,7 @@ def _mlogit_fit(
         columns=[str(c) for c in ordered],
     )
 
-    return MultinomialResult(
+    return stamp_omitted(MultinomialResult(
         formula=formula,
         rhs_formula=rhs_formula,
         nobs=int(fitted.nobs),
@@ -251,13 +261,5 @@ def _mlogit_fit(
         fitted=fitted_df,
         call=call,
         _fit=fitted,
-    )
+    ), omitted)
 
-
-def _check_collinearity(XX: pd.DataFrame) -> None:
-    from numpy.linalg import matrix_rank
-    X_vals = XX.values
-    if X_vals.shape[0] < X_vals.shape[1]:
-        raise errors.too_few_observations_error(*X_vals.shape)
-    if matrix_rank(X_vals) < X_vals.shape[1]:
-        raise errors.singular_matrix_error()

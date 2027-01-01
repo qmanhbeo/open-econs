@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 from scipy import stats as _stats
+from open_econs.errors import DataError
 
 
 def _wmean(x: np.ndarray, w: np.ndarray) -> float:
@@ -100,7 +101,7 @@ def balance(
     """
     treatment_vals = data[treatment].unique()
     if len(treatment_vals) != 2:
-        raise ValueError(
+        raise DataError(
             f"treatment column '{treatment}' must have exactly 2 unique values, "
             f"got {len(treatment_vals)}"
         )

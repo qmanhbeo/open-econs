@@ -29,6 +29,7 @@ from open_econs._version import __version__
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.base import BaseModel
 from open_econs.core.tidy import stata_table
+from open_econs.errors import DataError
 
 
 class GardnerResult(BaseModel):
@@ -264,13 +265,13 @@ def did_gardner(
     )
 
     if treatment not in data.columns:
-        raise ValueError(
+        raise DataError(
             f"Treatment column '{treatment}' not found in data. "
             f"Available: {list(data.columns)}"
         )
 
     if cluster is not None and cluster not in data.columns:
-        raise ValueError(
+        raise DataError(
             f"Cluster column '{cluster}' not found in data. "
             f"Available: {list(data.columns)}"
         )
@@ -283,7 +284,7 @@ def did_gardner(
     n_untreated = int(untreat_mask.sum())
 
     if n_untreated == 0:
-        raise ValueError("No untreated observations found.")
+        raise DataError("No untreated observations found.")
 
     # ---- Build design matrices ----
     # First stage: on untreated only

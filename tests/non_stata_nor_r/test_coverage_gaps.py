@@ -63,7 +63,7 @@ def test_dropped_rows_warning_names_columns(df_with_gaps, call, expected):
         (pd.DataFrame({"y": [np.nan, np.nan], "x": [np.nan, np.nan]}),
          "y ~ x", None, ValueError, "0 rows"),
         (pd.DataFrame({"y": [5.0], "x": [2.0]}),
-         "y ~ x", None, RuntimeError, "Too few observations: 1 observation for 2 parameters"),
+         "y ~ x", None, oe.DataError, "Too few observations: 1 observation for 2 parameters"),
         # by column is in data but not in the formula RHS.
         (pd.DataFrame({"y": [1.0, 2.0, 3.0, 4.0], "x": [1.0, 3.0, 2.0, 5.0],
                        "g": [0.0, 0.0, 1.0, 1.0]}),

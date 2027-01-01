@@ -24,6 +24,10 @@ class BaseModel(ABC):
     call: dict[str, Any] = {}
     timestamp: datetime = datetime.fromtimestamp(0)
     package_version: str = ""
+    # 2.0 metadata, filled in by open_econs.core.meta (see its docstring).
+    omitted: tuple[str, ...] = ()
+    n_dropped: int | None = None
+    convention: str | None = None
 
     _frozen: bool = False
 
@@ -50,6 +54,18 @@ class BaseModel(ABC):
 
     def _is_frozen(self) -> bool:
         return self._frozen
+
+    def _drop_omitted(self, XX: pd.DataFrame) -> pd.DataFrame:
+        """Drop regressors omitted at fit time from a new design matrix."""
+        if not self.omitted:
+            return XX
+        return XX.drop(columns=[c for c in self.omitted if c in XX.columns])
+
+    def _omitted_note(self) -> str:
+        """Line for ``summary()`` naming regressors omitted for collinearity."""
+        if not self.omitted:
+            return ""
+        return "\nOmitted because of collinearity: " + ", ".join(self.omitted)
 
     # ── abstract interface ──────────────────────────────────────────
 

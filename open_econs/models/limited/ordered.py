@@ -23,9 +23,12 @@ from scipy.optimize import minimize
 
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs._internal.collinear import check_collinear_arg, drop_collinear
+from open_econs.core.meta import stamp_n_dropped, stamp_omitted
 from open_econs._internal import errors
 from open_econs.core.results import OrderedResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import DataError, RowsDroppedWarning, SpecificationError
 
 
 def _fit_ordered(
@@ -33,8 +36,10 @@ def _fit_ordered(
     data: pd.DataFrame,
     distr: str,
     cov_type: str,
+    collinear: str = "drop",
 ) -> OrderedResult:
     """Shared fitting routine for ``ologit`` / ``oprobit``."""
+    check_collinear_arg(collinear, f"{distr}()")
     call = _capture_call(formula=formula, cov_type=cov_type, model_type=distr)
 
     cov_type = validate_cov_type(
@@ -65,6 +70,13 @@ def _fit_ordered(
         from open_econs._internal.formula import parse_formula as _parse
         yy, XX = _parse(formula, data)
 
+    # The cutpoints play the constant's role, so a regressor collinear with a
+    # constant (or with earlier regressors) is omitted, as Stata does.
+    with_const = XX if "Intercept" in XX.columns else XX.assign(Intercept=1.0)[["Intercept", *XX.columns]]
+    _, omitted = drop_collinear(with_const, collinear=collinear, estimator=f"o{distr}()")
+    omitted = tuple(o for o in omitted if o != "Intercept")
+    XX = XX.drop(columns=list(omitted))
+
     # OrderedModel supplies its own thresholds; drop any intercept column so
     # statsmodels does not raise "There should not be a constant in the model".
     intercept_cols = [c for c in XX.columns if str(c).strip() in ("Intercept", "const", "1")]
@@ -79,7 +91,7 @@ def _fit_ordered(
                 dropped, original_n,
                 errors.columns_with_missing(data, formula_obj.required_variables),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
     if len(yy) == 0:
@@ -94,7 +106,7 @@ def _fit_ordered(
 
     cats = sorted(y_clean.dropna().astype(int).unique().tolist())
     if len(cats) < 3:
-        raise ValueError(
+        raise DataError(
             f"{distr}() requires an ordered dependent variable with at least 3 "
             f"distinct integer levels; found {len(cats)}: {cats}."
         )
@@ -173,7 +185,7 @@ def _fit_ordered(
         index=X_clean.index, name="predicted_class",
     )
 
-    return OrderedResult(
+    return stamp_omitted(OrderedResult(
         formula=formula,
         rhs_formula=rhs_formula,
         nobs=n,
@@ -197,7 +209,7 @@ def _fit_ordered(
         _cov=pd.DataFrame(cov, index=all_names, columns=all_names),
         _fit=model,
         _params=params,
-    )
+    ), omitted)
 
 
 def _sandwich_cov(
@@ -274,7 +286,7 @@ def _sandwich_cov(
         else:
             w = 1.0 / (1.0 - h) ** 2
     else:  # pragma: no cover - guarded by validate_cov_type
-        raise ValueError(f"Unsupported cov_type for sandwich: {cov_type}")
+        raise SpecificationError(f"Unsupported cov_type for sandwich: {cov_type}")
 
     meat = (S_nat * w[:, None]).T @ S_nat
     return bread_nat @ meat @ bread_nat
@@ -290,7 +302,13 @@ def _stats_norm_ppf(q: float) -> float:
     return float(_st.norm.ppf(q))
 
 
-def ologit(formula: str, data: pd.DataFrame, *, vcov: str | None = None) -> OrderedResult:
+def ologit(
+    formula: str,
+    data: pd.DataFrame,
+    *,
+    vcov: str | None = None,
+    collinear: str = "drop",
+) -> OrderedResult:
     """Estimate an ordered logit (proportional-odds) model.
 
     Wraps ``statsmodels.miscmodels.ordinal_model.OrderedModel`` with the
@@ -329,11 +347,18 @@ def ologit(formula: str, data: pd.DataFrame, *, vcov: str | None = None) -> Orde
     result = _fit_ordered(
         formula, data, distr="logit",
         cov_type={"iid": "nonrobust"}.get(vcov_token, vcov_token),
+        collinear=collinear,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
 
 
-def oprobit(formula: str, data: pd.DataFrame, *, vcov: str | None = None) -> OrderedResult:
+def oprobit(
+    formula: str,
+    data: pd.DataFrame,
+    *,
+    vcov: str | None = None,
+    collinear: str = "drop",
+) -> OrderedResult:
     """Estimate an ordered probit model.
 
     Wraps ``statsmodels.miscmodels.ordinal_model.OrderedModel`` with the
@@ -365,5 +390,6 @@ def oprobit(formula: str, data: pd.DataFrame, *, vcov: str | None = None) -> Ord
     result = _fit_ordered(
         formula, data, distr="probit",
         cov_type={"iid": "nonrobust"}.get(vcov_token, vcov_token),
+        collinear=collinear,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)

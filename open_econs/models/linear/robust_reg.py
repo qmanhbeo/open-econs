@@ -43,6 +43,7 @@ from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.convention import resolve_convention
 from open_econs.core.tidy import stata_table
+from open_econs.errors import SpecificationError
 
 
 def _psi_bisquare(u: np.ndarray, c: float = 4.685) -> np.ndarray:
@@ -531,7 +532,7 @@ def robust_reg(
     )
 
     if method not in ("mm", "huber"):
-        raise ValueError(
+        raise SpecificationError(
             f"method must be 'mm' or 'huber', got {method!r}."
         )
 

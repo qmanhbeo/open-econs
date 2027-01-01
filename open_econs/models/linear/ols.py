@@ -10,6 +10,9 @@ from open_econs._internal import pyfixest_compat as _pfc
 from open_econs.core.results import OLSResult
 from open_econs.core.cov_type import validate_cov_type
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs._internal.collinear import check_collinear_arg, drop_collinear
+from open_econs.core.meta import stamp_n_dropped, stamp_omitted
+from open_econs.errors import DataError, RowsDroppedWarning, SpecificationError
 
 
 def ols(
@@ -22,6 +25,7 @@ def ols(
     lags: int | None = None,
     time: str | None = None,
     hac_adjust: bool = False,
+    collinear: str = "drop",
 ) -> OLSResult:
     """Estimate an ordinary least-squares or weighted least-squares regression.
 
@@ -49,6 +53,12 @@ def ols(
     time : str, optional
         Column with the time index used to order observations for Newey-West
         HAC (or the panel time id when combined with *cluster*).
+    collinear : {"drop", "raise"}, default "drop"
+        What to do with a regressor that is an exact linear combination of
+        earlier ones.  ``"drop"`` omits it, as Stata ``regress`` and R
+        ``lm``/fixest do, warns with :class:`~open_econs.errors.CollinearityWarning`
+        and lists it in ``result.omitted``; ``"raise"`` stops with
+        :class:`~open_econs.errors.CollinearityError`.
     hac_adjust : bool, default False
         Degrees-of-freedom correction for Newey-West HAC standard errors.
 
@@ -126,8 +136,9 @@ def ols(
         lags=lags,
         time=time,
         hac_adjust=hac_adjust,
+        collinear=collinear,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
 
 
 def _ols_fit(
@@ -139,7 +150,9 @@ def _ols_fit(
     lags: int | None = None,
     time: str | None = None,
     hac_adjust: bool = False,
+    collinear: str = "drop",
 ) -> OLSResult:
+    check_collinear_arg(collinear, "ols()")
     cov_type = validate_cov_type(
         cov_type,
         accepted={"nonrobust", "HC0", "HC1", "HC2", "HC3", "HAC"},
@@ -179,7 +192,7 @@ def _ols_fit(
     if dropped > 0:
         from open_econs._internal.errors import rows_dropped_warning
         import warnings as _w
-        _w.warn(rows_dropped_warning(dropped, original_n, cols_with_nas), RuntimeWarning, stacklevel=3)
+        _w.warn(rows_dropped_warning(dropped, original_n, cols_with_nas), RowsDroppedWarning, stacklevel=3)
 
     if len(yy) == 0:
         from open_econs._internal.errors import empty_data_error
@@ -190,6 +203,9 @@ def _ols_fit(
     else:
         stored_spec = None
 
+    if XX.shape[0] < XX.shape[1]:
+        raise errors.too_few_observations_error(XX.shape[0], XX.shape[1])
+    XX, omitted = drop_collinear(XX, collinear=collinear, estimator="ols()")
     _check_collinearity(XX)
 
     clusters = list(cluster) if isinstance(cluster, (list, tuple)) else None
@@ -197,7 +213,7 @@ def _ols_fit(
     use_hac = cov_type == "HAC"
 
     if use_hac:
-        return _ols_hac_path(
+        return stamp_omitted(_ols_hac_path(
             formula=formula,
             formula_obj=formula_obj,
             model_spec=model_spec,
@@ -214,11 +230,11 @@ def _ols_fit(
             call=call,
             rhs_formula=rhs_formula,
             stored_spec=stored_spec,
-        )
+        ), omitted)
 
     if multiway:
         assert clusters is not None
-        return _ols_multiway_cluster_path(
+        return stamp_omitted(_ols_multiway_cluster_path(
             formula=formula,
             XX=XX,
             yy=yy,
@@ -230,9 +246,9 @@ def _ols_fit(
             call=call,
             rhs_formula=rhs_formula,
             stored_spec=stored_spec,
-        )
+        ), omitted)
 
-    return _ols_pyfixest_path(
+    return stamp_omitted(_ols_pyfixest_path(
         formula=formula,
         XX=XX,
         yy=yy,
@@ -246,7 +262,8 @@ def _ols_fit(
         call=call,
         rhs_formula=rhs_formula,
         stored_spec=stored_spec,
-    )
+        omitted=omitted,
+    ), omitted)
 
 
 reg = ols
@@ -267,6 +284,7 @@ def _ols_pyfixest_path(
     call: dict[str, Any],
     rhs_formula: str,
     stored_spec: Any,
+    omitted: tuple[str, ...] = (),
 ) -> OLSResult:
     """Run OLS through pyfixest and translate to OLSResult."""
     import pyfixest as pf
@@ -286,6 +304,16 @@ def _ols_pyfixest_path(
 
     has_intercept = "Intercept" in XX.columns
 
+    # With omitted (collinear) columns, pyfixest must see exactly the kept
+    # columns of XX.  Factor columns such as ``C(g)[T.b]`` are not valid
+    # formula terms, so fit on safe aliases and map the names back.
+    alias: dict[str, str] = {}
+    if omitted and _has_formulaic_factors:
+        _has_formulaic_factors = False
+        alias = {
+            c: f"_oe_x{i}" for i, c in enumerate(XX.columns) if c != "Intercept"
+        }
+
     if _has_formulaic_factors:
         # Pass the original formula through to pyfixest.  Build `work` from
         # the original data columns (pyfixest will re-expand C() itself).
@@ -300,14 +328,14 @@ def _ols_pyfixest_path(
         # disagree on `- 1` (no intercept) handling. Building from XX.columns
         # is the same proven pattern fe.py uses — it guarantees pyfixest sees
         # exactly the columns that formulaic already produced.
-        x_part = " + ".join(c for c in XX.columns if c != "Intercept")
+        x_part = " + ".join(alias.get(c, c) for c in XX.columns if c != "Intercept")
         pf_fml = f"{y_name} ~ {x_part}"
         if not has_intercept:
             pf_fml += " - 1"
         # Build work from XX columns (post-formulaic model matrix).
         work = pd.DataFrame(index=XX.index)
         for c in XX.columns:
-            work[c] = XX[c].values
+            work[alias.get(c, c)] = XX[c].values
         work[y_name] = yy.values.ravel()
 
     # Merge in additional columns (cluster, weights) from data when needed.
@@ -345,12 +373,12 @@ def _ols_pyfixest_path(
         else:
             w_arr = np.asarray(weights, dtype=float)
             if len(w_arr) != original_n:
-                raise ValueError(
+                raise DataError(
                     f"weights array length ({len(w_arr)}) does not match data rows ({original_n})"
                 )
             w_arr = w_arr[XX.index]
         if np.any(w_arr < 0):
-            raise ValueError("Weights must be non-negative.")
+            raise SpecificationError("Weights must be non-negative.")
         work["_oe_weights"] = w_arr
         pf_kwargs["weights"] = "_oe_weights"
 
@@ -384,13 +412,18 @@ def _ols_pyfixest_path(
             stored_spec=stored_spec,
         )
 
-    coef_dict = fit.coef().to_dict()
-    se_dict = fit.se().to_dict()
-    tstat_dict = fit.tstat().to_dict()
-    pvalue_dict = fit.pvalue().to_dict()
-    ci_df = fit.confint()
+    back = {v: k for k, v in alias.items()}
+    coef_dict = {back.get(k, k): v for k, v in fit.coef().to_dict().items()}
+    se_dict = {back.get(k, k): v for k, v in fit.se().to_dict().items()}
+    tstat_dict = {back.get(k, k): v for k, v in fit.tstat().to_dict().items()}
+    pvalue_dict = {back.get(k, k): v for k, v in fit.pvalue().to_dict().items()}
+    ci_df = fit.confint().rename(index=back)
 
     all_columns = list(XX.columns)
+    missing = [c for c in all_columns if c not in coef_dict]
+    if missing:
+        # XX is full rank here, so pyfixest should keep every column.
+        raise errors.singular_matrix_error()
     n_cols = len(all_columns)
     coef_arr = np.array([coef_dict.get(c, 0.0) for c in all_columns])
     se_arr = np.array([se_dict.get(c, np.nan) for c in all_columns])
@@ -584,7 +617,7 @@ def _ols_hac_path(
     y_arr = yy.values.ravel()
 
     if lags is None:
-        raise ValueError("Newey-West HAC requires `lags` (e.g. lags=1).")
+        raise SpecificationError("Newey-West HAC requires `lags` (e.g. lags=1).")
 
     fitted = sm.OLS(y_arr, XX.values).fit(cov_type="nonrobust")
     coef_arr = fitted.params

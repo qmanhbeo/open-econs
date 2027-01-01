@@ -10,6 +10,7 @@ from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.results import OLSResult
 from open_econs.core.tidy import stata_table
+from open_econs.errors import SpecificationError
 
 
 class RandomEffectsResult(BaseModel):
@@ -589,7 +590,7 @@ def _hausman_test(
     re_coefs = re_result.coefficients
     common = sorted(set(fe_coefs.index) & set(re_coefs.index))
     if not common:
-        raise ValueError(
+        raise SpecificationError(
             "No common coefficients between the FE and RE results to compare. "
             "Ensure both were estimated on the same covariates."
         )

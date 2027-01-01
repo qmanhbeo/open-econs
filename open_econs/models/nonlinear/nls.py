@@ -50,9 +50,11 @@ from open_econs._version import __version__
 from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs.core.meta import stamp_n_dropped
 from open_econs.core.cov import white_cov
 from open_econs.core.cov_type import validate_cov_type
 from open_econs.core.tidy import stata_table
+from open_econs.errors import DataError, SpecificationError
 
 
 class NLSResult(BaseModel):
@@ -282,7 +284,7 @@ def nls(
         time=time,
         **solver_kwargs,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
 
 
 def _nls_fit(
@@ -310,29 +312,29 @@ def _nls_fit(
     # ── covariance / cluster / HAC argument validation ──────────────
     if cov_type == "cluster":
         if cluster is None:
-            raise ValueError("cluster= must be provided when cov_type='cluster'.")
+            raise SpecificationError("cluster= must be provided when cov_type='cluster'.")
         clusters = [cluster] if isinstance(cluster, str) else list(cluster)
         for c in clusters:
             if c not in data.columns:
                 raise errors.cluster_column_error(c, data.columns.tolist())
     elif cluster is not None:
-        raise ValueError("cluster= is only used when cov_type='cluster'.")
+        raise SpecificationError("cluster= is only used when cov_type='cluster'.")
     if cov_type == "HAC" and max_lags is None:
-        raise ValueError("max_lags= must be provided when cov_type='HAC'.")
+        raise SpecificationError("max_lags= must be provided when cov_type='HAC'.")
     if time is not None and time not in data.columns:
         raise errors.missing_column_error(time, data.columns.tolist())
 
     if not isinstance(start_values, dict) or len(start_values) == 0:
-        raise ValueError("start_values must be a non-empty dict of param_name -> value.")
+        raise SpecificationError("start_values must be a non-empty dict of param_name -> value.")
 
     # ── formula parsing ─────────────────────────────────────────────
     if "~" not in formula:
-        raise ValueError("formula must be two-sided, e.g. 'y ~ a * exp(-b * x) + c'.")
+        raise SpecificationError("formula must be two-sided, e.g. 'y ~ a * exp(-b * x) + c'.")
     lhs, rhs = formula.split("~", 1)
     y_name = lhs.strip()
     rhs = rhs.strip()
     if not y_name:
-        raise ValueError("formula LHS (dependent variable) is empty.")
+        raise SpecificationError("formula LHS (dependent variable) is empty.")
     if y_name not in data.columns:
         raise errors.missing_column_error(y_name, data.columns.tolist())
 
@@ -343,14 +345,14 @@ def _nls_fit(
             evaluate=True,
         )
     except Exception as e:  # pragma: no cover - defensive
-        raise ValueError(f"Could not parse RHS expression {rhs!r}: {e}") from e
+        raise SpecificationError(f"Could not parse RHS expression {rhs!r}: {e}") from e
 
     # Classify every free symbol as parameter / data / error.
     sym_by_name = {str(s): s for s in expr.free_symbols}
     param_names: list[str] = list(start_values.keys())
     for name in param_names:
         if name not in sym_by_name:
-            raise ValueError(
+            raise SpecificationError(
                 f"Parameter '{name}' in start_values does not appear in the RHS "
                 f"expression {rhs!r}."
             )
@@ -359,7 +361,7 @@ def _nls_fit(
         is_param = name in start_values
         is_data = name in data.columns
         if is_param and is_data:
-            raise ValueError(
+            raise SpecificationError(
                 f"Symbol '{name}' is both a parameter (in start_values) and a "
                 f"data column. Rename one to disambiguate -- the estimator will "
                 f"not guess which you meant."
@@ -369,7 +371,7 @@ def _nls_fit(
         if is_data:
             data_names.append(name)
         else:
-            raise ValueError(
+            raise SpecificationError(
                 f"Symbol '{name}' is neither a key in start_values nor a column "
                 f"in data -- likely a typo. RHS symbols must be parameters "
                 f"(in start_values) or data columns."
@@ -390,7 +392,7 @@ def _nls_fit(
     n_obs = int(len(y_arr))
     k = len(param_names)
     if n_obs <= k:
-        raise ValueError(
+        raise DataError(
             f"Not enough non-missing observations ({n_obs}) to estimate "
             f"{k} parameters."
         )
@@ -440,7 +442,7 @@ def _nls_fit(
     # ── solve ───────────────────────────────────────────────────────
     fit_kwargs = dict(solver_kwargs)
     if "jac" in fit_kwargs:
-        raise ValueError(
+        raise SpecificationError(
             "Pass jac via the analytic differentiator; do not set jac= in "
             "solver_kwargs."
         )

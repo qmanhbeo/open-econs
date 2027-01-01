@@ -9,10 +9,12 @@ import pandas as pd
 from open_econs._version import __version__
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs.core.meta import stamp_n_dropped
 from open_econs._internal import errors
 from open_econs.core.base import BaseModel
 from open_econs.core.cov_type import validate_cov_type
 from open_econs.core.tidy import stata_table
+from open_econs.errors import DataError, RowsDroppedWarning, SpecificationError
 
 
 class DiDResult(BaseModel):
@@ -198,7 +200,7 @@ def did(
         time=time,
         hac_adjust=hac_adjust,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
 
 
 def _did_fit(
@@ -261,7 +263,7 @@ def _did_fit(
                 dropped, original_n,
                 errors.columns_with_missing(data, formula_obj.required_variables),
             ),
-            RuntimeWarning, stacklevel=3,
+            RowsDroppedWarning, stacklevel=3,
         )
 
     if len(yy) == 0:
@@ -281,7 +283,7 @@ def _did_fit(
         elif f"{post}:{treatment}" in XX.columns:
             did_term = f"{post}:{treatment}"
         else:
-            raise ValueError(
+            raise SpecificationError(
                 f"Interaction term '{treatment}:{post}' not found in design matrix. "
                 f"Available columns: {list(XX.columns)}"
             )
@@ -292,11 +294,11 @@ def _did_fit(
 
     if use_hac:
         if lags is None:
-            raise ValueError(
+            raise SpecificationError(
                 "Newey-West HAC requires `lags` (e.g. lags=1)."
             )
         if time is None:
-            raise ValueError(
+            raise SpecificationError(
                 "Newey-West HAC requires `time` (the time dimension used "
                 "as the Newey-West period index)."
             )
@@ -566,7 +568,7 @@ def event_study(
         time=time,
         hac_adjust=hac_adjust,
     )
-    return stamp_vcov(result, vcov_token)
+    return stamp_n_dropped(stamp_vcov(result, vcov_token), data)
 
 
 def _event_study_fit(
@@ -612,7 +614,7 @@ def _event_study_fit(
     if event_col not in data.columns:
         unique_times = sorted(data[post].unique())
         periods = [t - omitted_period for t in unique_times]
-        raise ValueError(
+        raise DataError(
             f"Column '{event_col}' not found in data. "
             f"For event-study, create a column '{event_col}' indicating "
             f"periods relative to treatment (e.g., -2, -1, 0, 1, 2...). "
@@ -661,7 +663,7 @@ def _event_study_fit(
                 dropped, original_n,
                 errors.columns_with_missing(data, formula_obj.required_variables),
             ),
-            RuntimeWarning, stacklevel=3,
+            RowsDroppedWarning, stacklevel=3,
         )
 
     if len(yy) == 0:
@@ -675,7 +677,7 @@ def _event_study_fit(
 
     event_cols = [c for c in XX.columns if c.startswith(f"C({treatment}_event_cat,")]
     if not event_cols:
-        raise ValueError("No event-time indicators found in design matrix.")
+        raise DataError("No event-time indicators found in design matrix.")
 
     import statsmodels.api as sm
 
@@ -683,11 +685,11 @@ def _event_study_fit(
 
     if use_hac:
         if lags is None:
-            raise ValueError(
+            raise SpecificationError(
                 "Newey-West HAC requires `lags` (e.g. lags=1)."
             )
         if time is None:
-            raise ValueError(
+            raise SpecificationError(
                 "Newey-West HAC requires `time` (the time dimension used "
                 "as the Newey-West period index)."
             )

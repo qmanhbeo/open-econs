@@ -2,6 +2,16 @@ from __future__ import annotations
 
 from ._version import __version__
 from ._internal.errors import VcovTypeNotSupportedError
+from .errors import (
+    CollinearityError,
+    CollinearityWarning,
+    ConventionWarning,
+    ConvergenceError,
+    DataError,
+    OpenEconsError,
+    RowsDroppedWarning,
+    SpecificationError,
+)
 from .models.linear.ols import ols
 from .models.linear.quantile import quantile_reg, QuantileResult
 from .models.decomposition.oaxaca import oaxaca
@@ -66,6 +76,9 @@ __all__ = [
     "did_sa", "SaDiDResult",
     "placebo_space", "placebo_time",
     "robust_reg", "RobustRegResult", "VcovTypeNotSupportedError",
+    "OpenEconsError", "SpecificationError", "DataError", "CollinearityError",
+    "ConvergenceError", "RowsDroppedWarning", "CollinearityWarning",
+    "ConventionWarning",
     "PanelContext", "TimeSeriesContext", "__version__",
     "adf", "pp", "kpss", "dfgls", "zivot_andrews",
     "garch", "arima", "arma",

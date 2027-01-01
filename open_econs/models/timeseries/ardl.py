@@ -42,6 +42,7 @@ from open_econs.models.timeseries.results import (
 )
 
 from statsmodels.tsa.ardl import ARDL, UECM, ardl_select_order as _sm_select_order
+from open_econs.errors import SpecificationError
 
 
 # PSS (2001) case -> statsmodels trend string.
@@ -368,9 +369,9 @@ def bounds_test(
         support 0.10, 0.05, 0.025 and 0.01.
     """
     if case not in (1, 2, 3, 4, 5):
-        raise ValueError(f"case must be 1-5, got {case}")
+        raise SpecificationError(f"case must be 1-5, got {case}")
     if cv_vintage not in ("pss2001", "statsmodels"):
-        raise ValueError(
+        raise SpecificationError(
             f"cv_vintage must be 'pss2001' or 'statsmodels', got {cv_vintage!r}"
         )
 

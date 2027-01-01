@@ -8,9 +8,14 @@ import pandas as pd
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.convention import resolve_convention, stamp_convention
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
+import warnings as _warnings
+
+from open_econs._internal.collinear import check_collinear_arg, report_omitted
+from open_econs.core.meta import stamp_n_dropped, stamp_omitted
 from open_econs._internal import errors
 from open_econs._internal import pyfixest_compat as _pfc
 from open_econs.core.results import CountResult
+from open_econs.errors import RowsDroppedWarning, SpecificationError
 
 
 def poisson(
@@ -26,6 +31,7 @@ def poisson(
     offset: str | None = None,
     weights: str | None = None,
     separation_check: list[str] | None = None,
+    collinear: str = "drop",
 ) -> CountResult:
     """Estimate a Poisson pseudo-maximum-likelihood (PPML) fixed-effects model.
 
@@ -121,8 +127,9 @@ def poisson(
         offset=offset,
         weights=weights,
         separation_check=separation_check,
+        collinear=collinear,
     )
-    return stamp_convention(stamp_vcov(result, vcov_token), _conv)
+    return stamp_n_dropped(stamp_convention(stamp_vcov(result, vcov_token), _conv), data)
 
 
 def _poisson_fit(
@@ -137,7 +144,9 @@ def _poisson_fit(
     offset: str | None = None,
     weights: str | None = None,
     separation_check: list[str] | None = None,
+    collinear: str = "drop",
 ) -> CountResult:
+    check_collinear_arg(collinear, "poisson()")
     call = _capture_call(
         formula=formula, fixed_effects=fixed_effects, entity=entity, time=time,
         cluster=cluster, cov_type=cov_type, vcov_backend=vcov_backend,
@@ -145,18 +154,18 @@ def _poisson_fit(
     )
 
     if vcov_backend not in ("fixest", "stata"):
-        raise ValueError(
+        raise SpecificationError(
             f"vcov_backend must be 'fixest' or 'stata', got {vcov_backend!r}."
         )
     if cov_type not in ("nonrobust", "HC1"):
-        raise ValueError(
+        raise SpecificationError(
             f"poisson() supports cov_type in {{'nonrobust', 'HC1'}}, got "
             f"{cov_type!r}. Use cluster=... for cluster-robust SEs."
         )
 
     # ---- validate FE specification ----
     if fixed_effects is not None and (entity is not None or time is not None):
-        raise ValueError(
+        raise SpecificationError(
             "Pass either fixed_effects= OR entity=/time=, not both. "
             "fixed_effects= takes precedence and ignores entity=/time=."
         )
@@ -169,7 +178,7 @@ def _poisson_fit(
         if time is not None:
             fe_parts.append(time)
     if not fe_parts:
-        raise ValueError(
+        raise SpecificationError(
             "poisson() requires fixed effects: pass fixed_effects= or "
             "entity=/time=. (Pooled Poisson without FE is out of scope.)"
         )
@@ -203,7 +212,7 @@ def _poisson_fit(
             errors.rows_dropped_warning(
                 dropped, original_n, errors.columns_with_missing(data, used_cols),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
     if len(work) == 0:
@@ -232,15 +241,19 @@ def _poisson_fit(
     else:
         pf_ssc = pf.ssc()
 
-    fit = pf.fepois(
-        pf_fml,
-        data=work,
-        vcov=pf_vcov,
-        offset=offset,
-        weights=weights,
-        ssc=pf_ssc,
-        separation_check=separation_check,
-    )
+    # pyfixest drops regressors collinear with others or absorbed by the
+    # fixed effects; open-econs reports them itself.
+    with _warnings.catch_warnings():
+        _warnings.filterwarnings("ignore", message=r".*collinear.*")
+        fit = pf.fepois(
+            pf_fml,
+            data=work,
+            vcov=pf_vcov,
+            offset=offset,
+            weights=weights,
+            ssc=pf_ssc,
+            separation_check=separation_check,
+        )
 
     # pyfixest drops observations it finds separated (e.g. every outcome in a
     # fixed-effect group is zero), as ppmlhdfe does.  Rows are dropped by
@@ -256,7 +269,9 @@ def _poisson_fit(
     pvalue_dict = fit.pvalue().to_dict()
     ci_df = fit.confint()
 
-    cols = [str(c) for c in x_terms]
+    omitted = tuple(str(c) for c in x_terms if str(c) not in coef_dict)
+    report_omitted(omitted, collinear=collinear, estimator="poisson()")
+    cols = [str(c) for c in x_terms if str(c) in coef_dict]
 
     coef_arr = np.array([coef_dict.get(c, np.nan) for c in cols])
     se_arr = np.array([se_dict.get(c, np.nan) for c in cols])
@@ -326,7 +341,7 @@ def _poisson_fit(
         _cov=_cov,
         _fit=fit,
     )
-    return result
+    return stamp_omitted(result, omitted)
 
 
 def _count_absorbed_dof(df: pd.DataFrame, fe_cols: list[str]) -> int:

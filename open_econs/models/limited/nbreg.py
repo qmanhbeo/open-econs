@@ -38,9 +38,12 @@ from scipy.optimize import minimize, minimize_scalar
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.convention import resolve_convention, stamp_convention
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs._internal.collinear import check_collinear_arg, find_collinear, report_omitted, within
+from open_econs.core.meta import stamp_n_dropped, stamp_omitted
 from open_econs._internal import errors
 from open_econs.core.results import NegBinResult
 from open_econs.core.cov_type import validate_cov_type
+from open_econs.errors import RowsDroppedWarning, SpecificationError
 
 
 def nbreg(
@@ -54,6 +57,7 @@ def nbreg(
     convention: str = "stata",
     offset: str | None = None,
     weights: str | None = None,
+    collinear: str = "drop",
 ) -> NegBinResult:
     """Estimate a negative binomial regression (NB1 / NB2).
 
@@ -138,8 +142,9 @@ def nbreg(
         vcov_backend={"stata": "stata", "r": "fixest"}[_conv],
         offset=offset,
         weights=weights,
+        collinear=collinear,
     )
-    return stamp_convention(stamp_vcov(result, vcov_token), _conv)
+    return stamp_n_dropped(stamp_convention(stamp_vcov(result, vcov_token), _conv), data)
 
 
 def _nbreg_fit(
@@ -152,7 +157,9 @@ def _nbreg_fit(
     vcov_backend: str = "fixest",
     offset: str | None = None,
     weights: str | None = None,
+    collinear: str = "drop",
 ) -> NegBinResult:
+    check_collinear_arg(collinear, "nbreg()")
     call = _capture_call(
         formula=formula, fixed_effects=fixed_effects, cluster=cluster,
         cov_type=cov_type, dispersion=dispersion, vcov_backend=vcov_backend,
@@ -160,7 +167,7 @@ def _nbreg_fit(
     )
 
     if vcov_backend not in ("fixest", "stata"):
-        raise ValueError(
+        raise SpecificationError(
             f"vcov_backend must be 'fixest' or 'stata', got {vcov_backend!r}."
         )
     cov_type = validate_cov_type(
@@ -169,7 +176,7 @@ def _nbreg_fit(
         estimator="nbreg()",
     )
     if dispersion not in ("const", "mean", "const_stata"):
-        raise ValueError(
+        raise SpecificationError(
             f"dispersion must be 'const' (NB2), 'mean' (NB1), or "
             f"'const_stata' (Stata nbreg, dispersion(constant)), got "
             f"{dispersion!r}."
@@ -211,7 +218,7 @@ def _nbreg_fit(
             errors.rows_dropped_warning(
                 dropped, original_n, errors.columns_with_missing(data, used_cols),
             ),
-            RuntimeWarning,
+            RowsDroppedWarning,
             stacklevel=3,
         )
     if len(work) == 0:
@@ -219,10 +226,21 @@ def _nbreg_fit(
             original_n, dropped, errors.columns_with_missing(data, used_cols),
         )
 
+    # Omit regressors collinear with earlier ones (or, with fixed effects,
+    # absorbed by them), as Stata nbreg and R fixest::fenegbin do.
+    Xdf = work[list(x_terms)].astype(float)
+    if fe_parts:
+        _omit = find_collinear(within(Xdf, [work[c].values for c in fe_parts]), ref=Xdf)
+    else:
+        _omit = [o for o in find_collinear(Xdf.assign(Intercept=1.0)[["Intercept", *Xdf.columns]]) if o != "Intercept"]
+    report_omitted(_omit, collinear=collinear, estimator="nbreg()")
+    omitted = tuple(_omit)
+    x_terms = [c for c in x_terms if c not in omitted]
+
     y = work[lhs].astype(float).values
     X = work[x_terms].astype(float).values
     if X.shape[1] == 0:
-        raise ValueError("nbreg() requires at least one regressor in the RHS.")
+        raise SpecificationError("nbreg() requires at least one regressor in the RHS.")
     # Pooled NB includes an intercept; with FE absorbed the intercept is
     # collinear with the FE and is omitted (matches R fixest::fenegbin).
     if has_fe:
@@ -284,7 +302,7 @@ def _nbreg_fit(
         if cluster is not None else cov_type
     )
 
-    return NegBinResult(
+    return stamp_omitted(NegBinResult(
         formula=formula,
         rhs_formula=rhs_formula,
         nobs=n,
@@ -316,7 +334,7 @@ def _nbreg_fit(
         _off=off,
         _wts=wts,
         _has_fe=has_fe,
-    )
+    ), omitted)
 
 
 # --------------------------------------------------------------------------- #
@@ -426,7 +444,7 @@ def _nb_deviance(y: np.ndarray, mu: np.ndarray, alpha: float, dispersion: str) -
                 0.0,
             )
             return float(2.0 * np.sum(ll_sat - ll_mod))
-        raise ValueError(f"unknown dispersion: {dispersion}")
+        raise SpecificationError(f"unknown dispersion: {dispersion}")
 
 
 # --------------------------------------------------------------------------- #

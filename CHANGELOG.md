@@ -86,6 +86,39 @@ This part covers standard errors.
   `y ~ 1 | x ~ z`. The dict-returning `OLSResult.diagnostics()`; use
   `diagnostics_table()`.
 
+### 2.0 (breaking): typed errors, collinear regressors, result metadata
+
+- **Typed errors and warnings** in `oe` (and `open_econs.errors`):
+  `SpecificationError` and `DataError` (both `ValueError`),
+  `CollinearityError` and `ConvergenceError` (both `RuntimeError`), all
+  under `OpenEconsError`; `RowsDroppedWarning` (a `RuntimeWarning`),
+  `CollinearityWarning` and `ConventionWarning`. Existing `except
+  ValueError` / `except RuntimeError` clauses still catch them. One
+  exception moves: "Too few observations" is now a `DataError` (was a
+  `RuntimeError`).
+- **Collinear regressors are omitted, as Stata and R do.** `ols`, `fe`,
+  `logit`, `probit`, `mlogit`, `poisson`, `nbreg`, `tobit`, `ologit`,
+  `oprobit` and `quantile_reg` keep regressors in formula order and omit a
+  later one that is an exact linear combination of earlier ones (or, with
+  fixed effects, absorbed by them). They warn with `CollinearityWarning`,
+  list the names in `result.omitted` and in `summary()`, and
+  `collinear="raise"` stops with `CollinearityError` instead.
+  `iv` and `gmm` raise `CollinearityError` naming the collinear regressors
+  or instruments.
+- **Fix: collinear regressors no longer give wrong numbers or crashes.**
+  `nbreg`, `tobit`, `quantile_reg` and `gmm` returned arbitrary
+  coefficients for an unidentified model without any message; `fe` and
+  `poisson` failed with an unrelated pandas error when pyfixest dropped a
+  regressor; `ols`, `logit`, `probit` and `mlogit` refused the model.
+- **Fix: `logit`, `probit` and `mlogit` raise `ConvergenceError`** when the
+  likelihood maximisation stops before converging. They used to return the
+  last iterate with only statsmodels' warning, where Stata stops with
+  "convergence not achieved".
+- **Result metadata:** every result has `omitted` (a tuple, empty when
+  nothing was dropped), `n_dropped` (rows of `data` the fit did not use, for
+  the formula estimators; `None` elsewhere) and `convention` (`"stata"` /
+  `"r"` where `convention=` exists, `None` elsewhere).
+
 ### Dependencies
 
 Works with current pyfixest, statsmodels and arch releases. No API changes,

@@ -30,7 +30,10 @@ from open_econs.core.base import BaseModel
 from open_econs.core.call_capture import capture_call as _capture_call
 from open_econs.core.convention import resolve_convention, stamp_convention
 from open_econs.core.vcov import resolve_vcov, stamp_vcov
+from open_econs._internal.collinear import check_collinear_arg, drop_collinear
+from open_econs.core.meta import stamp_n_dropped, stamp_omitted
 from open_econs.core.tidy import stata_table
+from open_econs.errors import RowsDroppedWarning, SpecificationError
 
 
 def quantile_reg(
@@ -43,6 +46,7 @@ def quantile_reg(
     seed: int | np.random.Generator | None = None,
     convention: str = "stata",
     vcov: str | None = None,
+    collinear: str = "drop",
 ) -> "QuantileResult":
     """Estimate a quantile (including median) regression.
 
@@ -131,8 +135,9 @@ def quantile_reg(
         seed=seed,
         se_method={"stata": "stata", "r": "ker"}[_conv],
         cov_type=_internal_cov,
+        collinear=collinear,
     )
-    return stamp_convention(stamp_vcov(result, vcov_token), _conv)
+    return stamp_n_dropped(stamp_convention(stamp_vcov(result, vcov_token), _conv), data)
 
 
 def _quantile_reg_fit(
@@ -144,24 +149,26 @@ def _quantile_reg_fit(
     seed: int | np.random.Generator | None = None,
     se_method: str = "stata",
     cov_type: str = "nonrobust",
+    collinear: str = "drop",
 ) -> "QuantileResult":
+    check_collinear_arg(collinear, "quantile_reg()")
     call = _capture_call(
         formula=formula, tau=tau, method=method, reps=reps, seed=seed,
         se_method=se_method, cov_type=cov_type,
     )
 
     if not (0.0 < tau < 1.0):
-        raise ValueError(f"tau must be strictly between 0 and 1, got {tau!r}.")
+        raise SpecificationError(f"tau must be strictly between 0 and 1, got {tau!r}.")
     if method not in ("qreg", "sqreg", "bsqreg"):
-        raise ValueError(
+        raise SpecificationError(
             f"method must be one of {{'qreg', 'sqreg', 'bsqreg'}}, got {method!r}."
         )
     if se_method not in ("stata", "ker"):
-        raise ValueError(
+        raise SpecificationError(
             f"se_method must be one of {{'stata', 'ker'}}, got {se_method!r}."
         )
     if cov_type != "nonrobust":
-        raise ValueError(
+        raise SpecificationError(
             f"quantile_reg() supports cov_type='nonrobust' only, got {cov_type!r}. "
             "The sparsity/kernel sandwich (se_method=) and the bootstrap "
             "(method='bsqreg'/'sqreg') already provide the appropriate VCE."
@@ -185,7 +192,7 @@ def _quantile_reg_fit(
     XX = model_spec.rhs if hasattr(model_spec, "rhs") else model_spec
     yy = model_spec.lhs if hasattr(model_spec, "lhs") else None
     if yy is None:
-        raise ValueError("quantile_reg() requires a two-sided formula 'y ~ x'.")
+        raise SpecificationError("quantile_reg() requires a two-sided formula 'y ~ x'.")
 
     original_n = len(data)
     dropped = original_n - len(yy)
@@ -197,13 +204,14 @@ def _quantile_reg_fit(
         import warnings as _w
         _w.warn(
             errors.rows_dropped_warning(dropped, original_n, cols_with_nas),
-            RuntimeWarning, stacklevel=3,
+            RowsDroppedWarning, stacklevel=3,
         )
     if len(yy) == 0:
         raise errors.empty_data_error(original_n, dropped, cols_with_nas)
 
     stored_spec = model_spec.model_spec.rhs if hasattr(model_spec, "model_spec") else None
 
+    XX, omitted = drop_collinear(XX, collinear=collinear, estimator="quantile_reg()")
     cols = [str(c) for c in XX.columns]
     X = XX.values.astype(float)
     y = yy.values.ravel().astype(float)
@@ -258,7 +266,7 @@ def _quantile_reg_fit(
         model_spec=stored_spec,
         _cov=pd.DataFrame(cov, index=cols, columns=cols),
     )
-    return result
+    return stamp_omitted(result, omitted)
 
 
 # ── solver ──────────────────────────────────────────────────────────────────
@@ -499,12 +507,14 @@ class QuantileResult(BaseModel):
             if self._model_spec is not None:
                 matrices = self._model_spec.get_model_matrix(newdata, na_action="drop")
                 XX = matrices.rhs if hasattr(matrices, "rhs") else matrices
+                XX = self._drop_omitted(XX)
             else:
                 from formulaic import Formula
                 matrices = Formula(self.rhs_formula).get_model_matrix(
                     newdata, na_action="drop"
                 )
                 XX = matrices.rhs if hasattr(matrices, "rhs") else matrices
+                XX = self._drop_omitted(XX)
         except Exception as e:
             msg = str(e)
             if "not present in the dataset" in msg or "is not present" in msg:

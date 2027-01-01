@@ -109,9 +109,19 @@ def test_predict_with_C_factor(df_categorical):
     assert len(r.predict(df_categorical[["education", "region"]].head(3))) == 3
 
 
-def test_collinearity_raises(df_collinear):
-    with pytest.raises(RuntimeError, match="Singular design matrix"):
-        oe.ols("y ~ x + x_dup", data=df_collinear)
+def test_collinear_regressor_dropped_like_stata(df_collinear):
+    # Stata regress / R lm keep the earlier regressor and omit the later one.
+    with pytest.warns(oe.CollinearityWarning, match=r"\[x_dup\]"):
+        r = oe.ols("y ~ x + x_dup", data=df_collinear)
+    assert r.omitted == ("x_dup",)
+    assert list(r.coefficients.index) == ["Intercept", "x"]
+    ref = oe.ols("y ~ x", data=df_collinear)
+    npt.assert_allclose(r.coefficients.values, ref.coefficients.values, rtol=0, atol=1e-12)
+    npt.assert_allclose(r.std_errors.values, ref.std_errors.values, rtol=0, atol=1e-12)
+    npt.assert_allclose(r.predict(df_collinear).values, ref.predict(df_collinear).values, atol=1e-12)
+    assert ref.omitted == ()
+    with pytest.raises(oe.CollinearityError, match=r"\[x_dup\]"):
+        oe.ols("y ~ x + x_dup", data=df_collinear, collinear="raise")
 
 
 def test_wls_matches_statsmodels(df_ols):
