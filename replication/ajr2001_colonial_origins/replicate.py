@@ -1,8 +1,8 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["open-econs @ git+https://github.com/qmanhbeo/open-econs@21259ec"]
+# dependencies = ["verimetrics>=2.0.0,<3"]
 # ///
-"""Replicate Table 4 of Acemoglu, Johnson & Robinson (2001) with open-econs.
+"""Replicate Table 4 of Acemoglu, Johnson & Robinson (2001) with verimetrics.
 
 "The Colonial Origins of Comparative Development: An Empirical Investigation",
 American Economic Review 91(5), 1369-1401.
@@ -22,7 +22,7 @@ from urllib.request import urlopen
 
 import pandas as pd
 
-import open_econs as oe
+import verimetrics as vm
 
 # The authors' maketable4.dta, from a pinned commit of QuantEcon's public copy.
 DATA_URL = (
@@ -106,10 +106,10 @@ def estimate(df):
         # convention="r" divides by N-K, as the paper's standard errors do.
         # The default follows Stata's ivregress, which divides by N.
         fits = {
-            "2SLS": oe.iv(f"{y} ~ {controls} | avexpr ~ logem4", data=sample,
+            "2SLS": vm.iv(f"{y} ~ {controls} | avexpr ~ logem4", data=sample,
                           vcov="iid", convention="r"),
-            "First stage": oe.ols(f"avexpr ~ logem4 + {controls}", data=sample, vcov="iid"),
-            "OLS": oe.ols(f"{y} ~ avexpr + {controls}", data=sample, vcov="iid"),
+            "First stage": vm.ols(f"avexpr ~ logem4 + {controls}", data=sample, vcov="iid"),
+            "OLS": vm.ols(f"{y} ~ avexpr + {controls}", data=sample, vcov="iid"),
         }
         for panel, fit in fits.items():
             for row in fit.tidy().itertuples():
@@ -142,7 +142,7 @@ def compare(estimates):
             if text:
                 value = estimates[panel, var, kind, col]
                 rows.append({"panel": panel, "column": col, "variable": var, "statistic": kind,
-                             "published": text, "open_econs": f"{value:.6f}",
+                             "published": text, "verimetrics": f"{value:.6f}",
                              "status": check(value, text)})
     return pd.DataFrame(rows)
 
@@ -156,7 +156,7 @@ def to_markdown(estimates, comparison):
         (f"{len(comparison)} published numbers checked: **{n_match} match** at the printed precision, "
          f"{n_coarse} match once the paper's coarser rounding is allowed for (marked †), "
          f"{n_diff} differ (marked ✗)."), "",
-        "Each cell is **open-econs** / published, with standard errors in parentheses.", "",
+        "Each cell is **verimetrics** / published, with standard errors in parentheses.", "",
         "| | " + " | ".join(f"({c})" for c in range(1, 10)) + " |",
         "|---" * 10 + "|",
     ]

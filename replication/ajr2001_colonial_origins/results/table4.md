@@ -2,7 +2,7 @@
 
 112 published numbers checked: **102 match** at the printed precision, 8 match once the paper's coarser rounding is allowed for (marked †), 2 differ (marked ✗).
 
-Each cell is **open-econs** / published, with standard errors in parentheses.
+Each cell is **verimetrics** / published, with standard errors in parentheses.
 
 | | (1) | (2) | (3) | (4) | (5) | (6) | (7) | (8) | (9) |
 |---|---|---|---|---|---|---|---|---|---|

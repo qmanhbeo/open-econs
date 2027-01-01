@@ -10,27 +10,24 @@ American Economic Review 91(5), 1369-1401.
 The paper's main estimate is one line:
 
 ```python
-oe.iv("logpgp95 ~ 1 | avexpr ~ logem4", data=df, vcov="iid", convention="r")
+vm.iv("logpgp95 ~ 1 | avexpr ~ logem4", data=df, vcov="iid", convention="r")
 # 0.94 (0.16), as published
 ```
 
 ## Run it
 
-With [uv](https://docs.astral.sh/uv/), which installs open-econs for you:
+With [uv](https://docs.astral.sh/uv/), which installs verimetrics for you:
 
 ```bash
 uv run replicate.py
 ```
 
-Or from a clone of this repository:
+Or with pip:
 
 ```bash
-pip install -e .
-python replication/ajr2001_colonial_origins/replicate.py
+pip install "verimetrics>=2.0.0"
+python replicate.py
 ```
-
-The script needs the version on GitHub. The 1.4.5 release on PyPI does not have
-the `vcov=` and `convention=` arguments it uses.
 
 ## How close is it?
 
@@ -41,13 +38,13 @@ Of 112 published numbers:
   to two digits with a zero added, such as -1.20 for -1.21.
 - **2 differ by 0.01**, both in the first stage: the Asia standard error in
   column 7 (0.498, printed 0.49) and R-squared in column 9 (0.287, printed
-  0.28). statsmodels gives the same values as open-econs, and dropping the last
+  0.28). statsmodels gives the same values as verimetrics, and dropping the last
   digits instead of rounding would give the printed ones.
 
 ## Notes
 
 - **Standard errors** are the conventional (non-robust) ones, with the N-K
-  correction. That is `convention="r"`; the open-econs default follows Stata's
+  correction. That is `convention="r"`; the verimetrics default follows Stata's
   `ivregress`, which divides by N and gives 0.15 rather than 0.16 in column 1.
 - **Data** is the authors' `maketable4.dta`, downloaded from a pinned commit of
   [QuantEcon's public copy](https://github.com/QuantEcon/lecture-python) and

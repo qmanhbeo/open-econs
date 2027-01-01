@@ -1,4 +1,4 @@
-panel,column,variable,statistic,published,open_econs,status
+panel,column,variable,statistic,published,verimetrics,status
 2SLS,1,avexpr,coef,0.94,0.944279,match
 2SLS,2,avexpr,coef,1.00,0.995704,match
 2SLS,3,avexpr,coef,1.28,1.281240,match

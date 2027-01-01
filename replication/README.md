@@ -1,6 +1,6 @@
 # Paper replications
 
-Published papers, replicated with open-econs. Each folder has one Python file
+Published papers, replicated with verimetrics. Each folder has one Python file
 that downloads the data, runs the paper's regressions and compares every number
 with the printed one. The results are committed, so you can read them without
 running anything.
