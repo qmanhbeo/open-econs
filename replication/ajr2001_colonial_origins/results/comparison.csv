@@ -1,0 +1,113 @@
+panel,column,variable,statistic,published,verimetrics,status
+2SLS,1,avexpr,coef,0.94,0.944279,match
+2SLS,2,avexpr,coef,1.00,0.995704,match
+2SLS,3,avexpr,coef,1.28,1.281240,match
+2SLS,4,avexpr,coef,1.21,1.211776,match
+2SLS,5,avexpr,coef,0.58,0.577997,match
+2SLS,6,avexpr,coef,0.58,0.575655,match
+2SLS,7,avexpr,coef,0.98,0.982216,match
+2SLS,8,avexpr,coef,1.10,1.107077,coarser rounding in paper
+2SLS,9,avexpr,coef,0.98,0.980760,match
+2SLS,1,avexpr,se,0.16,0.156525,match
+2SLS,2,avexpr,se,0.22,0.221682,match
+2SLS,3,avexpr,se,0.36,0.358488,match
+2SLS,4,avexpr,se,0.35,0.354271,match
+2SLS,5,avexpr,se,0.10,0.098125,match
+2SLS,6,avexpr,se,0.12,0.117294,match
+2SLS,7,avexpr,se,0.30,0.299472,match
+2SLS,8,avexpr,se,0.46,0.463573,match
+2SLS,9,avexpr,se,0.17,0.170903,match
+2SLS,2,lat_abst,coef,-0.65,-0.647207,match
+2SLS,4,lat_abst,coef,0.94,0.938530,match
+2SLS,6,lat_abst,coef,0.04,0.038327,match
+2SLS,8,lat_abst,coef,-1.20,-1.178179,coarser rounding in paper
+2SLS,2,lat_abst,se,1.34,1.335141,match
+2SLS,4,lat_abst,se,1.46,1.463069,match
+2SLS,6,lat_abst,se,0.84,0.835215,match
+2SLS,8,lat_abst,se,1.8,1.755440,match
+2SLS,7,asia,coef,-0.92,-0.924238,match
+2SLS,8,asia,coef,-1.10,-1.047085,coarser rounding in paper
+2SLS,7,asia,se,0.40,0.400251,match
+2SLS,8,asia,se,0.52,0.524561,match
+2SLS,7,africa,coef,-0.46,-0.464285,match
+2SLS,8,africa,coef,-0.44,-0.437267,match
+2SLS,7,africa,se,0.36,0.358032,match
+2SLS,8,africa,se,0.42,0.424209,match
+2SLS,7,other_cont,coef,-0.94,-0.940518,match
+2SLS,8,other_cont,coef,-0.99,-0.990402,match
+2SLS,7,other_cont,se,0.85,0.848028,match
+2SLS,8,other_cont,se,1.0,0.997984,match
+First stage,1,logem4,coef,-0.61,-0.606778,match
+First stage,2,logem4,coef,-0.51,-0.510268,match
+First stage,3,logem4,coef,-0.39,-0.391238,match
+First stage,4,logem4,coef,-0.39,-0.394322,match
+First stage,5,logem4,coef,-1.20,-1.210385,coarser rounding in paper
+First stage,6,logem4,coef,-1.10,-1.137215,coarser rounding in paper
+First stage,7,logem4,coef,-0.43,-0.432393,match
+First stage,8,logem4,coef,-0.34,-0.340318,match
+First stage,9,logem4,coef,-0.63,-0.628724,match
+First stage,1,logem4,se,0.13,0.126669,match
+First stage,2,logem4,se,0.14,0.141019,match
+First stage,3,logem4,se,0.13,0.133055,match
+First stage,4,logem4,se,0.14,0.140953,match
+First stage,5,logem4,se,0.22,0.219016,match
+First stage,6,logem4,se,0.24,0.244611,match
+First stage,7,logem4,se,0.17,0.173193,match
+First stage,8,logem4,se,0.18,0.183072,match
+First stage,9,logem4,se,0.13,0.128931,match
+First stage,2,lat_abst,coef,2.00,2.001775,match
+First stage,4,lat_abst,coef,-0.11,-0.106499,match
+First stage,6,lat_abst,coef,0.99,0.989579,match
+First stage,8,lat_abst,coef,2.00,2.009322,coarser rounding in paper
+First stage,2,lat_abst,se,1.34,1.337176,match
+First stage,4,lat_abst,se,1.50,1.487414,coarser rounding in paper
+First stage,6,lat_abst,se,1.43,1.427692,match
+First stage,8,lat_abst,se,1.40,1.390869,coarser rounding in paper
+First stage,7,asia,coef,0.33,0.333493,match
+First stage,8,asia,coef,0.47,0.471988,match
+First stage,7,asia,se,0.49,0.498265,DIFFERENT
+First stage,8,asia,se,0.50,0.502958,match
+First stage,7,africa,coef,-0.27,-0.269206,match
+First stage,8,africa,coef,-0.26,-0.257958,match
+First stage,7,africa,se,0.41,0.413299,match
+First stage,8,africa,se,0.41,0.409618,match
+First stage,7,other_cont,coef,1.24,1.240648,match
+First stage,8,other_cont,coef,1.1,1.061534,match
+First stage,7,other_cont,se,0.84,0.842192,match
+First stage,8,other_cont,se,0.84,0.843699,match
+First stage,1,r2,stat,0.27,0.270131,match
+First stage,2,r2,stat,0.30,0.295996,match
+First stage,3,r2,stat,0.13,0.129731,match
+First stage,4,r2,stat,0.13,0.129809,match
+First stage,5,r2,stat,0.47,0.465990,match
+First stage,6,r2,stat,0.47,0.473431,match
+First stage,7,r2,stat,0.30,0.303533,match
+First stage,8,r2,stat,0.33,0.327724,match
+First stage,9,r2,stat,0.28,0.287265,DIFFERENT
+OLS,1,avexpr,coef,0.52,0.522107,match
+OLS,2,avexpr,coef,0.47,0.467887,match
+OLS,3,avexpr,coef,0.49,0.486848,match
+OLS,4,avexpr,coef,0.47,0.470873,match
+OLS,5,avexpr,coef,0.48,0.482419,match
+OLS,6,avexpr,coef,0.47,0.465805,match
+OLS,7,avexpr,coef,0.42,0.423831,match
+OLS,8,avexpr,coef,0.40,0.401283,match
+OLS,9,avexpr,coef,0.46,0.457110,match
+OLS,1,avexpr,se,0.06,0.061185,match
+OLS,2,avexpr,se,0.06,0.064164,match
+OLS,3,avexpr,se,0.08,0.076105,match
+OLS,4,avexpr,se,0.07,0.074308,match
+OLS,5,avexpr,se,0.07,0.065006,match
+OLS,6,avexpr,se,0.07,0.070654,match
+OLS,7,avexpr,se,0.06,0.057311,match
+OLS,8,avexpr,se,0.06,0.059118,match
+OLS,9,avexpr,se,0.06,0.061178,match
+All,1,n,stat,64,64.000000,match
+All,2,n,stat,64,64.000000,match
+All,3,n,stat,60,60.000000,match
+All,4,n,stat,60,60.000000,match
+All,5,n,stat,37,37.000000,match
+All,6,n,stat,37,37.000000,match
+All,7,n,stat,64,64.000000,match
+All,8,n,stat,64,64.000000,match
+All,9,n,stat,61,61.000000,match
