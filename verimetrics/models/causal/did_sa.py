@@ -204,10 +204,32 @@ def _build_sunab_dummies(
     dummy_names : list[str]
         Names for each dummy column (e.g., "time::2:cohort::3").
     keep_mask : np.ndarray
-        Boolean mask of observations to keep (not never-treated).
+        Boolean mask of observations to keep: all but those with a missing
+        cohort and those of always-treated cohorts.
     """
-    # Identify never-treated (cohort is NA)
-    never_treated = np.isnan(cohort)
+    # Rows with a missing cohort are dropped (fixest: NA in the regressors).
+    missing = np.isnan(cohort)
+
+    # fixest::sunab's reference cohorts: a cohort value that is not one of the
+    # periods (never treated coded as e.g. 10000), or a cohort whose rows are
+    # all before treatment, gets no dummies and stays in as a control. A cohort
+    # whose rows are all treated (always treated) cannot be compared and its
+    # rows are dropped (fixest sets them to NA). Source: fixest R/did.R, sunab()
+    # and cpp_find_never_always_treated().
+    period_values = set(np.unique(period[~np.isnan(period)]).tolist())
+    control = np.zeros(len(cohort), dtype=bool)
+    always = np.zeros(len(cohort), dtype=bool)
+    for c in np.unique(cohort[~missing]):
+        rows = cohort == c
+        if c not in period_values:
+            control |= rows
+            continue
+        rel = period[rows] - c
+        if np.all(rel < 0):
+            control |= rows
+        elif np.all(rel >= 0):
+            always |= rows
+    never_treated = missing | control | always
 
     # Compute relative time: period - cohort
     rel_period = np.where(never_treated, np.nan, period - cohort)
@@ -231,8 +253,9 @@ def _build_sunab_dummies(
         dummies[mask, col_idx] = 1.0
         dummy_names.append(f"time::{rp}:cohort::{c}")
 
-    # Keep mask: only exclude never-treated (reference period obs stay in sample)
-    keep_mask = ~never_treated
+    # Keep every row but those with a missing cohort and the always treated;
+    # reference cohorts and reference-period rows stay in, with zero dummies.
+    keep_mask = ~(missing | always)
 
     return dummies, dummy_names, keep_mask
 
@@ -642,17 +665,21 @@ def did_sa(
     else:
         df_test = df_resid
 
-    # ── ATT: time::0 period-level aggregate ──────────────────────────────
-    # In R's sunab, the ATT is the cohort-weighted average of the
-    # time::0 (rel_period=0) interaction coefficients, where weights
-    # are cohort shares within that period.
-    shares = _compute_sunab_shares(D, dummy_cols_in_D)
-    att_coefs = beta[dummy_keep_idx]
-    att = float(np.sum(shares * att_coefs))
+    # ── ATT: fixest aggregate(agg = "att") ───────────────────────────────
+    # The average of the kept interaction coefficients with a non-negative
+    # relative period (fixest's pattern "time::[[:digit:]]+:cohort"), weighted
+    # by the number of observations in each cohort-period cell. Earlier
+    # versions used the event-time-0 aggregate, which is the same only when
+    # no later cell survives (as in the parity fixture).
+    post = np.array([int(kept_names[i].split("::")[1].split(":")[0]) >= 0
+                     for i in dummy_keep_idx], dtype=bool)
+    post_idx = dummy_keep_idx[post]
+    shares = _compute_sunab_shares(D, dummy_cols_in_D[post])
+    att = float(np.sum(shares * beta[post_idx]))
 
-    # ATT SE: sqrt(w' V w) with weights only on interaction dummies
+    # ATT SE: sqrt(w' V w) with weights only on those coefficients
     w = np.zeros(k)
-    w[dummy_keep_idx] = shares
+    w[post_idx] = shares
     att_var = float(w @ V @ w)
     att_se = float(np.sqrt(max(att_var, 0.0)))
 
@@ -662,12 +689,6 @@ def did_sa(
     ) = _compute_sunab_aggregates(
         kept_names, beta, V, D, dummy_names, dummy_keep_idx,
     )
-
-    # Override ATT with the time::0 period-level aggregate
-    t0_idx = period_names.index("time::0") if "time::0" in period_names else None
-    if t0_idx is not None:
-        att = float(period_coefs[t0_idx])
-        att_se = float(period_ses[t0_idx])
 
     # ── t-stat and p-value for ATT ──────────────────────────────────────
     from scipy.stats import t as _t_dist
@@ -683,17 +704,17 @@ def did_sa(
     ci_lower = beta - t_crit * se_all
     ci_upper = beta + t_crit * se_all
 
-    # ── R-squared (fixest convention: SST over ALL observations) ────────
-    sst_all = float(np.sum((y_arr - np.mean(y_arr)) ** 2, dtype=float))
-    # R² = 1 - sigma2 * (n - nparams) / (SST_all / (n - 1))
-    #    = 1 - SSR * (n - 1) / (SST_all * (n - nparams))
-    r_squared = (
-        1.0 - sigma2 * (n - nparams) / (sst_all / max(n - 1, 1))
-        if sst_all > 0 else 0.0
-    )
+    # ── R-squared (fixest r2(): 1 - SSR/SST on the estimation sample) ────
+    # SSR from the demeaned fit equals the SSR of the model with the fixed
+    # effects as dummies. Earlier versions divided by SST/(n-1), the
+    # variance, instead of SST, and took SST over every row of the data.
+    y_est = y_arr[keep_mask]
+    sst = float(np.sum((y_est - np.mean(y_est)) ** 2))
+    ssr = float(np.sum(residuals ** 2))
+    r_squared = 1.0 - ssr / sst if sst > 0 else 0.0
     adj_r_squared = (
         1.0 - (1.0 - r_squared) * (n - 1) / max(n - nparams, 1)
-        if sst_all > 0 else 0.0
+        if sst > 0 else 0.0
     )
 
     # ── Build coefficient series (post-collinearity, non-collinear set) ─
