@@ -215,7 +215,7 @@ H = \begin{bmatrix} M'M & M' \\ M & I \end{bmatrix}
 
 where `M` is the first-difference operator (tridiagonal, diag 2 / off −1) and the off-diagonal blocks `M'` / `M` couple each difference-equation residual at time `t` to the level-equation residual at time `t` (and `t−1`). **A block-diagonal `blkdiag(W_diff, W_level)` DROPS these cross-blocks and is WRONG** — it produces coefficients off by orders of magnitude (e.g. `b_Ly ≈ 0.33` vs target `0.0095`).
 
-- `W_diff` block = `M'M` (our `_build_h` output: diag 2, off −1, zeroed at entity boundaries), over the difference rows.
+- `W_diff` block = `M'M` (diag 2, off −1, zeroed at entity boundaries), over the difference rows.
 - `W_level` block = `I` (identity) over the level rows.
 - Cross blocks = `M'` (diff→level) and `M` (level→diff), built from the same first-difference operator aligned by time index `t`.
 
@@ -225,7 +225,7 @@ Construction: for stacked residuals `e = [e_diff; e_level]`, `H` couples `e_diff
 For system GMM with `gmm(L.y, lag(2 4) collapse)` (diff) and `gmm(L.y, lag(1 1) collapse)` (level):
 - **Diff-eq GMM depths = 2, 3, 4** (instruments `y_{t-3}, y_{t-4}, y_{t-5}`). The depth-4 column is ALL-ZERO for T=5 panels but **xtabond2 KEEPS it** (still counts toward `zrank`). Do NOT apply the degenerate-depth filter to the diff-eq GMM block in system mode.
 - **Level-eq GMM = 2 instruments**: `Δy_{t-1} = y_{t-1}−y_{t-2}` and `Δy_{t-2} = y_{t-2}−y_{t-3}` (i.e. `gmm(L.y, lag(1 1))` in the level equation collapses to two lagged-difference instruments). The single-`Δy_{t-1}` variant gets `b_Ly` close (0.0149) but `b_z` off; the two-instrument variant gets `b_x`, `b_z` to ~1e-3 but `b_Ly` stuck (~0.33). Earlier single-instrument attempts left b_Ly stuck (~0.33 vs target 0.0095); the two-instrument form is the correct Stata convention and now matches to <1e-7.
-- Total instrument columns `L = 11` for the controlled set: 3 diff-GMM + `D.x` + `D.z` + 2 level-GMM + `x` + `z` + `_cons`. Stata's on-screen "Number of instruments = 10" and Hansen `dof = 6` reflect that `e(j0)=11` counts the constant (Hansen dof uses 10). **Treat the verimetrics `zrank` field with care** (see footgun).
+- Total instrument columns `L = 11` for the controlled set: 3 diff-GMM + `D.x` + `D.z` + 2 level-GMM + `x` + `z` + `_cons`. Stata's on-screen "Number of instruments = 10" and Hansen `dof = 6` reflect that `e(j0)=11` counts the constant (Hansen dof uses 10). `ArellanoBondResult.n_instruments` reports 11; `zrank` and the Hansen dof use the rank, 10.
 
 ### `sig2` normalization (RESOLVED convention)
 `xtabond2` computes the level-error variance from the **level-equation residuals only**, divided by 2 (ado line 662: `sig2 = e'e/2` for the level block). The single `sig2_scale` scalar in `_estimate_gmm` cannot encode both blocks, so bake the structure into `H` (the coupled `M'M`/`I`/`M'`/`M`) and pass `sig2_scale` consistent with how the core computes `sig2 = sig2_scale · e'e / wttot`. Do NOT use `sig2_scale=0.5` over the full stacked residual (wrong). The implemented `sig2` must match Stata `e(sig2)` (≈ 0.248590 two-step / 0.350040 one-step on the fixture).
@@ -250,7 +250,9 @@ All four collapsed system-GMM flavors now match Stata `xtabond2` 3.7.2 to <1e-7 
 ### Footguns (rule 18)
 - **Coupled `H`, not block-diagonal** — the #1 trap; block-diag gives wildly wrong coefs.
 - **Diff-eq GMM depths = 2,3,4** (not 0..maxL, not including depth 1). Keep the all-zero depth-4 column.
-- **`zrank` ambiguity:** Stata `e(j0)=11` counts the constant; Hansen dof = 10. Decide whether `ArellanoBondResult.zrank` reports 11 (Stata `e(j0)`) or 10 (true instrument count) and flag it. Currently set to `Z.shape[1]` (= 11).
+- **`zrank`:** Stata's `e(j0)=11` includes the all-zero column. `n_instruments` is 11; `zrank` is the rank, 10, and the Hansen dof is 10 - 4 = 6 (until 2.2 verimetrics used 7 and printed the wrong p-value).
+- **After one-step robust estimation Stata's Hansen J is the two-step one** (7.262579 in both flavors).
+- **The classical one-step V and Sargan statistic use the difference equation's `sig2` and N_d**, not those of the stacked rows.
 - **`sig2` from level residuals / 2**, not the stacked residual.
 - **Non-collapsed system GMM is deferred** (`raise NotImplementedError` when `system=True and collapse=False`) — `xtabond2`/`xtdpdsys` only support the collapsed form here.
 - **`system=False` must be byte-identical** to the committed `abond()` (regression-guarded by `tests/stata/tests/test_stata_abond.py`).

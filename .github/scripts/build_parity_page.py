@@ -61,12 +61,15 @@ ROWS: list[Row] = [
     Row("Linear models", "`fe`, `PanelContext` (within, random effects, first differences, Hausman)",
         "`xtreg, fe` / `re`, `hausman`, `reghdfe`", [STATA + "test_stata_panel.py"],
         note="Two-way clustered standard errors (against `reghdfe`) are compared at 1e-4."),
+    Row("Linear models", "`fe(weights=)`, and HC0 with fixed effects",
+        r="`fixest::feols`", r_files=[R + "test_r_fe_weights.py"],
+        note="Also `iv` with both weights and fixed effects."),
     Row("Linear models", "`fe(vcov=\"HAC\")` (Driscoll-Kraay style)",
         r="manual `sandwich` computation", r_files=[R + "test_fe_hac.py"],
         note="Also checked against statsmodels `cov_nw_groupsum`."),
     Row("Linear models", "`iv` (2SLS, fixed-effects IV)",
         "`ivregress 2sls`, `xtivreg, fe`", [STATA + "test_stata_iv.py", STATA + "test_stata_published_iv.py"],
-        "`AER::ivreg` + `sandwich`, `fixest::feols`", [R + "test_r_iv_singletons.py", R + "test_r_iv.py", R + "test_r_iv_formula.py", R + "test_r_iv_first_stage.py", R + "test_r_iv_weights.py"],
+        "`AER::ivreg` + `sandwich`, `fixest::feols`", [R + "test_r_iv_singletons.py", R + "test_r_iv.py", R + "test_r_iv_formula.py", R + "test_r_iv_first_stage.py", R + "test_r_iv_weights.py", R + "test_r_fe_weights.py"],
         stata_how="Stata run; Stata manual ([R] ivregress postestimation, [XT] xtivreg)",
         note="The first-stage F and Cragg-Donald statistic reproduce every digit "
              "printed in the manual. That example's data (1980 US Census, 50 "

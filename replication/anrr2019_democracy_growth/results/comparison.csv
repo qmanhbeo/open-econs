@@ -1,0 +1,131 @@
+table,row,column,statistic,published,verimetrics,status
+Table 2: effect of democracy on (log) GDP per capita,Democracy,1,coefficient,0.973,0.972920,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,1,standard error,0.294,0.294411,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,2,coefficient,0.651,0.650609,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,2,standard error,0.248,0.247901,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,3,coefficient,0.787,0.786553,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,3,standard error,0.226,0.226317,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,4,coefficient,0.887,0.887124,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,4,standard error,0.245,0.245419,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,5,coefficient,0.959,0.958580,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,5,standard error,0.477,0.477213,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,6,coefficient,0.797,0.796502,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,6,standard error,0.417,0.417250,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,7,coefficient,0.875,0.875043,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,7,standard error,0.374,0.373709,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,8,coefficient,0.659,0.659359,match
+Table 2: effect of democracy on (log) GDP per capita,Democracy,8,standard error,0.378,0.377697,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",1,coefficient,0.973,0.972661,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",1,standard error,0.006,0.005840,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",2,coefficient,1.266,1.266318,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",2,standard error,0.038,0.038030,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",3,coefficient,1.238,1.238106,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",3,standard error,0.038,0.037616,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",4,coefficient,1.233,1.233493,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",4,standard error,0.039,0.039368,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",5,coefficient,0.946,0.945559,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",5,standard error,0.009,0.009357,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",6,coefficient,1.216,1.215983,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",6,standard error,0.041,0.041035,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",7,coefficient,1.204,1.203780,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",7,standard error,0.041,0.040697,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",8,coefficient,1.204,1.203909,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, first lag",8,standard error,0.038,0.037685,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",2,coefficient,-0.300,-0.299513,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",2,standard error,0.037,0.037036,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",3,coefficient,-0.207,-0.206543,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",3,standard error,0.046,0.045785,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",4,coefficient,-0.214,-0.213626,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",4,standard error,0.043,0.043496,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",6,coefficient,-0.270,-0.269503,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",6,standard error,0.038,0.038005,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",7,coefficient,-0.193,-0.193094,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",7,standard error,0.045,0.045350,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",8,coefficient,-0.205,-0.204753,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, second lag",8,standard error,0.042,0.042409,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, third lag",3,coefficient,-0.026,-0.026095,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, third lag",3,standard error,0.028,0.028230,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, third lag",4,coefficient,-0.021,-0.021471,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, third lag",4,standard error,0.028,0.027975,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, third lag",7,coefficient,-0.028,-0.027871,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, third lag",7,standard error,0.028,0.027571,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, third lag",8,coefficient,-0.020,-0.019677,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, third lag",8,standard error,0.027,0.027126,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, fourth lag",3,coefficient,-0.043,-0.042501,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, fourth lag",3,standard error,0.017,0.017299,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, fourth lag",4,coefficient,-0.039,-0.038781,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, fourth lag",4,standard error,0.034,0.033528,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, fourth lag",7,coefficient,-0.036,-0.036015,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, fourth lag",7,standard error,0.020,0.019507,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, fourth lag",8,coefficient,-0.038,-0.037839,match
+Table 2: effect of democracy on (log) GDP per capita,"Log GDP, fourth lag",8,standard error,0.033,0.033001,match
+Table 2: effect of democracy on (log) GDP per capita,"P-value, lags 5 to 8",4,coefficient,0.565,0.564675,match
+Table 2: effect of democracy on (log) GDP per capita,"P-value, lags 5 to 8",8,coefficient,0.478,0.478471,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,1,coefficient,35.587,35.587149,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,1,standard error,13.998,13.998382,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,2,coefficient,19.599,19.599462,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,2,standard error,8.595,8.595275,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,3,coefficient,21.240,21.239581,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,3,standard error,7.215,7.214944,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,4,coefficient,22.008,22.007988,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,4,standard error,7.740,7.739510,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,5,coefficient,17.608,17.607623,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,5,standard error,10.609,10.608906,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,6,coefficient,14.882,14.882475,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,6,standard error,9.152,9.152007,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,7,coefficient,16.448,16.448243,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,7,standard error,8.436,8.435865,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,8,coefficient,11.810,11.810482,match
+Table 2: effect of democracy on (log) GDP per capita,Long-run effect of democracy,8,standard error,7.829,7.829341,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,1,coefficient,17.791,17.790842,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,1,standard error,5.649,5.648596,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,2,coefficient,13.800,13.800008,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,2,standard error,5.550,5.550001,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,3,coefficient,16.895,16.895252,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,3,standard error,5.297,5.296806,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,4,coefficient,17.715,17.715343,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,4,standard error,5.455,5.454888,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,5,coefficient,13.263,13.263378,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,5,standard error,7.281,7.281102,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,6,coefficient,12.721,12.721195,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,6,standard error,7.371,7.371299,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,7,coefficient,14.713,14.713223,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,7,standard error,7.128,7.128320,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,8,coefficient,10.500,10.499949,match
+Table 2: effect of democracy on (log) GDP per capita,Effect after 25 years,8,standard error,6.653,6.652542,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,1,coefficient,0.973,0.972661,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,1,standard error,0.006,0.005840,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,2,coefficient,0.967,0.966805,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,2,standard error,0.005,0.005172,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,3,coefficient,0.963,0.962968,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,3,standard error,0.005,0.005167,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,4,coefficient,0.960,0.959691,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,4,standard error,0.007,0.006590,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,5,coefficient,0.946,0.945559,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,5,standard error,0.009,0.009357,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,6,coefficient,0.946,0.946481,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,6,standard error,0.009,0.008985,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,7,coefficient,0.947,0.946800,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,7,standard error,0.009,0.008542,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,8,coefficient,0.944,0.944172,match
+Table 2: effect of democracy on (log) GDP per capita,Persistence of GDP,8,standard error,0.009,0.009220,match
+Table 2: effect of democracy on (log) GDP per capita,"AR(2) test, p-value",5,coefficient,0.01,0.010233,match
+Table 2: effect of democracy on (log) GDP per capita,"AR(2) test, p-value",6,coefficient,0.08,0.084473,match
+Table 2: effect of democracy on (log) GDP per capita,"AR(2) test, p-value",7,coefficient,0.51,0.513528,match
+Table 2: effect of democracy on (log) GDP per capita,"AR(2) test, p-value",8,coefficient,0.95,0.953814,match
+Table 2: effect of democracy on (log) GDP per capita,Observations,1,coefficient,"6,790",6790.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Observations,2,coefficient,"6,642",6642.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Observations,3,coefficient,"6,336",6336.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Observations,4,coefficient,"5,688",5688.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Observations,5,coefficient,"6,615",6615.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Observations,6,coefficient,"6,467",6467.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Observations,7,coefficient,"6,161",6161.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Observations,8,coefficient,"5,513",5513.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Countries,1,coefficient,175,175.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Countries,2,coefficient,175,175.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Countries,3,coefficient,175,175.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Countries,4,coefficient,175,175.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Countries,5,coefficient,175,175.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Countries,6,coefficient,175,175.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Countries,7,coefficient,175,175.000000,match
+Table 2: effect of democracy on (log) GDP per capita,Countries,8,coefficient,175,175.000000,match

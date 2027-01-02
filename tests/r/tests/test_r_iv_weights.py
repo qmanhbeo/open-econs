@@ -59,5 +59,3 @@ def test_weights_argument(df):
         vm.iv(FORMULA, df, weights=-df["wt"])
     with pytest.raises(SpecificationError, match="does not match data rows"):
         vm.iv(FORMULA, df, weights=[1, 2, 3])
-    with pytest.raises(SpecificationError, match="not available with fixed effects"):
-        vm.iv(FORMULA, df, weights="wt", entity="id")

@@ -17,7 +17,7 @@ from verimetrics.core.meta import stamp_sample, stamp_omitted
 from verimetrics.core.results import OLSResult
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.errors import RowsDroppedWarning, SpecificationError
-from verimetrics._internal.formula import prepare_data
+from verimetrics._internal.formula import WEIGHTS, attach_weights, prepare_data
 
 
 def fe(
@@ -32,6 +32,7 @@ def fe(
     lags: int | None = None,
     hac_adjust: bool = False,
     collinear: str = "drop",
+    weights: str | np.ndarray | pd.Series | None = None,
 ) -> OLSResult:
     """Estimate a linear fixed-effects (within) model.
 
@@ -76,9 +77,14 @@ def fe(
         Default (``None``): cluster-robust on *entity* when it is given (Stata
         ``xtreg, fe vce(robust)``), HC1 with ``fixed_effects=`` only, or
         cluster-robust on *cluster* when given.  Also ``"iid"``, ``"HC0"``,
-        ``"HC1"``, ``"cluster"``, ``"HAC"``.  HC2/HC3 raise
+        ``"HC1"``, ``"cluster"``, ``"HAC"``.  ``"HC0"`` has no finite-sample
+        factor, as fixest's ``ssc(K.adj = FALSE)``.  HC2/HC3 raise
         ``VcovTypeNotSupportedError`` because leverage is undefined once fixed
         effects are absorbed.
+    weights : str or array-like, optional
+        Analytic weights: a column name, or one value per row of *data*.  Same
+        as R ``feols(weights = ~w)`` and Stata ``areg ... [aw=w]``.  Rows with a
+        zero or missing weight are dropped.  Not available with HAC errors.
     lags : int, optional
         Number of lags for Newey-West HAC (required when ``vcov="HAC"``).
     hac_adjust : bool, default False
@@ -145,6 +151,9 @@ def fe(
     >>> r = vm.fe("y ~ x1", data=df, fixed_effects=["firm", "year", "industry"])
     """
     data = prepare_data(data, cluster)
+    weights_label = weights if weights is None or isinstance(weights, str) else "<array>"
+    if weights is not None:
+        data = attach_weights(data, weights)
     _cluster_eff = cluster
     if (
         cluster is None and entity is not None
@@ -168,6 +177,7 @@ def fe(
         lags=lags,
         hac_adjust=hac_adjust,
         collinear=collinear,
+        weights=weights_label,
     )
     return stamp_sample(stamp_vcov(result, vcov_token), data)
 
@@ -183,12 +193,14 @@ def _fe_fit(
     lags: int | None = None,
     hac_adjust: bool = False,
     collinear: str = "drop",
+    weights: str | None = None,
 ) -> OLSResult:
     check_collinear_arg(collinear, "fe()")
     call = _capture_call(
         formula=formula, entity=entity, time=time, fixed_effects=fixed_effects,
         cluster=cluster, cov_type=cov_type,
         lags=lags, hac_adjust=hac_adjust,
+        **({} if weights is None else {"weights": weights}),
     )
 
     cov_type = validate_cov_type(
@@ -272,6 +284,11 @@ def _fe_fit(
     # (pyfixest does not support HAC with absorbed FE)
     use_hac = cov_type == "HAC"
 
+    if use_hac and weights is not None:
+        raise NotImplementedError(
+            "fe(): weights= is not available with vcov='HAC'. Use clustered "
+            "standard errors (cluster=...) with weights."
+        )
     if use_hac and len(fe_parts) > 2:
         raise SpecificationError(
             f"HAC standard errors are not supported with {len(fe_parts)}-way "
@@ -366,6 +383,12 @@ def _fe_pyfixest_path(
             unique_cols.append(c)
     work = data.loc[XX.index, [c for c in unique_cols if c in data.columns]].copy()
     work[y_name] = yy.values.ravel()
+    w = None
+    if WEIGHTS in data.columns:
+        # Scaled to mean 1, as Stata's aweights, so rsd is on the scale of y.
+        w = data.loc[XX.index, WEIGHTS].to_numpy(dtype=float)
+        w = w / w.mean()
+        work[WEIGHTS] = w
 
     # Build the pyfixest formula:  "y ~ x1 + x2 | entity + time"
     x_part = " + ".join(c for c in XX.columns if c != "Intercept")
@@ -383,7 +406,7 @@ def _fe_pyfixest_path(
         if cov_type == "nonrobust":
             pf_vcov = "iid"
         else:
-            pf_vcov = cov_type  # HC0, HC1
+            pf_vcov = "HC1"  # HC0 is HC1 without the N/(N-K) factor
         cov_label = cov_type
 
     # pyfixest drops regressors that are collinear with each other or with
@@ -394,7 +417,11 @@ def _fe_pyfixest_path(
         # Keep singleton groups, as Stata xtreg does (pyfixest, reghdfe and
         # R fixest 0.14 drop them by default).  They leave the slopes
         # unchanged but count in N, the groups and the cluster count.
-        fit = pf.feols(pf_fml, data=work, vcov=pf_vcov, fixef_rm="none")
+        fit = pf.feols(
+            pf_fml, data=work, vcov=pf_vcov, fixef_rm="none",
+            weights=None if w is None else WEIGHTS,
+            ssc=pf.ssc(k_adj=cluster is not None or cov_type != "HC0"),
+        )
 
     # ---- extract results from pyfixest ----
     # pyfixest drops the intercept from coef(), se(), confint(), _vcov.
@@ -449,6 +476,12 @@ def _fe_pyfixest_path(
         y_for_r2 = yy.values.ravel().astype(float)
     ssr = float(np.sum(fit.resid() ** 2))
     sst = float(np.sum((y_for_r2 - np.mean(y_for_r2)) ** 2))
+    if w is not None:
+        ssr = float(np.sum(w * fit.resid() ** 2))
+        y_raw = yy.values.ravel().astype(float)
+        means = pd.DataFrame({"wy": w * y_raw, "w": w}).groupby(
+            pd.factorize(fe_arr_for_r2)[0]).transform("sum")
+        sst = float(np.sum(w * (y_raw - (means["wy"] / means["w"]).to_numpy()) ** 2))
     r2_within = 1.0 - ssr / (sst + 1e-15)
     if np.isnan(r2_within) or r2_within < 0 or r2_within > 1:
         r2_within = r2

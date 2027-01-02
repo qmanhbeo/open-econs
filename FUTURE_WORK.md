@@ -800,10 +800,13 @@ case. Either compute J with the requested covariance or rename the attribute.
 
 ## Gaps found by the paper replications (open)
 
-- `iv(vcov="HC0", entity=..., fe_robust="hetero")` returns HC1 errors: pyfixest's
-  `hetero` is HC1. `fe(vcov="HC0")` raises a pyfixest error instead of saying it
-  is not available.
-- `iv(weights=)` is not available with fixed effects.
+- `fe(weights=)` is not available with HAC errors.
 - `psm` estimates the ATE only; Dehejia and Wahba (1999) needs the ATT, and a
   formula for the score.
 - `ols` leverage and influence measures ignore weights.
+- `abond(system=True)` covers the one design of its Stata fixture and refuses the
+  rest. Difference GMM's entity x period grid is the place to generalise from.
+- `abond` on unbalanced panels has no Stata fixture (two-step and AR tests with
+  gaps in particular). Checked against a by-hand computation and a published table.
+- Forward orthogonal deviations, and the Hahn-Hausman-Kuersteiner estimator
+  (columns 9-12 of Table 2 in Acemoglu et al. 2019), are not available.

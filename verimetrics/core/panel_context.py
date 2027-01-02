@@ -216,11 +216,13 @@ class PanelContext:
         cluster: str | None = None,
         entity: str | object = _UNSET,
         time: str | object | None = _UNSET,
+        **kwargs: Any,
     ) -> Any:
         """Fixed-effects (within) estimator using absorbed entity/time dummies.
 
         Same ``vcov`` vocabulary and defaults as :func:`vm.fe`: clustered on
-        the entity when it is known, HC1 otherwise.
+        the entity when it is known, HC1 otherwise.  Other keywords
+        (``weights``, ``collinear``, ...) go to :func:`vm.fe`.
         """
         from verimetrics.models.linear.fe import fe as _fe
         from typing import cast
@@ -233,7 +235,7 @@ class PanelContext:
             )
         return _fe(
             formula=formula, data=self._data, entity=ent, time=tm,
-            vcov=vcov, cluster=cluster,
+            vcov=vcov, cluster=cluster, **kwargs,
         )
 
     def re(
@@ -308,8 +310,13 @@ class PanelContext:
         exogenous: list[str] | None = None,
         entity: str | None = None,
         time: str | None = None,
+        **kwargs: Any,
     ) -> Any:
-        """Arellano-Bond dynamic panel estimator (difference GMM)."""
+        """Arellano-Bond dynamic panel estimator.
+
+        Other keywords (``collapse``, ``vcov``, ``gmm_lags``, ...) go to
+        :func:`verimetrics.abond`.
+        """
         from verimetrics.models.linear.abond import abond as _abond
 
         ent = entity if entity is not None else self._entity
@@ -320,7 +327,7 @@ class PanelContext:
             )
         return _abond(
             formula=formula, data=self._data, entity=ent, time=tm,
-            lags=lags, max_iv_lag=max_iv_lag, step=step, exogenous=exogenous,
+            lags=lags, max_iv_lag=max_iv_lag, step=step, exogenous=exogenous, **kwargs,
         )
 
     # ── delegation to the cross-sectional estimators ───────────────
