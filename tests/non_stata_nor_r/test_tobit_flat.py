@@ -41,3 +41,16 @@ def test_tobit_reaches_the_maximum(case):
     assert abs(r.log_scale - ref["log_scale"]) < 1e-8
     assert abs(r.llf - ref["loglik"]) < 1e-8
     assert np.allclose(r.std_errors.to_numpy(), ref["se"], atol=1e-6, rtol=0)
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("case", list(CASES))
+def test_tobit_oim_standard_errors_to_1e8(case):
+    """OIM standard errors from the differenced analytic score.
+
+    Differencing the log-likelihood twice left errors of 2.6e-7 to 4.2e-7 on
+    this data, inside the 1e-6 tolerance but with little room.
+    """
+    ref = _ref()[case]
+    r = vm.tobit(FORMULA, DF, vcov="iid", **CASES[case])
+    assert np.allclose(r.std_errors.to_numpy(), ref["se"], atol=1e-8, rtol=0)

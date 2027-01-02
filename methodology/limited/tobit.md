@@ -143,6 +143,15 @@ a Hessian from differencing it, until the step is below 1e-12 relative
 
 ---
 
+### 3.0 OIM Hessian from the analytic score
+
+The OIM covariance was the inverse of `approx_hess` of the negative
+log-likelihood, a second difference of the function. On the flat-likelihood
+fixture that left standard errors 2.6e-7 to 4.2e-7 from `AER::tobit`. The
+Hessian is now the central-difference Jacobian of the analytic score, which
+agrees with R to about 1e-9. The robust and cluster sandwiches use it as their
+bread. Test `test_tobit_oim_standard_errors_to_1e8`.
+
 ## 4. Predictions and margins
 
 - `predict(type="ystar")` → `E[y* | x] = x'b` (latent linear predictor).

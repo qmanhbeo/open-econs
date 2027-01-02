@@ -452,30 +452,33 @@ def _oim_cov(
 ) -> np.ndarray:
     """OIM (nonrobust) covariance = inv(-Hessian) of the full log-likelihood.
 
-    Parameterization is ``(beta, sigma)`` (NOT ln sigma — the sigma scale ~1 is
-    numerically well-conditioned at the optimum, unlike the log-transform which
-    makes a flat, ill-conditioned direction that breaks numeric Hessians).
-    Stata ``tobit`` OIM is exactly ``-Hessian``; we evaluate it with
-    ``statsmodels.tools.numdiff.approx_hess`` (2nd-order central differences on
-    the total negative log-likelihood), which matches Stata/R to 1e-6.
+    Parameterization is ``(beta, sigma)``, as Stata reports ``sigma``. The
+    Hessian is the central-difference Jacobian of the exact analytic score
+    (``_tobit_scores``). Differencing the log-likelihood twice, as earlier
+    versions did (``approx_hess``), left errors of a few 1e-7 in the
+    standard errors on flat likelihoods; differencing the score once is
+    accurate to about 1e-9.
     """
-    from statsmodels.tools.numdiff import approx_hess
-
+    k = Xv.shape[1]
     p0 = np.concatenate([beta, [sigma]])
 
-    def _nll(pvec: np.ndarray) -> float:
-        b = pvec[: Xv.shape[1]]
-        sig = float(pvec[Xv.shape[1]])
-        xb = Xv @ b
-        return -_tobit_loglik(y, xb, sig, left_lim, right_lim, len(y))
+    def grad(q: np.ndarray) -> np.ndarray:
+        return _tobit_scores(y, Xv, q[:k], float(q[k]), left_lim, right_lim).sum(axis=0)
 
-    hess = approx_hess(p0, _nll)
-    # _nll is the NEGATIVE log-likelihood, so its Hessian is the (positive
-    # definite) observed information; the OIM covariance is its inverse.
+    m = len(p0)
+    hess = np.empty((m, m))
+    for j in range(m):
+        h = 1e-6 * max(1.0, abs(p0[j]))
+        up, dn = p0.copy(), p0.copy()
+        up[j] += h
+        dn[j] -= h
+        hess[:, j] = (grad(up) - grad(dn)) / (2 * h)
+    # Observed information = minus the Hessian of the log-likelihood.
+    info = -0.5 * (hess + hess.T)
     try:
-        cov = np.linalg.inv(hess)
+        cov = np.linalg.inv(info)
     except np.linalg.LinAlgError:
-        cov = np.linalg.pinv(hess)
+        cov = np.linalg.pinv(info)
     return cov
 
 
