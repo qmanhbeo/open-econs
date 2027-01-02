@@ -934,6 +934,16 @@ def density_test(
         raise SpecificationError("Only the triangular kernel is supported.")
 
     x = data[running].values.astype(float)
+    # rddensity drops missing values of the running variable; so does the
+    # built-in path (it used to count them on the right of the cutoff).
+    n_missing = int(np.isnan(x).sum())
+    if n_missing:
+        import warnings as _w
+        from verimetrics._internal.errors import rows_dropped_warning
+        from verimetrics.errors import RowsDroppedWarning
+        _w.warn(rows_dropped_warning(n_missing, len(x), [running]),
+                RowsDroppedWarning, stacklevel=2)
+        x = x[~np.isnan(x)]
 
     if backend == "rddensity" or (backend == "auto" and _RDENSITY):
         if not _RDENSITY:

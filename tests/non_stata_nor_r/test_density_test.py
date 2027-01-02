@@ -73,3 +73,16 @@ def test_density_degenerate_inputs_do_not_crash():
     r = vm.density_test(pd.DataFrame({"x": x, "y": x}), running="x", cutoff=0.0, backend="builtin")
     assert np.isnan(r.theta) or r.n_left == 0
     assert isinstance(r, DensityTestResult)
+
+
+def test_density_builtin_drops_missing_running_values():
+    """A missing running value is dropped, as rddensity does, not counted right."""
+    df = _smooth()
+    holed = df.copy()
+    holed.loc[[3, 50, 700], "x"] = np.nan
+    with pytest.warns(vm.RowsDroppedWarning, match="Dropped 3 of 3000"):
+        got = vm.density_test(holed, running="x", cutoff=0.0, backend="builtin")
+    want = vm.density_test(holed.dropna(), running="x", cutoff=0.0, backend="builtin")
+    g, w = got.tidy().iloc[0], want.tidy().iloc[0]
+    for col in ("estimate", "std_error", "h_left", "h_right", "n_left", "n_right"):
+        assert g[col] == pytest.approx(w[col], abs=1e-12), col

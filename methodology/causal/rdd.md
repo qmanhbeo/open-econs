@@ -96,3 +96,12 @@ treatment. `rdd()` now does the same on both paths and says so with a
 missing outcome inside the bandwidth made the estimate NaN (and a missing
 running variable silently fell out of the window only by accident of NaN
 comparisons). Test `test_rdd_drops_rows_with_missing_values`.
+
+## `density_test`: missing running values
+
+The `rddensity` backend drops missing values of the running variable. The
+built-in backend (used when `rddensity` is not installed) counted them on the
+right of the cutoff (`x >= c` is False for NaN, but the count was `n - n_left`)
+and the estimate moved: on Lee's data with one missing margin, theta was
+0.184450 instead of 0.184478. Both backends now drop missing values with a
+`RowsDroppedWarning`. Test `test_density_builtin_drops_missing_running_values`.
