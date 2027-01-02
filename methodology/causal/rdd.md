@@ -41,3 +41,21 @@ the built-in path kept it (`|x - c| <= h`), so it was counted in
 standard error. Only running variables with values exactly on the bandwidth
 edge were affected (common on a grid with a round bandwidth). Fixed; test
 `test_rdd_builtin_drops_points_on_the_bandwidth_edge`.
+
+## Fuzzy standard error
+
+rdrobust's fuzzy estimate is `tau = tau_Y / tau_T` with the delta-method
+variance
+
+    V = V_Y / tau_T^2 - 2 tau_Y C_YT / tau_T^3 + tau_Y^2 V_T / tau_T^4
+
+where `C_YT` is the covariance of the reduced-form and first-stage intercept
+differences, summed over the two sides (each side contributes
+`sum(psi_Y * psi_T)` with `psi = e1' (X'WX)^-1 x w r`).
+
+**Bug found.** The built-in path left out `C_YT`. Outcome and treatment usually
+move together, so the standard error came out too large: on simulated data (4,000 points, half the units compliers)
+0.257 instead of rdrobust's 0.170 at h = 0.4. The old Stata fuzzy fixture (`rdd_fuzzy`)
+did not catch it because its treatment is a deterministic function of the side
+of the cutoff (first stage exactly 1, `V_T = 0`). Fixed; test
+`test_rdd_builtin_fuzzy_se_includes_covariance`.

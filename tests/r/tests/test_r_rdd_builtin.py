@@ -54,3 +54,13 @@ def test_rdd_builtin_drops_points_on_the_bandwidth_edge(key):
     assert abs(res.effect - ref["effect"]) < R_TOL
     assert abs(res.se - ref["se"]) < R_TOL
     assert (res.n_left, res.n_right) == (ref["n_left"], ref["n_right"])
+
+
+@pytest.mark.parametrize(
+    "key", ["fuzzy_nn_h0.237", "fuzzy_hc0_h0.237", "fuzzy_nn_h0.5", "fuzzy_hc0_h0.5"])
+def test_rdd_builtin_fuzzy_se_includes_covariance(key):
+    """Fuzzy SE: delta method with the covariance of reduced form and first stage."""
+    res, ref = _fit(key)
+    assert abs(res.effect - ref["effect"]) < R_TOL
+    assert abs(res.se - ref["se"]) < R_TOL
+    assert (res.n_left, res.n_right) == (ref["n_left"], ref["n_right"])

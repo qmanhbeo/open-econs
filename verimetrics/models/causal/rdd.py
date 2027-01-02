@@ -346,6 +346,25 @@ def _separate_side_estimates(
     return effect, se, z_stat, p_value, n_l, n_r
 
 
+def _intercept_influence(
+    x: np.ndarray, v: np.ndarray, d: np.ndarray, w: np.ndarray, vce: str,
+) -> tuple[float, np.ndarray]:
+    """One side's local linear intercept and its influence terms.
+
+    Returns ``(a, psi)`` with ``psi_i = e1' (X'WX)^{-1} x_i w_i r_i``, so the
+    intercept's variance is ``sum(psi**2)`` and the covariance of two outcomes
+    fitted on the same side is ``sum(psi_a * psi_b)``.  ``r`` is the NN
+    residual (``vce="nn"``) or the fit residual (``vce="ehw"``), as in
+    rdrobust.
+    """
+    X = np.column_stack([np.ones(len(d)), d])
+    beta, resid = _wls_fit(X, v, w)
+    r = _nn_adjusted_residuals(x, v) if vce == "nn" else resid
+    invG = np.linalg.inv(X.T @ (w[:, None] * X))
+    psi = (X @ invG)[:, 0] * w * r
+    return float(beta[0]), psi
+
+
 def _fuzzy_ratio_estimates(
     xs: np.ndarray, ys: np.ndarray, tr: np.ndarray,
     d: np.ndarray, w: np.ndarray, vce: str = "nn",
@@ -353,19 +372,39 @@ def _fuzzy_ratio_estimates(
     """Fuzzy RDD via ratio of two sharp estimates (reduced-form / first-stage).
 
     Returns (effect, se, z_stat, p_value, n_left, n_right).
+
+    The standard error is rdrobust's delta method for ``tau = tau_Y / tau_T``::
+
+        V = V_Y / tau_T^2 - 2 tau_Y C_YT / tau_T^3 + tau_Y^2 V_T / tau_T^4
+
+    where ``C_YT`` is the covariance of the reduced form and the first stage,
+    summed over the two sides.  Leaving ``C_YT`` out (as earlier versions did)
+    overstates the SE when outcome and treatment move together, which is the
+    usual case.
     """
-    n_l, n_r = int(np.sum(d < 0)), int(np.sum(d >= 0))
-
-    efe_fs, se_fs, _, _, _, _ = _separate_side_estimates(xs, tr, d, w, vce=vce)
-    efe_rf, se_rf, _, _, _, _ = _separate_side_estimates(xs, ys, d, w, vce=vce)
-
-    if abs(efe_fs) < 1e-12:
+    left, right = d < 0, d >= 0
+    n_l, n_r = int(np.sum(left)), int(np.sum(right))
+    if n_l < 2 or n_r < 2:
         return np.nan, np.nan, np.nan, np.nan, n_l, n_r
 
-    effect = efe_rf / efe_fs
-    se = float(np.sqrt(
-        se_rf ** 2 / efe_fs ** 2 + efe_rf ** 2 * se_fs ** 2 / efe_fs ** 4
-    )) if se_fs > 0 else se_rf / abs(efe_fs)
+    parts = {}
+    for name, side in (("l", left), ("r", right)):
+        parts["y" + name] = _intercept_influence(xs[side], ys[side], d[side], w[side], vce)
+        parts["t" + name] = _intercept_influence(xs[side], tr[side], d[side], w[side], vce)
+
+    tau_y = parts["yr"][0] - parts["yl"][0]
+    tau_t = parts["tr"][0] - parts["tl"][0]
+    if abs(tau_t) < 1e-12:
+        return np.nan, np.nan, np.nan, np.nan, n_l, n_r
+
+    def _cov(a: str, b: str) -> float:
+        return float(sum(np.sum(parts[a + s][1] * parts[b + s][1]) for s in ("l", "r")))
+
+    effect = tau_y / tau_t
+    var = (_cov("y", "y") / tau_t ** 2
+           - 2.0 * tau_y * _cov("y", "t") / tau_t ** 3
+           + tau_y ** 2 * _cov("t", "t") / tau_t ** 4)
+    se = float(np.sqrt(max(var, 0.0)))
     z_stat = effect / se if se > 0 else float("nan")
     p_value = 2.0 * (1.0 - _norm.cdf(abs(z_stat))) if se > 0 else float("nan")
     return effect, se, z_stat, p_value, n_l, n_r
