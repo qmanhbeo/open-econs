@@ -299,7 +299,7 @@ def _poisson_fit(
     # methodology/limited/poisson.md §2.4.
     robust_stata = cluster is None and vcov_backend == "stata" and cov_type == "HC1"
     if robust_stata:
-        V = _ppmlhdfe_robust_vcov(fit, est, lhs, cols)
+        V = _ppmlhdfe_robust_vcov(fit, est, lhs, cols, weights)
         se_arr = np.sqrt(np.diag(V))
         from scipy import stats as _st
         z_arr = coef_arr / se_arr
@@ -359,7 +359,8 @@ def _count_absorbed_dof(df: pd.DataFrame, fe_cols: list[str]) -> int:
     return n_groups - (len(fe_cols) - 1)
 
 
-def _ppmlhdfe_robust_vcov(fit: Any, est: pd.DataFrame, lhs: str, cols: list[str]) -> np.ndarray:
+def _ppmlhdfe_robust_vcov(fit: Any, est: pd.DataFrame, lhs: str, cols: list[str],
+                          weights: str | None = None) -> np.ndarray:
     """ppmlhdfe non-clustered robust (sandwich) variance for Poisson PML.
 
     Wraps Stata ``ppmlhdfe``'s exact robust bread (Correia-Guimaraes-Zylkin
@@ -387,7 +388,12 @@ def _ppmlhdfe_robust_vcov(fit: Any, est: pd.DataFrame, lhs: str, cols: list[str]
 
     bread = _pfc.bread(fit)
     resid = y - mu
-    meat = ((resid ** 2) / mu)[:, None, None] * (X[:, :, None] * X[:, None, :])
+    # The IRLS design already carries sqrt(w * mu), so (y - mu)^2 / mu * x x'
+    # has one factor of the weight; a weighted score w (y - mu) x needs two.
+    # (Earlier versions stopped at one, which shrank weighted robust errors.)
+    w = (np.ones_like(y) if weights is None
+         else np.asarray(est[weights].values, dtype=float).ravel())
+    meat = (w * (resid ** 2) / mu)[:, None, None] * (X[:, :, None] * X[:, None, :])
     meat = meat.sum(axis=0)
 
     N = y.shape[0]

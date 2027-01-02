@@ -145,3 +145,29 @@ def test_robust_errors_are_converged_to_the_parity_tolerance():
     npt.assert_allclose(r.coefficients[terms], ref["coef_unweighted"], atol=1e-8)
     npt.assert_allclose(r.std_errors[terms],
                         np.sqrt(k_adj) * np.array(ref["se_hc0_unweighted"]), atol=1e-6)
+
+
+def test_weighted_robust_errors_under_the_stata_convention():
+    """Weighted ppmlhdfe-style robust errors: the scores carry the weight.
+
+    The wrapped robust meat had one factor of the weight where a weighted score
+    needs two, so weighted robust errors came out too small (0.0505 instead of
+    0.0632).  Reference: R ``glm(family = poisson, weights = w)`` with the fixed
+    effects as dummies and ``sandwich::sandwich`` (HC0), times ppmlhdfe's
+    (N-1)/(N-K) factor; ``vcov="iid"`` is ``summary()``'s model-based error.
+    Fixture ``tests/r/generate-fixtures/poisson_weights.R``.
+    """
+    from tests.r.r_runner import read_r
+
+    ref = read_r("poisson_weights")
+    df = pd.read_csv("tests/r/fixtures/inputs/poisson_weights_input.csv")
+    terms = ref["terms"]
+    robust = poisson("y ~ x1 + x2 + x4", data=df, fixed_effects=["g"], weights="w",
+                     vcov="HC1", convention="stata")
+    k_adj = (ref["n"] - 1) / (ref["n"] - len(terms))
+    npt.assert_allclose(robust.coefficients[terms], ref["coef"], atol=1e-7)
+    npt.assert_allclose(robust.std_errors[terms], np.sqrt(k_adj) * np.array(ref["se_hc0"]),
+                        atol=1e-6)
+    iid = poisson("y ~ x1 + x2 + x4", data=df, fixed_effects=["g"], weights="w",
+                  vcov="iid", convention="stata")
+    npt.assert_allclose(iid.std_errors[terms], ref["se"], atol=1e-6)
