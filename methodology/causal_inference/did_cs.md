@@ -319,3 +319,75 @@ print(result.summary())
 - Roodman, D. (2009). How to Do xtabond2: An Introduction to Difference and System GMM in Stata. *Stata Journal*, 9(1), 86–136.
 - Stock, J. H., & Yogo, M. (2005). Testing for Weak Instruments in Linear IV Regression. In D. W. K. Andrews & J. H. Stock (Eds.), *Identification and Inference for Econometric Models: Essays in Honor of Thomas J. Rothenberg* (pp. 80–108). Cambridge University Press.
 - Windmeijer, F. (2005). A Finite Sample Correction for the Variance of Linear Efficient Two-Step GMM Estimators. *Journal of Econometrics*, 126(1), 25–51.
+
+## Several treated cohorts (multi-cohort review, January 2027)
+
+Every did_cs parity fixture (R and Stata) has one treated cohort and
+never-treated controls, so each ATT(g,t) cell holds every unit. Replicating
+the did package's `mpdta` example (three cohorts) showed that most of what
+depends on several cohorts was wrong. Reference for the fixes: R `did`
+(bcallaway11/did, commit 9ead26b, `R/att_gt.R`, `R/compute.aggte.R`),
+transcribed in base R in `tests/r/generate-fixtures/did_cs_multi.R`.
+
+### Cell standard errors: the N / N_cell factor
+
+R's `att_gt` turns each cell's influence function (normalized by the cell's
+`N_cell` units) into a full-sample one by multiplying it by `N / N_cell` for the
+cell's units and setting it to 0 for the others; then
+`SE = sqrt(mean(IF^2) / N) = sqrt(sum(IF_cell^2)) / N_cell`, the cell's own
+standard error. verimetrics filled 0 outside the cell without the factor and
+centred on the sample mean, which adds a term and shrinks the rest whenever
+`N_cell < N`. With clusters other than the unit, R sums the influence function
+within clusters (`getSE`); the dripw cells ignored `cluster=`. Fixed
+(`_full_sample_rif`, `_if_se`); test
+`test_dripw_cell_se_does_not_depend_on_other_cohorts`.
+
+### `method="reg"` cells: R's influence function
+
+Without covariates R uses `DRDID::reg_did_panel` with an intercept: the ATT is
+the cohort's mean change minus the controls' mean change, and the influence
+function is `D (dY - mu1) / p1 - (1 - D)(dY - mu0) / p0` on the cell's units.
+verimetrics ran the stacked 2x2 regression with statsmodels' cluster-robust
+errors, whose `G/(G-1) (N-1)/(N-K)` factor R does not apply (first `mpdta`
+cell: 0.02334 against R's 0.02325), and kept no RIF, so every aggregate fell
+back to averaging cell variances. Balanced cells now use R's influence
+function (`_cell_reg_panel`); a cell where some unit lacks one of the two
+periods keeps the stacked regression. Test `test_reg_cells_match_r`.
+
+### Aggregation: cohort-share weights and the estimated-weight term
+
+R's `aggte` weights each cell by its cohort's share of units, `pg = P(G = g)`,
+and adds to the aggregated influence function the influence of estimating those
+weights (`wif()`), for `simple`, for each level of `dynamic` and `calendar`, and
+for the overall `group` estimate; overall `dynamic` and `calendar` are plain
+means over levels. verimetrics now does the same (`_aggregate_cs`). Before:
+
+- the overall `group` ATT averaged cohorts equally: -0.0429 on `mpdta` instead
+  of the README's -0.031;
+- the overall ATT of `method="dripw"` weighted cells equally;
+- every aggregated standard error averaged cell variances, which ignores that
+  cells share control units and that the weights are estimated: `mpdta`
+  overall group SE 0.0225 instead of R's analytic 0.0124, event time 0 0.0177
+  instead of 0.0118.
+
+`CsDiDResult.event_study` is the dynamic aggregation's per-level table. Test
+`test_aggregations_match_r`.
+
+### Bootstrap keeps the estimate
+
+With `bootstrap=True` the overall ATT was replaced by the mean of the bootstrap
+draws (on `mpdta`: -0.0392 instead of -0.0400), so the reported effect moved
+with the seed. The bootstrap now only supplies the standard error. Test
+`test_bootstrap_keeps_the_point_estimate`.
+
+### Base period when a period is missing
+
+R's varying base period for post-treatment cells is the last period before the
+cohort starts, not literally `g - 1`. verimetrics used `g - 1` and skipped the
+cohort when that period was absent, so a panel without one year (or with data
+every other year) silently lost every cohort that started right after the gap:
+`mpdta` without 2005 dropped the 2006 cohort from every estimate. The base is
+now the largest observed period below `g`; a cohort with no earlier period is
+still skipped. Fixture case `never_gap` (the multi-cohort data without period
+5, where cohort 6 uses period 4). Tests `test_reg_cells_match_r[never_gap]`
+and `test_aggregations_match_r[*-never_gap]`.

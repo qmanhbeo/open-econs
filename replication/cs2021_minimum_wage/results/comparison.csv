@@ -1,0 +1,33 @@
+table,row,statistic,published,verimetrics,status
+"Group-time average treatment effects, summary(out)","cohort 2004, year 2004",estimate,-0.0105,-0.010503,match
+"Group-time average treatment effects, summary(out)","cohort 2004, year 2004",standard error,0.0246,0.023251,not compared
+"Group-time average treatment effects, summary(out)","cohort 2004, year 2005",estimate,-0.0704,-0.070423,match
+"Group-time average treatment effects, summary(out)","cohort 2004, year 2005",standard error,0.0332,0.030985,not compared
+"Group-time average treatment effects, summary(out)","cohort 2004, year 2006",estimate,-0.1373,-0.137259,match
+"Group-time average treatment effects, summary(out)","cohort 2004, year 2006",standard error,0.0397,0.036436,not compared
+"Group-time average treatment effects, summary(out)","cohort 2004, year 2007",estimate,-0.1008,-0.100811,match
+"Group-time average treatment effects, summary(out)","cohort 2004, year 2007",standard error,0.0357,0.034359,not compared
+"Group-time average treatment effects, summary(out)","cohort 2006, year 2006",estimate,-0.0046,-0.004595,match
+"Group-time average treatment effects, summary(out)","cohort 2006, year 2006",standard error,0.0179,0.017755,not compared
+"Group-time average treatment effects, summary(out)","cohort 2006, year 2007",estimate,-0.0412,-0.041224,match
+"Group-time average treatment effects, summary(out)","cohort 2006, year 2007",standard error,0.0192,0.020229,not compared
+"Group-time average treatment effects, summary(out)","cohort 2007, year 2007",estimate,-0.0261,-0.026054,match
+"Group-time average treatment effects, summary(out)","cohort 2007, year 2007",standard error,0.0170,0.016655,not compared
+"Event study, aggte(out, type = ""dynamic"")",overall,estimate,-0.0772,-0.077240,match
+"Event study, aggte(out, type = ""dynamic"")",overall,standard error,0.0219,0.019965,not compared
+"Event study, aggte(out, type = ""dynamic"")",event time 0,estimate,-0.0199,-0.019932,match
+"Event study, aggte(out, type = ""dynamic"")",event time 0,standard error,0.0123,0.011826,not compared
+"Event study, aggte(out, type = ""dynamic"")",event time 1,estimate,-0.0510,-0.050957,match
+"Event study, aggte(out, type = ""dynamic"")",event time 1,standard error,0.0167,0.016893,not compared
+"Event study, aggte(out, type = ""dynamic"")",event time 2,estimate,-0.1373,-0.137259,match
+"Event study, aggte(out, type = ""dynamic"")",event time 2,standard error,0.0413,0.036436,not compared
+"Event study, aggte(out, type = ""dynamic"")",event time 3,estimate,-0.1008,-0.100811,match
+"Event study, aggte(out, type = ""dynamic"")",event time 3,standard error,0.0351,0.034359,not compared
+"Group effects, aggte(out, type = ""group"")",overall,estimate,-0.031,-0.031018,match
+"Group effects, aggte(out, type = ""group"")",overall,standard error,0.0126,0.012446,not compared
+"Group effects, aggte(out, type = ""group"")",cohort 2004,estimate,-0.0797,-0.079749,match
+"Group effects, aggte(out, type = ""group"")",cohort 2004,standard error,0.0291,0.026368,not compared
+"Group effects, aggte(out, type = ""group"")",cohort 2006,estimate,-0.0229,-0.022910,match
+"Group effects, aggte(out, type = ""group"")",cohort 2006,standard error,0.0176,0.016703,not compared
+"Group effects, aggte(out, type = ""group"")",cohort 2007,estimate,-0.0261,-0.026054,match
+"Group effects, aggte(out, type = ""group"")",cohort 2007,standard error,0.0175,0.016655,not compared
