@@ -7,6 +7,8 @@ The data are Deb and Trivedi's (1997) NMES 1988 sample: 4,406 Americans aged
 - **Code:** [replicate.py](replicate.py)
 - **Results:** [results/tables.md](results/tables.md), and every number at full
   precision in [results/comparison.csv](results/comparison.csv)
+- **Table for a paper:** [Table 2](results/table2.tex), its Poisson and
+  negative binomial columns, built with `vm.etable`, in LaTeX
 
 ```python
 vm.nbreg("ofp ~ hosp + healthpoor + healthexcellent + numchron + gendermale"

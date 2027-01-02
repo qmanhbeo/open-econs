@@ -199,6 +199,21 @@ def main():
         "errors from the GLM information with theta fixed, as `summary(glm.nb())`.",
     ]
     write_results(published, estimates, notes)
+    manuscript_table_2(pois, pois_hc, nb)
+
+
+def manuscript_table_2(pois, pois_hc, nb):
+    """Table 2 (its Poisson and negative binomial columns) as a reader would put
+    it in a paper, built with vm.etable, in LaTeX. The Poisson intercept is
+    absorbed in a fixed effect (see fits()), so its row is empty there."""
+    labels = {"Intercept": "(Intercept)"}
+    table = vm.etable({"Poisson": pois, "Poisson, robust": pois_hc, "Neg. binomial": nb},
+                      keep=[term(t) for t in TERMS], labels=labels, digits=3,
+                      stats=("nobs", "ll", "vcov"))
+    results = Path(__file__).resolve().parent / "results"
+    (results / "table2.tex").write_text(
+        table.to_latex(caption="Table 2, count regression models for the NMES data",
+                       label="tab:zkj2") + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
