@@ -31,7 +31,7 @@ def triangular_factor(blocks: Sequence[np.ndarray], rows: int = 20_000) -> np.nd
     R = np.empty((0, sum(b.shape[1] for b in blocks)))
     for start in range(0, n, rows):
         chunk = np.column_stack([b[start:start + rows] for b in blocks])
-        R = np.linalg.qr(np.vstack([R, chunk]), mode="r")
+        R = np.asarray(np.linalg.qr(np.vstack([R, chunk]), mode="r"))
     return R
 
 
