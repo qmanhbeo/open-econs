@@ -1,0 +1,148 @@
+table,row,column,statistic,published,verimetrics,status
+"Levels: (1) OLS, (2) firm dummies","n, lag 1",1,coefficient,1.044643,1.044643,match
+"Levels: (1) OLS, (2) firm dummies","n, lag 1",1,standard error,.0336647,0.033665,match
+"Levels: (1) OLS, (2) firm dummies","n, lag 1",2,coefficient,.7329476,0.732948,match
+"Levels: (1) OLS, (2) firm dummies","n, lag 1",2,standard error,.039304,0.039304,match
+"Levels: (1) OLS, (2) firm dummies","n, lag 2",1,coefficient,-.0765426,-0.076543,match
+"Levels: (1) OLS, (2) firm dummies","n, lag 2",1,standard error,.0328437,0.032844,match
+"Levels: (1) OLS, (2) firm dummies","n, lag 2",2,coefficient,-.1394773,-0.139477,match
+"Levels: (1) OLS, (2) firm dummies","n, lag 2",2,standard error,.040026,0.040026,match
+"Levels: (1) OLS, (2) firm dummies",w,1,coefficient,-.5236727,-0.523673,match
+"Levels: (1) OLS, (2) firm dummies",w,1,standard error,.0487799,0.048780,match
+"Levels: (1) OLS, (2) firm dummies",w,2,coefficient,-.5597445,-0.559745,match
+"Levels: (1) OLS, (2) firm dummies",w,2,standard error,.057033,0.057033,match
+"Levels: (1) OLS, (2) firm dummies","w, lag 1",1,coefficient,.4767538,0.476754,match
+"Levels: (1) OLS, (2) firm dummies","w, lag 1",1,standard error,.0486954,0.048695,match
+"Levels: (1) OLS, (2) firm dummies","w, lag 1",2,coefficient,.3149987,0.314999,match
+"Levels: (1) OLS, (2) firm dummies","w, lag 1",2,standard error,.0609756,0.060976,match
+"Levels: (1) OLS, (2) firm dummies",k,1,coefficient,.3433951,0.343395,match
+"Levels: (1) OLS, (2) firm dummies",k,1,standard error,.0255185,0.025519,match
+"Levels: (1) OLS, (2) firm dummies",k,2,coefficient,.3884188,0.388419,match
+"Levels: (1) OLS, (2) firm dummies",k,2,standard error,.0309544,0.030954,match
+"Levels: (1) OLS, (2) firm dummies","k, lag 1",1,coefficient,-.2018991,-0.201899,match
+"Levels: (1) OLS, (2) firm dummies","k, lag 1",1,standard error,.0400683,0.040068,match
+"Levels: (1) OLS, (2) firm dummies","k, lag 1",2,coefficient,-.0805185,-0.080518,match
+"Levels: (1) OLS, (2) firm dummies","k, lag 1",2,standard error,.0384648,0.038465,match
+"Levels: (1) OLS, (2) firm dummies","k, lag 2",1,coefficient,-.1156467,-0.115647,match
+"Levels: (1) OLS, (2) firm dummies","k, lag 2",1,standard error,.0284922,0.028492,match
+"Levels: (1) OLS, (2) firm dummies","k, lag 2",2,coefficient,-.0278013,-0.027801,match
+"Levels: (1) OLS, (2) firm dummies","k, lag 2",2,standard error,.0328257,0.032826,match
+"Levels: (1) OLS, (2) firm dummies",ys,1,coefficient,.4328752,0.432875,match
+"Levels: (1) OLS, (2) firm dummies",ys,1,standard error,.1226806,0.122681,match
+"Levels: (1) OLS, (2) firm dummies",ys,2,coefficient,.468666,0.468666,match
+"Levels: (1) OLS, (2) firm dummies",ys,2,standard error,.1231278,0.123128,match
+"Levels: (1) OLS, (2) firm dummies","ys, lag 1",1,coefficient,-.7679125,-0.767913,match
+"Levels: (1) OLS, (2) firm dummies","ys, lag 1",1,standard error,.1658165,0.165817,match
+"Levels: (1) OLS, (2) firm dummies","ys, lag 1",2,coefficient,-.6285587,-0.628559,match
+"Levels: (1) OLS, (2) firm dummies","ys, lag 1",2,standard error,.15796,0.157960,match
+"Levels: (1) OLS, (2) firm dummies","ys, lag 2",1,coefficient,.3124721,0.312472,match
+"Levels: (1) OLS, (2) firm dummies","ys, lag 2",1,standard error,.111457,0.111457,match
+"Levels: (1) OLS, (2) firm dummies","ys, lag 2",2,coefficient,.0579764,0.057976,match
+"Levels: (1) OLS, (2) firm dummies","ys, lag 2",2,standard error,.1345353,0.134535,match
+"Levels: (1) OLS, (2) firm dummies",R-squared,1,coefficient,0.9944,0.994393,match
+"Levels: (1) OLS, (2) firm dummies",R-squared,2,coefficient,0.9961,0.996112,match
+"Levels: (1) OLS, (2) firm dummies",Observations,1,coefficient,751,751.000000,match
+"Levels: (1) OLS, (2) firm dummies",Observations,2,coefficient,751,751.000000,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 1",1,coefficient,2.307626,2.307626,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 1",1,standard error,1.973193,1.973193,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 1",2,coefficient,.6862261,0.686226,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 1",2,standard error,.1445943,0.144594,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 1",3,coefficient,.8179867,0.817987,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 1",3,standard error,.0859761,0.085976,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 2",1,coefficient,-.2240271,-0.224027,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 2",1,standard error,.179043,0.179043,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 2",2,coefficient,-.0853582,-0.085358,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 2",2,standard error,.0560155,0.056016,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 2",3,coefficient,-.1122756,-0.112276,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","n, lag 2",3,standard error,.0502366,0.050237,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",w,1,coefficient,-.8103626,-0.810363,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",w,1,standard error,.261805,0.261805,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",w,2,coefficient,-.6078208,-0.607821,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",w,2,standard error,.1782055,0.178205,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",w,3,coefficient,-.6816685,-0.681669,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",w,3,standard error,.1425813,0.142581,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","w, lag 1",1,coefficient,1.422246,1.422246,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","w, lag 1",1,standard error,1.179492,1.179492,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","w, lag 1",2,coefficient,.3926237,0.392624,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","w, lag 1",2,standard error,.1679931,0.167993,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","w, lag 1",3,coefficient,.6557083,0.655708,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","w, lag 1",3,standard error,.202368,0.202368,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",k,1,coefficient,.2530975,0.253098,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",k,1,standard error,.1447404,0.144740,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",k,2,coefficient,.3568456,0.356846,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",k,2,standard error,.0590203,0.059020,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",k,3,coefficient,.3525689,0.352569,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",k,3,standard error,.1217997,0.121800,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","k, lag 1",2,coefficient,-.0580012,-0.058001,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","k, lag 1",2,standard error,.0731797,0.073180,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","k, lag 1",3,coefficient,-.1536626,-0.153663,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","k, lag 1",3,standard error,.0862928,0.086293,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","k, lag 2",2,coefficient,-.0199475,-0.019947,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","k, lag 2",2,standard error,.0327126,0.032713,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","k, lag 2",3,coefficient,-.0304529,-0.030453,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","k, lag 2",3,standard error,.0321355,0.032136,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",ys,1,coefficient,.9905803,0.990580,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",ys,1,standard error,.4630105,0.463010,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",ys,2,coefficient,.6085073,0.608507,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",ys,2,standard error,.1725313,0.172531,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",ys,3,coefficient,.6509498,0.650950,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",ys,3,standard error,.189582,0.189582,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","ys, lag 1",2,coefficient,-.7111651,-0.711165,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","ys, lag 1",2,standard error,.2317163,0.231716,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","ys, lag 1",3,coefficient,-.9162028,-0.916203,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","ys, lag 1",3,standard error,.2639274,0.263927,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","ys, lag 2",2,coefficient,.1057969,0.105797,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","ys, lag 2",2,standard error,.1412021,0.141202,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","ys, lag 2",3,coefficient,.2786584,0.278658,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","ys, lag 2",3,standard error,.1855286,0.185529,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","AR(1) test, z",2,coefficient,-3.60,-3.599591,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","AR(1) test, z",3,coefficient,-5.39,-5.389870,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","AR(2) test, z",2,coefficient,-0.52,-0.516033,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","AR(2) test, z",3,coefficient,-0.78,-0.779164,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",Hansen test,2,coefficient,31.38,31.381428,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",Hansen test,3,coefficient,73.72,73.716444,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","Hansen test, p-value",2,coefficient,0.177,0.176698,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM","Hansen test, p-value",3,coefficient,0.487,0.487430,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",Sargan test,2,coefficient,67.59,67.587954,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",Sargan test,3,coefficient,120.62,120.615457,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",Instruments,2,coefficient,41,41.000000,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",Instruments,3,coefficient,90,90.000000,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",Observations,1,coefficient,611,611.000000,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",Observations,2,coefficient,611,611.000000,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",Observations,3,coefficient,611,611.000000,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",Firms,2,coefficient,140,140.000000,match
+"Differences: (1) Anderson-Hsiao 2SLS, (2) and (3) difference GMM",Firms,3,coefficient,140,140.000000,match
+System GMM,"n, lag 1",1,coefficient,.9356053,0.935605,match
+System GMM,"n, lag 1",1,standard error,.026569,0.026569,match
+System GMM,w,1,coefficient,-.6309761,-0.630976,match
+System GMM,w,1,standard error,.1192834,0.119283,match
+System GMM,"w, lag 1",1,coefficient,.4826203,0.482620,match
+System GMM,"w, lag 1",1,standard error,.1383132,0.138313,match
+System GMM,k,1,coefficient,.4839299,0.483930,match
+System GMM,k,1,standard error,.0544281,0.054428,match
+System GMM,"k, lag 1",1,coefficient,-.4243928,-0.424393,match
+System GMM,"k, lag 1",1,standard error,.059088,0.059088,match
+System GMM,1977,1,coefficient,-.0240573,-0.024057,match
+System GMM,1977,1,standard error,.0296969,0.029697,match
+System GMM,1978,1,coefficient,-.0176523,-0.017652,match
+System GMM,1978,1,standard error,.0229277,0.022928,match
+System GMM,1979,1,coefficient,-.0026515,-0.002651,match
+System GMM,1979,1,standard error,.0207492,0.020749,match
+System GMM,1980,1,coefficient,-.0173995,-0.017399,match
+System GMM,1980,1,standard error,.0221715,0.022172,match
+System GMM,1981,1,coefficient,-.0435283,-0.043528,match
+System GMM,1981,1,standard error,.0193348,0.019335,match
+System GMM,1982,1,coefficient,-.0096193,-0.009619,match
+System GMM,1982,1,standard error,.0186829,0.018683,match
+System GMM,1983,1,coefficient,.0038132,0.003813,match
+System GMM,1983,1,standard error,.0171959,0.017196,match
+System GMM,Constant,1,coefficient,.5522011,0.552201,match
+System GMM,Constant,1,standard error,.1971607,0.197161,match
+System GMM,"AR(1) test, z",1,coefficient,-5.46,-5.461125,match
+System GMM,"AR(2) test, z",1,coefficient,-0.25,-0.248383,match
+System GMM,Hansen test,1,coefficient,110.70,110.700893,match
+System GMM,"Hansen test, p-value",1,coefficient,0.218,0.218284,match
+System GMM,Sargan test,1,coefficient,186.90,157.535038,DIFFERENT
+System GMM,Instruments,1,coefficient,113,113.000000,match
+System GMM,Observations,1,coefficient,891,891.000000,match
+System GMM,Firms,1,coefficient,140,140.000000,match

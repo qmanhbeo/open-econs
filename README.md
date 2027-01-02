@@ -92,6 +92,7 @@ number is compared with the printed one, and the results are in the repository.
 |---|---|---|
 | [Acemoglu, Naidu, Restrepo & Robinson (2019), *Democracy Does Cause Growth*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/anrr2019_democracy_growth/README.md) | Fixed effects, Arellano-Bond GMM | 130 of 130 |
 | [Autor, Dorn & Hanson (2013), *The China Syndrome*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/adh2013_china_syndrome/README.md) | Weighted 2SLS | 60 of 60 |
+| [Roodman (2009), *How to Do xtabond2*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/roodman2009_xtabond2/README.md) | Difference and system GMM | 146 of 147 |
 | [Angrist & Lavy (1999), *Using Maimonides' Rule*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/al1999_maimonides_rule/README.md) | 2SLS | 524 of 564 |
 | [Acemoglu, Johnson & Robinson (2001), *Colonial Origins*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/ajr2001_colonial_origins/README.md) | 2SLS | 110 of 112 (8 after the paper's coarser rounding) |
 | [Card & Krueger (1994), *Minimum Wages and Employment*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/ck1994_minimum_wages/README.md) | Difference-in-differences | 77 of 85 |
@@ -128,7 +129,7 @@ fixture tests for the supported specifications, tolerances, and known difference
 | OLS / WLS | `reg`, `newey` | `lm` | ✓ robust, cluster, HC0–HC3, HAC |
 | Fixed effects (2-way) | `xtreg y x i.year, fe` | `plm` | See the tutorial for the specification and covariance options |
 | IV / 2SLS | `ivregress 2sls` | `AER::ivreg` | ✓ robust, cluster, HC0–HC3 (HAC = R-reference) |
-| Arellano-Bond (difference and collapsed system GMM) | `xtabond2` | — | Difference GMM includes Windmeijer SE checks; one collapsed system-GMM design, every reported number |
+| Arellano-Bond (difference and system GMM) | `xtabond2` | — | Difference GMM includes Windmeijer SE checks; both checked on an unbalanced panel against published output |
 | Poisson (PPML) | `ppmlhdfe` | `fixest::fepois` | ✓ cluster **and** non-clustered robust (CGZ) |
 | Tobit (censored) | `tobit` | `AER::tobit` | ✓ OIM, robust, cluster |
 | Ordered logit / probit | `ologit` / `oprobit` | `MASS::polr` | ✓ OIM **and** robust (HC1) |
