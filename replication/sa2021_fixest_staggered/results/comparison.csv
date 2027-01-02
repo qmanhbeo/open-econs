@@ -1,0 +1,41 @@
+table,row,statistic,published,verimetrics,status
+"summary(res_sa20, agg = ""att"")",x1,estimate,0.994678,0.994678,match
+"summary(res_sa20, agg = ""att"")",x1,standard error,0.018823,0.018823,match
+"summary(res_sa20, agg = ""att"")",ATT,estimate,-1.133749,-1.133749,match
+"summary(res_sa20, agg = ""att"")",ATT,standard error,0.194764,0.194764,match
+"summary(res_sa20, agg = ""att"")",Observations,value,950,950.000000,match
+"summary(res_sa20, agg = ""att"")",Adj. R2,value,0.887984,0.887984,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -9 x cohort = 10,estimate,0.3518,0.351766,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -9 x cohort = 10,standard error,0.6829,0.682887,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -8 x cohort = 9,estimate,0.0339,0.033914,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -8 x cohort = 9,standard error,0.6826,0.682561,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -8 x cohort = 10,estimate,-0.1919,-0.191932,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -8 x cohort = 10,standard error,0.6818,0.681848,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -7 x cohort = 8,estimate,-0.5894,-0.589387,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -7 x cohort = 8,standard error,0.6818,0.681850,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -7 x cohort = 9,estimate,0.8730,0.872995,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -7 x cohort = 9,standard error,0.6836,0.683597,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -7 x cohort = 10,estimate,0.0195,0.019512,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -7 x cohort = 10,standard error,0.6822,0.682179,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -6 x cohort = 7,estimate,-0.0421,-0.042147,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -6 x cohort = 7,standard error,0.6819,0.681865,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -6 x cohort = 8,estimate,-0.6576,-0.657571,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -6 x cohort = 8,standard error,0.6820,0.682009,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -6 x cohort = 9,estimate,0.8777,0.877743,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -6 x cohort = 9,standard error,0.6826,0.682578,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -6 x cohort = 10,estimate,-0.4036,-0.403635,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -6 x cohort = 10,standard error,0.6819,0.681921,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -5 x cohort = 6,estimate,-0.6580,-0.658034,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -5 x cohort = 6,standard error,0.6821,0.682137,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -5 x cohort = 7,estimate,-0.3170,-0.316974,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -5 x cohort = 7,standard error,0.6832,0.683243,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -5 x cohort = 8,estimate,-0.2382,-0.238213,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -5 x cohort = 8,standard error,0.6820,0.682050,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -5 x cohort = 9,estimate,0.3015,0.301477,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -5 x cohort = 9,standard error,0.6841,0.684068,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -5 x cohort = 10,estimate,-0.5648,-0.564801,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -5 x cohort = 10,standard error,0.6818,0.681846,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -4 x cohort = 5,estimate,-0.9835,-0.983453,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -4 x cohort = 5,standard error,0.6819,0.681867,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -4 x cohort = 6,estimate,0.3604,0.360407,match
+"head(etable(res_sa20, agg = FALSE), 20)",year = -4 x cohort = 6,standard error,0.6824,0.682386,match
