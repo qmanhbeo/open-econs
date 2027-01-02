@@ -26,6 +26,8 @@ Fixes found by replicating Card and Krueger (1994) and Autor, Dorn and Hanson
 - **Repeated row labels**, as `pd.concat([before, after])` makes, crashed most
   estimators when data was missing or clusters were used.
 - `tobit(cluster=)` crashed when data was missing.
+- `poisson` crashed with pyfixest 0.60 when a fixed-effect group had a single
+  observation.
 - `ols` crashed when a weight was zero. Zero and missing weights are now dropped
   with a warning, as in Stata.
 - Fitted values of `tobit`, `ologit`, `oprobit`, `mlogit`, `nbreg` and
