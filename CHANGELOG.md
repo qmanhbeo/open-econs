@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2.1.0] - 2027-01-02
 
 Fixes found by replicating Card and Krueger (1994) and Autor, Dorn and Hanson
 (2013). **Several change results without an error having been shown before.**
