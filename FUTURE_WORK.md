@@ -791,3 +791,9 @@ or run the `.do` from the repo root).
   (needs `ssc install boottest`). Same data and cases as the R
   `fwildclusterboot` fixture.
 - `collinear.do`: which regressor `regress` and `xtreg, fe` omit.
+
+## iv(): `hansen_j_stat` is a Sargan statistic (open, naming)
+
+`hansen_j_stat` is always Sargan's statistic, which assumes iid errors, also
+when `vcov` is robust or clustered. Stata's `ivreg2` reports Hansen's J in that
+case. Either compute J with the requested covariance or rename the attribute.

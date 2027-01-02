@@ -1,5 +1,60 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed: `iv()` and `gmm()` misread some formulas
+
+**Affects every earlier release, including 2.0.1, mostly without an error.**
+Formulas were split on `+ - * /` and joined again with `+`, so the model that
+was fitted was not the one written. Plain `a + b` formulas were not affected.
+
+| Written | Fitted before |
+|---|---|
+| `y ~ 0 \| ...`, `- 1` | constant kept |
+| `a*b` among the controls | `a + b`, no interaction |
+| `I(a**2)` | `I(a + 2)` |
+| `a - b` | `a + b` |
+| `C(x)` as the endogenous regressor | treated as exogenous |
+| `z1*z2` as instruments, with fixed effects | `z1 + z2` |
+
+- Operators now mean the same as in `ols()`. Checked against R `AER::ivreg`.
+- With fixed effects, factors, interactions and transformed outcomes
+  (`C(g)`, `w:v`, `np.log(y)`) now work instead of raising an error.
+- **Re-run any `iv()` or `gmm()` model whose formula uses these.**
+
+### Fixed: first-stage F and Cragg-Donald in `iv()`
+
+**Affects every earlier release, including 2.0.1.**
+
+- **Fix: `iv()` overstated instrument strength when the model had controls.**
+  `first_stage_f` tested the controls together with the instruments, and by
+  default was a chi2 not divided by its degrees of freedom. It now tests the
+  excluded instruments only, using the covariance chosen with `vcov=`, and
+  matches Stata's `estat firststage` and R `AER`'s "Weak instruments"
+  diagnostic. Models with fixed effects already reported the right F.
+- **Fix: `cragg_donald_stat` is now the Cragg-Donald statistic** (minimum
+  eigenvalue, iid errors). It was the smallest first-stage F, so it was wrong
+  with several endogenous regressors and changed with `vcov=`.
+- Coefficients and standard errors are unchanged. **Recheck any
+  weak-instrument conclusion drawn from earlier versions.**
+
+### Fixed: `iv()` with fixed effects
+
+**Affects every earlier release, including 2.0.1.**
+
+- **`iv` with fixed effects dropped singleton groups** (an entity observed
+  once) without saying so. Coefficients were right, but **`residuals` and
+  `fitted` were attached to the wrong rows** after the first dropped group,
+  and `nobs`, `df_resid` and robust or clustered standard errors did not
+  follow Stata. The groups are now kept, as in Stata `xtivreg, fe`
+  and in `fe`. (R `fixest` 0.14 drops them unless `fixef.rm = "none"`.)
+- **`hansen_j_stat` and `hansen_j_p_value` ignored the fixed effects** in
+  `iv(entity=...)`, `time_fe=` and `fixed_effects=`: they were the statistic of
+  the model without them, so the test could pass or fail wrongly. They now
+  match R `fixest` and two-stage least squares with dummies. Models without
+  fixed effects are unchanged. As before, this is the Sargan statistic, which
+  assumes iid errors whatever `vcov=` is.
+
 ## [2.0.1] - 2027-01-02
 
 A bug-fix release: `fe` no longer crashes on panels where an entity is

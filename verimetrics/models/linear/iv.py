@@ -8,6 +8,7 @@ import pandas as pd
 
 from verimetrics._version import __version__
 from verimetrics.core.call_capture import capture_call as _capture_call
+from verimetrics.core.cov import multiway_cluster_cov, newey_west_cov, white_cov
 from verimetrics.core.convention import resolve_convention, stamp_convention
 from verimetrics.core.vcov import resolve_vcov, stamp_vcov
 from verimetrics.core.meta import stamp_sample
@@ -124,7 +125,7 @@ class IVResult(BaseModel):
             f"Df Model:                    {self.df_model}\n"
             f"Covariance Type:             {self.vcov_label}\n"
             f"======================================================================\n"
-            f"First-stage F-statistics:\n{fs_block}\n"
+            f"First-stage F (excluded instruments):\n{fs_block}\n"
             f"======================================================================\n"
             f"Cragg-Donald Wald F-stat:   {self.cragg_donald_stat:.4f}\n"
             f"Hansen J (overid) chi2:      {self.hansen_j_stat:.4f}\n"
@@ -261,16 +262,19 @@ def iv(
     -------
     IVResult
         Immutable result object with coefficient arrays, weak-instrument
-        diagnostics (Cragg-Donald Wald F-stat), and overidentification test
-        (Hansen J statistic).
+        diagnostics, and overidentification test (Hansen J statistic).
+        ``first_stage_f`` tests the excluded instruments for each endogenous
+        regressor, using the covariance chosen with *vcov*.
+        ``cragg_donald_stat`` is the minimum-eigenvalue statistic and assumes
+        iid errors whatever *vcov* is.
 
     Notes
     -----
     This function uses ``pyfixest.feols`` as the compute backend for
     non-HAC covariance types (HC1, iid, CRV1).  The Hansen J
-    overidentification test and Cragg-Donald statistic are computed via
+    overidentification test is computed via
     a narrow ``linearmodels`` fallback call, since pyfixest does not
-    expose these diagnostics.  ``linearmodels`` is already a project
+    expose it.  ``linearmodels`` is already a project
     dependency (used by ``gmm()``, ``abond()``, ``PanelContext``).
 
     **Breaking changes** (v1.1):
@@ -483,53 +487,20 @@ def _iv_pyfixest_path(
     endog_idx = parsed["endog_idx"]
     instr_matrix = parsed["instr_matrix"]
 
-    # Build working dataframe: LHS + RHS + FE + cluster + instruments + time
-    dep_var = formula.split("~")[0].strip()
-    y_name = dep_var
-    endog_col_names = [all_cols[i] for i in endog_idx]
-    exog_col_names = [c for c in all_cols if c not in endog_col_names]
+    # The matrices are already evaluated, so pyfixest gets plain column names:
+    # labels such as ``C(g)[T.b]``, ``w:v`` or ``np.log(y)`` would be parsed
+    # again as formula terms.  ``labels`` maps the coefficients back.
+    y_name = "_vm_y"
+    x_names = [f"_vm_x{i}" for i in range(len(all_cols))]
+    instr_col_names = [f"_vm_z{i}" for i in range(instr_matrix.shape[1])]
+    labels = dict(zip(x_names, all_cols))
 
-    # Collect all needed columns
-    needed_cols = list(all_cols)
-    needed_cols.extend(fe_parts)
-    if cluster is not None:
-        needed_cols.append(cluster)
-    if cov_type == "HAC" and time is not None:
-        needed_cols.append(time)
-    # Instrument columns
-    instr_formula = formula.split("|", 1)[1].strip()
-    if "~" in instr_formula:
-        instr_expr = instr_formula.split("~", 1)[1].strip()
-    else:
-        instr_expr = instr_formula
-    from verimetrics.models.linear.iv import _extract_vars as _ev
-    instr_col_names = _ev(instr_expr)
-    needed_cols.extend(c for c in instr_col_names if c not in needed_cols)
-
-    # Deduplicate
-    seen: set[str] = set()
-    unique_cols: list[str] = []
-    for c in needed_cols:
-        if c not in seen:
-            seen.add(c)
-            unique_cols.append(c)
-
-    # We need the original data for FE/cluster/time columns
-    # Since we don't have it directly, reconstruct from parsed
-    # Actually, we need the original data passed to iv(). Let's store it in parsed.
-    # For now, we'll need to reconstruct from the formula parsing.
-    # The simplest approach: parse the IV formula for pyfixest directly.
-
-    # Build the pyfixest formula (syntax depends on the pyfixest release; see
-    # pyfixest_compat.iv_formula).
-    exog_part = " + ".join(c for c in exog_col_names if c != "Intercept")
-    endog_part = " + ".join(endog_col_names)
+    exog_part = " + ".join(
+        x_names[i] for i in parsed["exog_idx"] if all_cols[i] != "Intercept"
+    )
+    endog_part = " + ".join(x_names[i] for i in endog_idx)
     instr_part = " + ".join(instr_col_names)
-
-    if exog_part:
-        pf_y_rhs = f"{y_name} ~ {exog_part}"
-    else:
-        pf_y_rhs = f"{y_name} ~ 1"
+    pf_y_rhs = f"{y_name} ~ {exog_part or '1'}"
 
     fe_block = " + ".join(fe_parts) if fe_parts else None
     pf_fml = _pfc.iv_formula(pf_y_rhs, fe_block, endog_part, instr_part)
@@ -574,32 +545,12 @@ def _iv_pyfixest_path(
         pf_vcov = "HC1"
         cov_label = cov_type
 
-    # Build working dataframe
-    work_data_cols = [y_name] + [c for c in all_cols if c != "Intercept"]
-    work_data_cols.extend(fe_parts)
-    if cluster is not None:
-        work_data_cols.append(cluster)
-    if cov_type == "HAC" and time is not None:
-        work_data_cols.append(time)
-    work_data_cols = list(dict.fromkeys(work_data_cols))  # deduplicate preserving order
-
-    # We need the original data to get FE/cluster/time columns
-    original_data = parsed.get("original_data")
-
-    # For now, work with the data we have: we know the index alignment
-    # The y_arr and X_full are aligned to data_index
-    work = pd.DataFrame({y_name: y_arr}, index=data_index)
-    for i, col in enumerate(all_cols):
-        if col == "Intercept":
-            continue
-        xi = X_full[:, [j for j, c in enumerate(all_cols) if c == col]]
-        if xi.shape[1] > 0:
-            work[col] = xi.ravel()
-
-    # Add instrument columns from the original data
-    for i, col in enumerate(instr_col_names):
-        if col not in work.columns:
-            work[col] = instr_matrix[:, i] if instr_matrix.shape[1] > i else 0.0
+    original_data = parsed["original_data"]
+    work = pd.DataFrame(
+        np.column_stack([y_arr, X_full, instr_matrix]),
+        columns=[y_name, *x_names, *instr_col_names],
+        index=data_index,
+    )
 
     # Add FE, cluster, and time columns from the original data
     if original_data is not None:
@@ -623,8 +574,11 @@ def _iv_pyfixest_path(
                 "This indicates an internal error in formula parsing."
             )
 
-    # Fit with pyfixest
-    fit = pf.feols(pf_fml, data=work, vcov=pf_vcov)
+    # Keep singleton groups, as Stata xtivreg and `fe` do (pyfixest drops them
+    # by default).  They leave the coefficients unchanged but count in N, the
+    # groups and the clusters, and every row keeps its own residual: residuals
+    # are labelled by position below, so no row may be dropped here.
+    fit = pf.feols(pf_fml, data=work, vcov=pf_vcov, fixef_rm="none")
 
     # Apply HAC post-hoc if needed
     # NOTE: pyfixest's NW already applies N/(N-K) internally (matching
@@ -653,13 +607,16 @@ def _iv_pyfixest_path(
     n = _pfc.n_obs(fit)
     k = len(kept_columns)
 
+    # Back to the formula's labels
+    kept_columns = [labels.get(c, c) for c in kept_columns]
+
     # Compute absorbed DOF
     n_absorbed = _count_absorbed_dof(work, fe_parts) if fe_parts else 0
     df_resid_adj = max(n - n_absorbed - k, 1)
 
     # Residuals and fitted values
     residuals_arr = fit.resid()
-    fitted_arr = y_arr[:len(residuals_arr)] - residuals_arr
+    fitted_arr = y_arr - residuals_arr
 
     # First-stage F statistics
     fs_f_stats = {}
@@ -673,21 +630,22 @@ def _iv_pyfixest_path(
 
     fs_f_series = pd.Series(fs_f_stats, name="F") if fs_f_stats else pd.Series(dtype=float, name="F")
 
-    # Cragg-Donald: min of per-endogenous first-stage Fs
-    try:
-        cragg_donald = float(min(fs_f_stats.values())) if fs_f_stats else float("nan")
-    except Exception:
-        cragg_donald = float("nan")
+    # Cragg-Donald assumes iid errors whatever `vcov` is.  pyfixest allows one
+    # endogenous regressor, for which it equals the iid first-stage F.
+    cragg_donald = float("nan")
+    if fs_f_stats:
+        iid_fit = fit if pf_vcov == "iid" else pf.feols(
+            pf_fml, data=work, vcov="iid", fixef_rm="none",
+        )
+        cragg_donald = _pfc.first_stage_f(iid_fit)
 
-    # Hansen J: requires linearmodels fallback (pyfixest doesn't expose it)
-    hansen_j, hansen_p = _compute_hansen_j(
-        y_arr=parsed["y"],
-        X_full=X_full,
-        exog_idx=parsed["exog_idx"],
-        endog_idx=parsed["endog_idx"],
-        instr_matrix=instr_matrix,
-        index=parsed["index"],
-        data_index=data_index,
+    hansen_j, hansen_p = _fe_overid_test(
+        work=work,
+        residuals=residuals_arr,
+        regressors=[x_names[i] for i in parsed["exog_idx"] if all_cols[i] != "Intercept"],
+        instruments=instr_col_names,
+        fe_parts=fe_parts,
+        n_endog=len(endog_idx),
     )
 
     # Covariance matrix
@@ -717,8 +675,8 @@ def _iv_pyfixest_path(
         cragg_donald_f=cragg_donald,
         hansen_j_stat=hansen_j,
         hansen_j_p=hansen_p,
-        fitted=pd.Series(fitted_arr[:len(data_index)], index=data_index[:len(fitted_arr)], name="fitted"),
-        residuals=pd.Series(residuals_arr[:len(data_index)], index=data_index[:len(residuals_arr)], name="residuals"),
+        fitted=pd.Series(fitted_arr, index=data_index, name="fitted"),
+        residuals=pd.Series(residuals_arr, index=data_index, name="residuals"),
         call=call,
         _fit=None,
         _exog_names=exog_vars,
@@ -880,23 +838,17 @@ def _iv_linearmodels_path(
     residuals_arr = fitted.resids.values
     fitted_arr = y_arr - residuals_arr
 
-    # First-stage F
-    fs_f_stats = {}
-    for en_name in fitted.model.endog.cols:
-        fs = _cast(Any, fitted).first_stage
-        if fs is not None and en_name in fs.individual:
-            ind_res = fs.individual[en_name]
-            f_stat = ind_res.f_statistic.stat if hasattr(ind_res, "f_statistic") else float("nan")
-            fs_f_stats[en_name] = float(f_stat)
-        else:
-            fs_f_stats[en_name] = float("nan")
-
-    fs_f_series = pd.Series(fs_f_stats, name="F")
-
-    try:
-        cragg_donald = float(min(fs_f_stats.values())) if fs_f_stats else float("nan")
-    except Exception:
-        cragg_donald = float("nan")
+    fs_f_series, cragg_donald = _first_stage_diagnostics(
+        X_full=X_full,
+        instr_matrix=instr_matrix,
+        exog_idx=exog_idx,
+        endog_idx=endog_idx,
+        endog_names=[coef_names_in[i] for i in endog_idx],
+        cov_type=cov_type,
+        cluster_arr=cluster_arr,
+        lags=lags,
+        hac_adjust=hac_adjust,
+    )
 
     # Hansen J
     try:
@@ -934,42 +886,104 @@ def _iv_linearmodels_path(
     )
 
 
-def _compute_hansen_j(
+def _first_stage_diagnostics(
     *,
-    y_arr: np.ndarray,
     X_full: np.ndarray,
+    instr_matrix: np.ndarray,
     exog_idx: list[int],
     endog_idx: list[int],
-    instr_matrix: np.ndarray,
-    index: pd.Index,
-    data_index: pd.Index,
-) -> tuple[float, float]:
-    """Compute Hansen J overidentification test via linearmodels.
+    endog_names: list[str],
+    cov_type: str,
+    cluster_arr: np.ndarray | None,
+    lags: int | None,
+    hac_adjust: bool,
+) -> tuple[pd.Series, float]:
+    """First-stage F of the excluded instruments, and the Cragg-Donald statistic.
 
-    pyfixest does not expose Hansen J / Sargan for IV models.
-    This narrow fallback calls linearmodels solely for the overid diagnostic.
-    linearmodels is already a project dependency (gmm, abond, PanelContext).
+    Each endogenous regressor is regressed on the exogenous regressors and the
+    instruments.  Its F tests the **instruments only**, ``b' V^-1 b / L`` with
+    ``V`` the OLS covariance of the requested type.  The linearmodels
+    ``first_stage.individual[...].f_statistic`` used up to 2.0.1 is the wrong
+    quantity: it tests every slope, controls included, and is an undivided
+    chi2 when ``debiased=False``.
+
+    The Cragg-Donald statistic is the minimum eigenvalue of the matrix
+    first-stage F (Stock & Yogo 2005).  It assumes iid errors whatever
+    ``cov_type`` is, and equals the iid F with one endogenous regressor.
+
+    Neither depends on ``convention``: the first stage is OLS, where Stata
+    ``regress`` and R ``lm`` + ``sandwich`` use the same corrections.
     """
-    from typing import cast as _cast
+    W = X_full[:, exog_idx]
+    X = X_full[:, endog_idx]
+    Z = np.column_stack([W, instr_matrix])
+    n, k = Z.shape
+    k_w, n_instr = W.shape[1], instr_matrix.shape[1]
+    if n <= k or n_instr == 0:
+        return pd.Series(float("nan"), index=endog_names, name="F"), float("nan")
 
-    Z_arr = instr_matrix if instr_matrix.shape[1] > 0 else None
-    X_exog = X_full[:, exog_idx] if exog_idx else None
-    X_endog = X_full[:, endog_idx] if endog_idx else None
+    Pi = np.linalg.lstsq(Z, X, rcond=None)[0]
+    V_hat = X - Z @ Pi
+    sigma = V_hat.T @ V_hat / (n - k)
 
-    # Check if we have enough instruments for overidentification
-    n_endog = len(endog_idx)
-    n_instr = instr_matrix.shape[1] if instr_matrix.ndim == 2 else 0
-    if n_instr <= n_endog:
-        # Just-identified: Hansen J is exactly 0
+    # Explained by the instruments after partialling out W, per instrument.
+    X_w = X - W @ np.linalg.lstsq(W, X, rcond=None)[0]
+    explained = (X_w.T @ X_w - V_hat.T @ V_hat) / n_instr
+    cragg_donald = float(np.linalg.eigvals(np.linalg.solve(sigma, explained)).real.min())
+
+    fs = {}
+    for j, name in enumerate(endog_names):
+        resid = V_hat[:, j]
+        if cluster_arr is not None:
+            codes = pd.factorize(cluster_arr)[0]
+            g = codes.max() + 1
+            cov = multiway_cluster_cov(Z, resid, [codes])
+            cov *= g / (g - 1) * (n - 1) / (n - k) if g > 1 else float("nan")
+        elif cov_type == "HAC":
+            assert lags is not None
+            cov = newey_west_cov(Z, resid, max_lags=lags, adjust=hac_adjust)
+        elif cov_type in ("nonrobust", "unadjusted", "homoskedastic"):
+            cov = sigma[j, j] * np.linalg.inv(Z.T @ Z)
+        else:
+            kind = cov_type if cov_type in ("HC0", "HC2", "HC3") else "HC1"
+            cov = white_cov(Z, resid, kind)
+        b = Pi[k_w:, j]
+        fs[name] = float(b @ np.linalg.solve(cov[k_w:, k_w:], b) / n_instr)
+    return pd.Series(fs, name="F"), cragg_donald
+
+
+def _fe_overid_test(
+    *,
+    work: pd.DataFrame,
+    residuals: np.ndarray,
+    regressors: list[str],
+    instruments: list[str],
+    fe_parts: list[str],
+    n_endog: int,
+) -> tuple[float, float]:
+    """Overidentification statistic and p-value for the fixed-effects path.
+
+    Sargan's ``N * R^2`` from regressing the 2SLS residuals on the exogenous
+    regressors and the instruments, **with the same fixed effects absorbed**.
+    The residuals already sum to zero within each fixed effect, so the total
+    sum of squares needs no demeaning.  Instruments that the fixed effects
+    absorb are dropped and do not count as overidentifying restrictions.
+
+    Returns ``(0.0, 1.0)`` when the model is exactly identified.
+    """
+    import pyfixest as pf
+    from scipy.stats import chi2
+
+    fml = f"_vm_e ~ {' + '.join([*regressors, *instruments])} | {' + '.join(fe_parts)}"
+    with _warnings.catch_warnings():
+        _warnings.filterwarnings("ignore", message=r".*collinear.*")
+        aux = pf.feols(fml, data=work.assign(_vm_e=residuals), vcov="iid", fixef_rm="none")
+    df = len(set(aux.coef().index) & set(instruments)) - n_endog
+    if df <= 0:
         return 0.0, 1.0
-
-    from linearmodels.iv import IV2SLS as LM_IV2SLS
-    try:
-        lm_fit = LM_IV2SLS(y_arr, X_exog, X_endog, Z_arr).fit()
-        overid = _cast(Any, lm_fit).sargan
-        return float(overid.stat), float(overid.pval)
-    except Exception:
-        return float("nan"), float("nan")
+    r2 = 1.0 - float(np.sum(aux.resid() ** 2)) / float(np.sum(residuals**2))
+    stat = len(residuals) * r2
+    return stat, float(chi2.sf(stat, df))
 
 
 def _iv_hc_sandwich(
@@ -1077,17 +1091,6 @@ def _norm_cdf(x: np.ndarray) -> np.ndarray:
     return _norm.cdf(x)
 
 
-def _extract_vars(expr: str) -> list[str]:
-    import re
-    terms = re.split(r"[+\-*/]", expr)
-    result = []
-    for t in terms:
-        t = t.strip()
-        if t and t not in ("1", "0", "-1"):
-            result.append(t)
-    return result
-
-
 def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
     """Parse an IV/2SLS/GMM formula into aligned model matrices.
 
@@ -1104,14 +1107,25 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
     * ``instr_matrix`` : ndarray (n, L_instr) instrument variables only (intercept
       dropped) -- the explicit instruments named after ``~`` in the inner block.
     * ``has_inner_endog`` : whether the ``| endog ~ instruments`` syntax was used.
-    * ``endog_vars`` : list of endogenous variable names.
+    * ``endog_vars`` : column labels of the endogenous regressors.
+    * ``instr_names`` : column labels of ``instr_matrix``.
+    * ``dep_var`` : the left-hand side as written.
     * ``index`` : pandas.Index of the kept (aligned, non-missing) rows.
     * ``dropped`` / ``original_n`` : row accounting.
 
     The instrument matrix ``Z`` handed to a GMM solver must be the exogenous
     regressors (their own instruments) concatenated with ``instr_matrix``;
-    the caller assembles that.  Rows of ``y``, ``X`` and ``instr_matrix`` are
-    aligned to a common index so they never silently disagree.
+    the caller assembles that.
+
+    Each block is handed to formulaic as written and all blocks are evaluated in
+    one pass, so operators (``*``, ``:``, ``-``, ``0``), ``I()`` and ``C()``
+    mean the same as in :func:`ols`, and missing values drop the same rows
+    everywhere.  Do not split the strings on operators here: doing so turned
+    ``I(w**2)`` into ``I(w + 2)`` up to 2.0.1.  Columns are classified by the
+    block they come from, never by matching names.
+
+    ``0`` or ``- 1`` in the exogenous block removes the constant from the
+    regressors and the instruments, as Stata's ``noconstant`` does.
     """
     if "|" not in formula:
         raise SpecificationError(
@@ -1128,14 +1142,7 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
 
     has_inner_endog = "~" in instr_part
     if has_inner_endog:
-        endog_part, instr_expr = instr_part.split("~", 1)
-        endog_expr = endog_part.strip()
-        instr_expr = instr_expr.strip()
-        endog_vars = _extract_vars(endog_expr)
-        exog_vars = _extract_vars(rhs_expr)
-        all_rhs_vars = list(dict.fromkeys(exog_vars + endog_vars))
-        full_rhs_formula = " + ".join(all_rhs_vars)
-        y_formula = f"{dep_var} ~ {full_rhs_formula}"
+        endog_expr, instr_expr = (p.strip() for p in instr_part.split("~", 1))
     else:
         # 'y ~ rhs | instruments' treated every regressor as endogenous,
         # which is wrong whenever there are exogenous controls.  It warned
@@ -1151,8 +1158,17 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
 
     from formulaic import Formula
 
+    if not endog_expr or not instr_expr:
+        raise SpecificationError(
+            f"The formula {formula!r} needs endogenous regressors and instruments: "
+            "'y ~ exog | endog ~ instruments'."
+        )
+    main = Formula(f"{dep_var} ~ {rhs_expr or '1'}")
+    spec = Formula(
+        y=main.lhs, exog=main.rhs, endog=Formula(endog_expr), instr=Formula(instr_expr),
+    )
     try:
-        matrices = Formula(y_formula).get_model_matrix(data, na_action="drop")
+        matrices = spec.get_model_matrix(data, na_action="drop")
     except Exception as e:
         msg = str(e)
         if "not present in the dataset" in msg or "is not present" in msg:
@@ -1162,38 +1178,21 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
             raise errors.missing_column_error(bad_col, data.columns.tolist()) from e
         raise
 
-    if hasattr(matrices, "rhs"):
-        XX = matrices.rhs
-        yy = matrices.lhs
-    else:
-        from verimetrics._internal.formula import parse_formula as _parse
-        yy, XX = _parse(y_formula, data)
-        matrices = None
-
     original_n = len(data)
-    used_vars = [
-        *Formula(y_formula).required_variables,
-        *Formula(instr_expr).required_variables,
-    ]
-    if len(yy) == 0:
-        raise errors.empty_data_error(
-            original_n, original_n, errors.columns_with_missing(data, used_vars),
+    used_vars = list(spec.required_variables)
+    yy = matrices.y
+    keep = yy.index
+    # Only the exogenous block decides whether there is a constant.
+    X_endog = matrices.endog.drop(columns="Intercept", errors="ignore")
+    Z_instr = matrices.instr.drop(columns="Intercept", errors="ignore")
+    endog_vars = X_endog.columns.tolist()
+    if not endog_vars:
+        raise SpecificationError(
+            f"The formula {formula!r} has no endogenous regressor before the inner '~'."
         )
-
-    x_index = XX.index
-    instr_matrices = Formula(instr_expr).get_model_matrix(
-        data.loc[x_index], na_action="drop",
-    )
-    # A single-sided instrument formula ("z1 + z2") returns a bare DataFrame;
-    # a two-sided one returns a ModelMatrix with .rhs/.lhs.
-    Z_instr = instr_matrices.rhs if hasattr(instr_matrices, "rhs") else instr_matrices
-
-    # Align instrument rows to the regressor rows (instruments may carry their
-    # own missing values), so y / X / instruments are always the same length.
-    keep = x_index.intersection(Z_instr.index)
-    yy = yy.loc[keep]
-    XX = XX.loc[keep]
-    Z_instr = Z_instr.loc[keep]
+    # A regressor listed in both blocks is endogenous.
+    X_exog = matrices.exog.drop(columns=endog_vars, errors="ignore")
+    XX = pd.concat([X_exog, X_endog], axis=1)
 
     # Warn once, after the instrument alignment, so the count and the column
     # list also cover rows dropped for missing instruments.
@@ -1215,11 +1214,8 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
     y_arr = yy.values.ravel().astype(float)
     X_full = XX.values.astype(float)
     all_cols = XX.columns.tolist()
-    instr_cols = [c for c in Z_instr.columns if c != "Intercept"]
-    instr_matrix = (
-        Z_instr[instr_cols].values.astype(float) if instr_cols
-        else np.zeros((len(X_full), 0))
-    )
+    instr_cols = Z_instr.columns.tolist()
+    instr_matrix = Z_instr.values.astype(float)
 
     # Collinear regressors or instruments leave the IV/GMM estimate
     # unidentified.  Name them instead of returning an arbitrary solution.
@@ -1230,8 +1226,7 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
             "earlier regressors, so the coefficients are not identified. "
             "Drop them from the formula."
         )
-    exog_cols = [c for c in all_cols if c not in endog_vars]
-    Z_full = pd.concat([XX[exog_cols], Z_instr[instr_cols]], axis=1)
+    Z_full = pd.concat([X_exog, Z_instr], axis=1)
     bad_z = [c for c in find_collinear(Z_full) if c in instr_cols]
     if bad_z:
         raise CollinearityError(
@@ -1240,9 +1235,9 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
             "the formula."
         )
 
-    endog_cols_in_model = [c for c in all_cols if c in endog_vars]
-    exog_idx = [i for i, c in enumerate(all_cols) if c not in endog_cols_in_model]
-    endog_idx = [i for i, c in enumerate(all_cols) if c in endog_cols_in_model]
+    k_exog = X_exog.shape[1]
+    exog_idx = list(range(k_exog))
+    endog_idx = list(range(k_exog, len(all_cols)))
 
     return {
         "y": y_arr,
@@ -1253,6 +1248,8 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
         "instr_matrix": instr_matrix,
         "has_inner_endog": has_inner_endog,
         "endog_vars": endog_vars,
+        "instr_names": instr_cols,
+        "dep_var": dep_var,
         "index": keep,
         "dropped": original_n - len(keep),
         "original_n": original_n,
