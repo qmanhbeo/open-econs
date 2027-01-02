@@ -1,0 +1,33 @@
+table,row,statistic,published,verimetrics,status
+summary(estResult): tobit censored at zero,(Intercept),estimate,8.17420,8.1741974,match
+summary(estResult): tobit censored at zero,(Intercept),standard error,2.74145,2.7414456,match
+summary(estResult): tobit censored at zero,age,estimate,-0.17933,-0.1793326,match
+summary(estResult): tobit censored at zero,age,standard error,0.07909,0.0790932,match
+summary(estResult): tobit censored at zero,yearsmarried,estimate,0.55414,0.5541418,match
+summary(estResult): tobit censored at zero,yearsmarried,standard error,0.13452,0.1345179,match
+summary(estResult): tobit censored at zero,religiousness,estimate,-1.68622,-1.6862205,match
+summary(estResult): tobit censored at zero,religiousness,standard error,0.40375,0.4037516,match
+summary(estResult): tobit censored at zero,occupation,estimate,0.32605,0.3260532,match
+summary(estResult): tobit censored at zero,occupation,standard error,0.25442,0.2544247,match
+summary(estResult): tobit censored at zero,rating,estimate,-2.28497,-2.2849727,match
+summary(estResult): tobit censored at zero,rating,standard error,0.40783,0.4078279,match
+summary(estResult): tobit censored at zero,logSigma,estimate,2.10986,2.1098592,match
+summary(estResult): tobit censored at zero,logSigma,standard error,0.06710,0.0670982,match
+summary(estResult): tobit censored at zero,Log-likelihood,value,-705.5762,-705.5762226,match
+summary(estResult): tobit censored at zero,Left-censored,value,451,451.0000000,match
+summary(estResult): tobit censored at zero,Uncensored,value,150,150.0000000,match
+summary(estResult): tobit censored at zero,Right-censored,value,0,0.0000000,match
+"cbind(coef(estResult), coef(estResultMinus))",(Intercept),estResult,8.1741974,8.1741974,match
+"cbind(coef(estResult), coef(estResultMinus))",(Intercept),estResultMinus,-8.1741974,-8.1741974,match
+"cbind(coef(estResult), coef(estResultMinus))",age,estResult,-0.1793326,-0.1793326,match
+"cbind(coef(estResult), coef(estResultMinus))",age,estResultMinus,0.1793326,0.1793326,match
+"cbind(coef(estResult), coef(estResultMinus))",yearsmarried,estResult,0.5541418,0.5541418,match
+"cbind(coef(estResult), coef(estResultMinus))",yearsmarried,estResultMinus,-0.5541418,-0.5541418,match
+"cbind(coef(estResult), coef(estResultMinus))",religiousness,estResult,-1.6862205,-1.6862205,match
+"cbind(coef(estResult), coef(estResultMinus))",religiousness,estResultMinus,1.6862205,1.6862205,match
+"cbind(coef(estResult), coef(estResultMinus))",occupation,estResult,0.3260532,0.3260532,match
+"cbind(coef(estResult), coef(estResultMinus))",occupation,estResultMinus,-0.3260532,-0.3260532,match
+"cbind(coef(estResult), coef(estResultMinus))",rating,estResult,-2.2849727,-2.2849727,match
+"cbind(coef(estResult), coef(estResultMinus))",rating,estResultMinus,2.2849727,2.2849727,match
+"cbind(coef(estResult), coef(estResultMinus))",logSigma,estResult,2.1098592,2.1098592,match
+"cbind(coef(estResult), coef(estResultMinus))",logSigma,estResultMinus,2.1098592,2.1098592,match
