@@ -807,3 +807,16 @@ case. Either compute J with the requested covariance or rename the attribute.
 - `psm` estimates the ATE only; Dehejia and Wahba (1999) needs the ATT, and a
   formula for the score.
 - `ols` leverage and influence measures ignore weights.
+- `abond` default instruments start at `y_{t-lags-2}`, so they leave out the valid
+  and usually strongest `y_{t-2}`. This follows the `gmm(L.y, lag(2 4))` call of
+  the Stata fixture, and for `lags > 1` no Stata call at all. Arellano and Bond
+  (1991) start at `y_{t-2}`, which `gmm_lags={"y": (2, None)}` gives. In 150
+  simulated panels (N=120, T=8, lag coefficient 0.6) the default gave a mean of
+  0.51 (sd 0.25), from `y_{t-2}` 0.59 (sd 0.08). Changing
+  the default changes every `abond` result, so it needs the maintainer's decision.
+- `abond(system=True)` covers the one design of its Stata fixture and refuses the
+  rest. Difference GMM's entity x period grid is the place to generalise from.
+- `abond` on unbalanced panels has no Stata fixture (two-step and AR tests with
+  gaps in particular). Checked against a by-hand computation and a published table.
+- Forward orthogonal deviations, and the Hahn-Hausman-Kuersteiner estimator
+  (columns 9-12 of Table 2 in Acemoglu et al. 2019), are not available.

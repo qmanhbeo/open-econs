@@ -308,8 +308,13 @@ class PanelContext:
         exogenous: list[str] | None = None,
         entity: str | None = None,
         time: str | None = None,
+        **kwargs: Any,
     ) -> Any:
-        """Arellano-Bond dynamic panel estimator (difference GMM)."""
+        """Arellano-Bond dynamic panel estimator.
+
+        Other keywords (``collapse``, ``vcov``, ``gmm_lags``, ...) go to
+        :func:`verimetrics.abond`.
+        """
         from verimetrics.models.linear.abond import abond as _abond
 
         ent = entity if entity is not None else self._entity
@@ -320,7 +325,7 @@ class PanelContext:
             )
         return _abond(
             formula=formula, data=self._data, entity=ent, time=tm,
-            lags=lags, max_iv_lag=max_iv_lag, step=step, exogenous=exogenous,
+            lags=lags, max_iv_lag=max_iv_lag, step=step, exogenous=exogenous, **kwargs,
         )
 
     # ── delegation to the cross-sectional estimators ───────────────

@@ -1,5 +1,49 @@
 # Changelog
 
+## [Unreleased]
+
+Fixes to `abond`, found by replicating Acemoglu, Naidu, Restrepo and Robinson
+(2019). **Results change for panels with gaps or missing values, and for
+regressors not listed in `exogenous=`.** Difference GMM on a complete panel with
+every regressor in `exogenous=` keeps its coefficients and standard errors.
+
+### Fixed: wrong results
+
+- **`abond` took lags by row, not by period.** After a gap in an entity's years,
+  the value from two years earlier was used as last year's. Lags now follow the
+  calendar, as in Stata.
+- **`abond` lost a whole row when one variable was missing**, so the other
+  variables of that period were not used as lags or instruments.
+- **`abond` with time dummies** returned meaningless numbers (coefficients around
+  1e11), because redundant instruments made a matrix singular. They are now
+  handled, and collinear regressors are dropped with a warning.
+- **Hansen test of `abond`:** instruments that are always zero were counted in the
+  degrees of freedom. After one-step robust estimation the statistic is now the
+  one `xtabond2` reports.
+- The deepest usable lag of a predetermined regressor was left out of the
+  instruments.
+- **`abond(system=True)`:** wrong degrees of freedom for the Hansen test, classical
+  one-step standard errors about 2% too small, a wrong Sargan statistic, and
+  `n_obs` fixed at 120 whatever the data. It also returned unchecked numbers for
+  designs it does not cover, such as unbalanced panels; it now refuses them.
+
+### Fixed: crashes
+
+- `abond(collapse=False)` stopped with an `AssertionError` on most unbalanced
+  panels.
+
+### Added
+
+- `abond(gmm_lags=)` to choose the instrument lags of each variable, as
+  `gmmstyle(, laglimits())`; `small=False` for `xtabond2`'s default errors;
+  `collinear=`; `exogenous=["C(year)"]` for a whole set of dummies; and
+  `.vcov()` and `.omitted` on the result.
+- A name in `exogenous=` that is not a regressor, and repeated periods within an
+  entity, now raise an error.
+- `PanelContext.abond` passes on every option of `abond`.
+- **A [replication](replication/README.md) of *Democracy Does Cause Growth***: 130
+  of 130 numbers in the first eight columns of Table 2.
+
 ## [2.1.0] - 2027-01-02
 
 Fixes found by replicating Card and Krueger (1994) and Autor, Dorn and Hanson

@@ -15,7 +15,7 @@ one-step weighting matrix ``W``.
 The one-step weighting is ``A1 = (Z' W Z)^{-1}``.  ``W`` defaults to the
 identity (the plain/iid case, i.e. ``(Z'Z)^{-1}``).  Arellano-Bond passes the
 first-difference block-diagonal operator ``H`` (built from
-``_build_h`` in ``abond.py``) as ``W`` so its behavior is preserved exactly.
+``_difference_gmm`` in ``abond.py``) as ``ZtWZ`` so its behavior is preserved exactly.
 
 J-statistic convention (source-confirmed 2026-07-17):
     The one-step non-robust J uses the model-based weighting
@@ -47,6 +47,31 @@ import numpy as np
 from scipy.stats import chi2 as _chi2
 from verimetrics.errors import SpecificationError
 from verimetrics._internal import errors
+
+
+def sym_ginv(A: np.ndarray, rtol: float = 1e-11) -> tuple[np.ndarray, int]:
+    """Inverse of a symmetric PSD matrix, or a generalised inverse if singular.
+
+    Returns the inverse and the rank.  The matrix is scaled to a unit diagonal
+    before its rank is judged, so columns in different units do not look
+    collinear.  A full-rank matrix goes through ``np.linalg.inv``.
+
+    ``np.linalg.inv`` alone is not enough: for a matrix that is singular only
+    up to rounding it returns numbers of the order of 1/eps without raising,
+    which is what redundant instruments (time dummies, a regressor that never
+    changes in a period) used to do to the one-step weight.
+    """
+    d = np.diag(A).copy()
+    ok = d > 0
+    scale = np.zeros_like(d, dtype=float)
+    scale[ok] = 1.0 / np.sqrt(d[ok])
+    w, V = np.linalg.eigh(A * scale[:, None] * scale[None, :])
+    keep = w > rtol * max(float(w[-1]), 0.0)
+    rank = int(keep.sum())
+    if rank == A.shape[0]:
+        return np.linalg.inv(A), rank
+    Vk = V[:, keep]
+    return ((Vk / w[keep]) @ Vk.T) * scale[:, None] * scale[None, :], rank
 
 
 def _hac_S(
@@ -128,6 +153,7 @@ def estimate_gmm(
     weight: str = "stata",
     hac_weighting: bool = False,
     exog_idx: np.ndarray | None = None,
+    ZtWZ: np.ndarray | None = None,
 ) -> dict[str, Any]:
     """General two-step GMM estimator, mirroring xtabond2's Mata source (v3.7.2).
 
@@ -170,6 +196,9 @@ def estimate_gmm(
         Use cluster-robust sandwich standard errors.
     W : ndarray, shape (n_eq, n_eq), optional
         One-step weighting matrix.  Defaults to identity (plain/iid).
+    ZtWZ : ndarray, shape (L, L), optional
+        ``Z'WZ`` itself, for callers that can form it without the dense
+        ``n_eq x n_eq`` matrix ``W``.  Takes precedence over ``W``.
     sig2_scale : float, default 1.0
         Scale applied to the residual variance ``sig2 = sig2_scale · e'e / n``.
         The default ``1.0`` is the generic GMM convention.  Arellano-Bond passes
@@ -249,12 +278,13 @@ def estimate_gmm(
     ZtY = Z.T @ Y  # (L,)
 
     # --- One-step weighting A1 = (Z'WZ)^{-1} ---
-    W_inner = np.eye(n_eq) if W is None else W
-    ZtHZ = Z.T @ W_inner @ Z
-    try:
-        A1_raw = np.linalg.inv(ZtHZ)
-    except np.linalg.LinAlgError:
-        A1_raw = np.linalg.pinv(ZtHZ)
+    if ZtWZ is not None:
+        ZtHZ = ZtWZ
+    elif W is None:
+        ZtHZ = Z.T @ Z
+    else:
+        ZtHZ = Z.T @ W @ Z
+    A1_raw, zrank = sym_ginv(ZtHZ)
     G1 = ZtX.T @ A1_raw @ ZtX
     try:
         V1_raw = np.linalg.inv(G1)
@@ -274,6 +304,7 @@ def estimate_gmm(
     V1 = V1_raw * sig2
 
     onestepnonrobust = (step == "one-step") and (not robust)
+    srank = zrank
 
     # --- Per-entity S from ONE-step residuals (A2, V1robust, Hansen) ---
     # For non-HAC cov_types (robust, cluster) `S` is the per-entity covariance
@@ -346,10 +377,7 @@ def estimate_gmm(
         if robust:
             VXZA1 = V1 @ ZtX.T @ A1             # V1 * (ZX' A1)
             V1robust = VXZA1 @ S @ VXZA1.T
-        try:
-            A2 = np.linalg.inv(bread_S)
-        except np.linalg.LinAlgError:
-            A2 = np.linalg.pinv(bread_S)
+        A2, srank = sym_ginv(bread_S)
         G2 = ZtX.T @ A2 @ ZtX
         try:
             V2 = np.linalg.inv(G2)
@@ -479,7 +507,7 @@ def estimate_gmm(
     # --- Hansen J (A1 for one-step, A2 for two-step) ---
     g_all = Z.T @ pe
     A_used = A1 if onestepnonrobust else A2
-    dof_j = L - p
+    dof_j = zrank - p  # redundant instruments add no restrictions
     J = float(g_all @ A_used @ g_all)
     p_j = float(1.0 - _chi2.cdf(J, dof_j)) if dof_j > 0 else float("nan")
 
@@ -495,5 +523,7 @@ def estimate_gmm(
         "J": J, "dof_j": dof_j, "p_j": p_j,
         "m2VZXA": m2VZXA, "pV": V, "pV_ar": pV,
         "eq_entity": eq_entity, "n_eq": n_eq, "N": N, "p": p, "L": L,
-        "step": step, "robust": robust,
+        "step": step, "robust": robust, "zrank": zrank, "srank": srank,
+        # J of the two-step estimates, also after one-step robust estimation
+        "J2": J if onestepnonrobust else float((Z.T @ e2) @ A2Ze),
     }

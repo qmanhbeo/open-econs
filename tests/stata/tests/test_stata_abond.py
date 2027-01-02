@@ -63,11 +63,23 @@ def test_difference_gmm(df_panel, sfx, collapse, step, robust):
 @pytest.mark.parametrize(("sfx", "collapse", "step", "robust"), SYS_FLAVORS,
                          ids=[f[0] for f in SYS_FLAVORS])
 def test_system_gmm(df_panel, sfx, collapse, step, robust):
-    """System GMM (Blundell-Bond): coefs (incl. constant), AR(1), AR(2)."""
+    """System GMM (Blundell-Bond): every number the fixture holds."""
     r = _fit(df_panel, collapse, step, robust, system=True)
+    assert r.n_obs == int(S_SYS[f"N_{sfx}"])
+    assert r.n_entities == int(S_SYS[f"N_g_{sfx}"])
+    assert r.n_instruments == int(S_SYS[f"zrank_{sfx}"])
     npt.assert_allclose(
-        [*r.coefficients.values, r.ar1_stat, r.ar2_stat],
+        [*r.coefficients.values, *r.std_errors.values, r.sig2, r.ar1_stat, r.ar2_stat],
         [*(S_SYS[f"b_{v}_{sfx}"] for v in ("Ly", "x", "z", "cons")),
-         S_SYS[f"ar1_{sfx}"], S_SYS[f"ar2_{sfx}"]],
+         *(S_SYS[f"se_{v}_{sfx}"] for v in ("Ly", "x", "z", "cons")),
+         S_SYS[f"sig2_{sfx}"], S_SYS[f"ar1_{sfx}"], S_SYS[f"ar2_{sfx}"]],
         rtol=RTOL,
     )
+    if sfx == "c_1s_nr":  # xtabond2 reports only the Sargan test here
+        npt.assert_allclose(r.hansen_j_pvalue, S_SYS[f"sargan_p_{sfx}"], rtol=RTOL)
+    else:  # one of the 11 instruments is always zero: 10 - 4 degrees of freedom
+        assert r.hansen_j_dof == 6
+        npt.assert_allclose(
+            [r.hansen_j, r.hansen_j_pvalue],
+            [S_SYS[f"hansen_j_{sfx}"], S_SYS[f"hansen_p_{sfx}"]], rtol=RTOL,
+        )

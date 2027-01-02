@@ -292,6 +292,8 @@ class ArellanoBondResult(BaseModel):
         ar2_stat: float,
         ar2_pvalue: float,
         call: dict[str, Any],
+        cov: pd.DataFrame,
+        omitted: tuple[str, ...] = (),
     ) -> None:
         self.formula = formula
         self.data_shape = (n_obs, len(coefficients))
@@ -319,8 +321,14 @@ class ArellanoBondResult(BaseModel):
         self.ar1_pvalue = ar1_pvalue
         self.ar2_stat = ar2_stat
         self.ar2_pvalue = ar2_pvalue
+        self.omitted = omitted
+        self._cov = cov
 
         self._freeze()
+
+    def vcov(self) -> pd.DataFrame:
+        """Covariance matrix of the estimates, matching ``std_errors``."""
+        return self._cov.copy()
 
     def tidy(self) -> pd.DataFrame:
         df = pd.DataFrame({

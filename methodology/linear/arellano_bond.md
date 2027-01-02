@@ -46,7 +46,7 @@ The presence of the individual fixed effect $\mu_i$ creates the classic **Nickel
 
 verimetrics implements first-difference GMM (the original Arellano-Bond 1991 estimator), removing $\mu_i$ by first-differencing and using deeper lags of the dependent variable and predetermined regressors as GMM instruments. The estimator wraps a shared GMM core (`_gmm_core.estimate_gmm`) with the Arellano-Bond-specific first-difference weighting matrix $H = M'M$ and a `sig2_scale = 0.5` normalization.
 
-**System GMM** (Arellano-Bover 1995 / Blundell-Bond 1998) **is implemented** via `vm.abond(..., system=True, collapse=True)`. It stacks the difference and level equations, using deeper lags of `y` as GMM instruments in the difference equation and lagged *differences* of `y` as GMM instruments in the level equation. The coupled one-step weighting matrix is $H = \begin{bmatrix} M'M & M' \\ M & I \end{bmatrix}$ per entity. Non-collapsed system GMM is not yet supported (raises `NotImplementedError`).
+**System GMM** (Arellano-Bover 1995 / Blundell-Bond 1998) **is implemented** via `vm.abond(..., system=True, collapse=True)`. It stacks the difference and level equations, using deeper lags of `y` as GMM instruments in the difference equation and lagged *differences* of `y` as GMM instruments in the level equation. The coupled one-step weighting matrix is $H = \begin{bmatrix} M'M & M' \\ M & I \end{bmatrix}$ per entity. It covers the design checked against `xtabond2`: one lag of `y`, two strictly exogenous regressors, collapsed instruments and a balanced panel. Anything else raises `NotImplementedError`.
 
 ## Mathematical Formulation
 
@@ -136,9 +136,14 @@ H = \begin{pmatrix}
 \end{pmatrix}
 $$
 
-verimetrics constructs the block-diagonal $H$ via `_build_h` (`abond.py:83-100`), returning the tridiagonal (diagonal, off-diagonal) representation. The leading unusable period $t=0$ has $H[0,0]=1$ but is excluded from the usable equation set ($j \ge \min_j$), so only the 2/-1 structure enters the moment conditions.
+`_difference_gmm` forms $Z'HZ$ directly, without the dense $H$: 2 on the diagonal
+and -1 between **consecutive periods** of the same entity. Two equations on either
+side of a gap are not adjacent, so their entry is 0.
 
-The one-step weighting is $A_1 = (Z'HZ)^{-1}$, implemented in `_estimate_gmm` (`_gmm_core.py:99-105`). The `abond()` function passes $H$ explicitly as the `W` argument to `_estimate_gmm`.
+The one-step weight is $A_1 = (Z'HZ)^{-1}$. When instruments are linearly dependent
+(time dummies, a regressor that never changes in some period) $Z'HZ$ is singular and
+`sym_ginv` takes a generalised inverse on the matrix scaled to a unit diagonal. The
+one-step estimates do not depend on which generalised inverse is used.
 
 ### Two-Step Weighting Matrix ($S$)
 
@@ -156,10 +161,10 @@ The same $S$ matrix also serves as the middle of the one-step robust sandwich (`
 
 | Configuration | Variance formula | Notes |
 |---|---|---|
-| One-step, `robust=False` | $\hat{\sigma}^2 (X'Z A_1 Z'X)^{-1}$ | Classical one-step; sig2 scaled by 0.5 |
-| One-step, `robust=True` | $V_1 (Z'ZSZ'Z) V_1$ multiplied by small-sample factor | Sandwich from same $S$; $V_1 = (X'Z A_1 Z'X)^{-1}$ |
-| Two-step, `robust=False` | $(X'Z A_2 Z'X)^{-1}$ | Classical two-step |
-| Two-step, `robust=True` | $V_{2,\text{robust}}$ | **Windmeijer-corrected** |
+| One-step, `vcov="iid"` | $\hat{\sigma}^2 (X'Z A_1 Z'X)^{-1}$ | Classical one-step; sig2 scaled by 0.5 |
+| One-step, `vcov="robust"` | $V_1 (Z'ZSZ'Z) V_1$ multiplied by small-sample factor | Sandwich from same $S$; $V_1 = (X'Z A_1 Z'X)^{-1}$ |
+| Two-step, `vcov="iid"` | $(X'Z A_2 Z'X)^{-1}$ | Classical two-step |
+| Two-step, `vcov="robust"` | $V_{2,\text{robust}}$ | **Windmeijer-corrected** |
 
 The **Windmeijer (2005) correction** addresses the downward bias in two-step standard errors when the number of instruments is large. It adds a correction term $D$ that accounts for the variability of the two-step weighting matrix:
 
@@ -169,15 +174,17 @@ $$
 
 where $D = V_2 (X'Z A_2) \sum_i (Z_i' e_{1i} e_{1i}' Z_i) \cdot X'Z A_2 + \text{outer}(Z_i' e_{1i}, A_2 Z_i' X_i)$ per xtabond2's Mata 510-523.
 
-The Windmeijer correction is **only** applied when `step="two-step"` and `robust=True`. When `robust=False` for two-step, the conventional two-step variance $V_2$ is used (which is known to be downward-biased in finite samples).
+The Windmeijer correction is **only** applied when `step="two-step"` and `vcov="robust"`. When `vcov="iid"` for two-step, the conventional two-step variance $V_2$ is used (which is known to be downward-biased in finite samples).
 
 ### Small-Sample Correction
 
-Following xtabond2's Mata source (lines 562-565), verimetrics always applies the small-sample multiplier for abond:
+With `small=True` (the default) verimetrics applies the multipliers of xtabond2's
+`small` option (Mata lines 562-565). `small=False` leaves them out, which is
+**xtabond2's own default**:
 
 | Configuration | Multiplier |
 |---|---|
-| One-step, `robust=False` | $N_{\text{obs}} / (N_{\text{obs}} - k)$ |
+| One-step, `vcov="iid"` | $N_{\text{obs}} / (N_{\text{obs}} - k)$ |
 | All other configurations | $((N_{\text{obs}} - 1) / (N_{\text{obs}} - k)) \cdot (N / (N - 1))$ |
 
 The variance is scaled by the branch-specific multiplier. The sig2 estimate is always scaled by $N_{\text{obs}} / (N_{\text{obs}} - k)$.
@@ -186,49 +193,40 @@ The residual variance normalization is $\hat{\sigma}^2 = 0.5 \cdot e'e / N_{\tex
 
 ### Instrument Construction
 
-verimetrics builds instruments using two distinct code paths chosen by the `collapse` parameter (default `True`).
+The data are laid out on an entity x period grid, so that a lag is a *calendar* lag,
+as in Stata after `xtset`. Whole-number times keep their distances in units of their
+greatest common divisor; dates and strings are ranked over the periods in the data.
 
-#### Collapsed Instruments (Default)
+For each GMM-style variable and each lag $k$ in its range, the instrument is the
+variable at $t-k$, or 0 where it is not observed (Holtz-Eakin, Newey & Rosen 1988):
 
-Collapsing follows Roodman (2009): for each lag depth $d$, one instrument column is created per GMM base variable. The instrument for lag depth $d$ for the dependent variable at usable equation period $j$ is:
+- `collapse=True` (default): one column per lag (Roodman 2009).
+- `collapse=False`: one column per lag **and period**.
 
-$$
-z_{j,d} = y_{i, j - L - d}
-$$
+Columns that are zero everywhere are left out. A variable serves as an instrument
+wherever *it* is observed, even in a period where another variable is missing.
 
-where $L$ is the number of lags of $y$ included in the model. This is the collapsed equivalent of the staircase matrix: each column averages across all time periods, yielding $|\text{depths}|$ instruments per GMM variable rather than $\sum_i (T_i - d)$.
+| Variable | Default range | Stata equivalent |
+|---|---|---|
+| `y` | `t - lags - 2` and back | with `lags=1`: `gmm(L.y, lag(2 .))`, i.e. from `y_{t-3}` |
+| non-exogenous regressors | `t - 2` and back | `gmm(x, lag(2 .))` |
 
-The instrument count in collapsed mode (`abond.py:341`):
+`max_iv_lag` bounds the default ranges (`y` to `t - lags - max_iv_lag`). `gmm_lags`
+sets a range by variable, counted from period $t$:
 
-$$
-L = |D| \cdot (1 + |G|) + |I|
-$$
+```python
+# The moments of Arellano and Bond (1991), x predetermined:
+# xtabond2 y L.y x, gmmstyle(y, laglimits(2 .)) gmmstyle(x, laglimits(1 .)) noleveleq
+vm.abond("y ~ x", data=df, entity="id", time="t", collapse=False,
+         gmm_lags={"y": (2, None), "x": (1, None)})
+```
 
-where $|D|$ = number of valid depths, $|G|$ = number of predetermined (GMM-endogenous) regressors, $|I|$ = number of strictly exogenous regressors.
+**The default leaves out $y_{i,t-2}$**, which is a valid instrument and usually the
+strongest one. It follows the `gmm(L.y, lag(2 4))` call of the Stata fixture. The
+estimates are consistent but less precise than they could be.
 
-Degenerate depths (where $T - \max(\min_j, d) < 2$) are dropped in collapsed mode (`abond.py:315-324`), mirroring xtabond2's silent column-dropping behavior.
-
-#### Non-Collapsed Instruments (Full Staircase)
-
-When `collapse=False`, verimetrics constructs the full block-diagonal "staircase" instrument matrix. For each entity $i$ and lag depth $d$, the instrument block for $y$ is a $(T_i - L - d) \times 1$ column with a single non-zero at position $j = d + L$ (`_build_noncollapsed_gmm_block`, `abond.py:12-40`).
-
-The per-entity instrument column count is:
-
-$$
-L_i = \sum_{d \in \text{depths}} \max(0, T_i - d - L) + |G| \sum_{d \in \text{depths}} \max(0, T_i - d) + |I|
-$$
-
-Rows $j < \min_j$ are excluded from the estimation (usable equations only), but the full $T_i \times L_i$ matrix is constructed with row-level non-zero count assertions (`abond.py:427-436`) to ensure structural correctness.
-
-#### Lag Depth Determination
-
-Valid depths run from $2$ to $\max L$ where:
-
-$$
-\text{maxL} = \min(\text{max\_iv\_lag}, T_{\max} - 1)
-$$
-
-where $T_{\max}$ is the longest entity in the panel. When `max_iv_lag=None`, all available depths are used (defaults to $T_{\max} - 1$).
+`n_instruments` is the number of linearly independent instruments, and the Hansen
+degrees of freedom are that number minus the number of coefficients.
 
 #### Strictly Exogenous Instruments
 
@@ -250,7 +248,7 @@ $$
 J = g(\hat{\theta})' A_{\text{used}} \, g(\hat{\theta}) \sim \chi^2_{L-p}
 $$
 
-where $A_{\text{used}}$ is $A_1$ (one-step) or $A_2$ (two-step). The test is implemented in `_gmm_core.py:206-210`. The null hypothesis is that all instruments are valid. The degrees of freedom are $L - p$.
+where $A_{\text{used}}$ is $A_1$ after classical one-step estimation (the Sargan test) and $A_2$ otherwise. After **robust one-step** estimation the statistic is that of the two-step estimates, as `xtabond2` reports it: the $A_2$-weighted moments at the one-step estimates have no chi-squared distribution. The degrees of freedom are $\text{rank}(Z) - p$.
 
 For just-identified models ($L = p$), the J statistic is not defined and returned as NaN.
 
@@ -350,7 +348,7 @@ Returns an `ArellanoBondResult` (immutable via `BaseModel._freeze()`), defined i
 | Attribute | Type | Description |
 |-----------|------|-------------|
 | `.coefficients` | `pd.Series` | Coefficient estimates with names `L1.y`, `L2.y`, ..., `<x1>`, `<x2>`, ... |
-| `.std_errors` | `pd.Series` | Standard errors (Windmeijer-corrected when `step="two-step"` and `robust=True`) |
+| `.std_errors` | `pd.Series` | Standard errors (Windmeijer-corrected when `step="two-step"` and `vcov="robust"`) |
 | `.z_stats` | `pd.Series` | z-statistics $\hat{\beta} / \text{SE}$ (normal-based) |
 | `.p_values` | `pd.Series` | p-values (normal-based) |
 | `.conf_int` | `pd.DataFrame` | 95% confidence intervals (normal critical values 1.96) |
@@ -390,35 +388,40 @@ Returns an `ArellanoBondResult` (immutable via `BaseModel._freeze()`), defined i
 | `step` | `"two-step"` | `"one-step"` or `"two-step"` |
 | `exogenous` | `None` | List of strictly exogenous regressors |
 | `collapse` | `True` | Collapse instruments (Roodman 2009) |
-| `robust` | `False` | Use cluster-robust (Windmeijer-corrected for two-step) SEs |
+| `vcov` | `None` (robust) | `"robust"` (Windmeijer-corrected for two-step) or `"iid"` |
+| `gmm_lags` | `None` | Lag range of the GMM-style instruments, by variable |
+| `small` | `True` | Apply the corrections of xtabond2's `small` option |
+| `collinear` | `"drop"` | What to do with collinear regressors |
 
 ### Default Behavior
 
 | Parameter | Default | Notes |
 |-----------|---------|-------|
 | `step` | `"two-step"` | Efficient two-step GMM |
-| `robust` | `False` | Classical GMM SEs for two-step (downward-biased); specify `robust=True` for Windmeijer correction |
+| `vcov` | robust | Windmeijer-corrected for two-step; `"iid"` gives classical SEs |
 | `collapse` | `True` | Reduced instrument count (recommended by Roodman 2009) |
 | Inference | z-based (normal) | No small-sample t approximation |
 
 ### Panel Requirements
 
-- Each entity must have at least **3 time periods** to form valid Arellano-Bond instruments ($T_i \ge 3$)
-- Unbalanced panels are supported (each entity contributes $T_i - \min_j$ usable equations)
-- The panel must be sorted by entity then time internally (handled by `np.lexsort` in `abond.py:277-280`)
+- An entity contributes an equation for each period with `lags + 2` consecutive
+  observations; entities without one are not counted in `n_entities`
+- Unbalanced panels and panels with gaps are supported by difference GMM
+- One row per entity and period; repeated ones raise `DataError`
 
 ### Missing Data
 
-Rows with any NaN in the formula variables are dropped by formulaic's `na_action="drop"` during model-matrix construction.
+A period in which a variable is missing gives no equation that needs it, but the other
+variables of that period still serve as lags and instruments. A row that is absent and
+a row full of missing values give the same result.
 
 ### Numerical Checks
 
-- **Insufficient time periods**: raises `ValueError` if any entity has fewer than 3 periods
 - **Invalid step**: raises `ValueError` if `step` is not `"one-step"` or `"two-step"`
 - **Invalid lags**: raises `ValueError` if `lags < 1`
 - **No usable equations**: raises `ValueError` if no entity has usable equations after filtering
-- **Singular weighting matrix**: falls back to pseudo-inverse in `_estimate_gmm`
-- **Degenerate depths**: collapsed mode silently drops depths where too few rows would be non-zero (matching Stata behavior)
+- **Collinear regressors** (after differencing): dropped with a warning, or `collinear='raise'`
+- **More instruments than entities**: the two-step weight is singular; a `NumericalWarning` says that the two-step estimates and the Hansen test should not be relied on
 
 ## Technical Deviations from Stata xtabond2
 
@@ -426,13 +429,12 @@ Rows with any NaN in the formula variables are dropped by formulaic's `na_action
 |---------|------------|-------------------|
 | GMM type | Difference + system GMM (system requires `collapse=True`) | Difference + system GMM |
 | Default `collapse` | `True` | `False` (full instrument set) |
-| Default `robust` | `False` | `True` (Windmeijer two-step) |
-| `step` parameter | `"one-step"` / `"two-step"` | `onestep` option (default two-step) |
+| Default `vcov` | `"robust"` (Windmeijer for two-step) | classical unless `robust` is given |
+| `step` parameter | `"one-step"` / `"two-step"` (default two-step) | `twostep` option (default one-step) |
 | `exogenous` syntax | `exogenous=["x1"]` | `iv(x1)` |
-| GMM instrument variables | All non-exogenous regressors | `gmm()` option specifies variables explicitly |
-| Multiple GMM groups | Not supported (single group) | `gmm(L.y, ...)` `gmm(x, ...)` with separate lag structures |
+| GMM instrument lags | `gmm_lags={"y": (2, None), "x": (1, None)}` | `gmm(y, lag(2 .)) gmm(x, lag(1 .))` |
 | AR tests | Always reported | `artests` option (default reported) |
-| Small-sample correction | Always applied, following Mata 562-565 | `small` option and finite-sample corrections |
+| Small-sample correction | Applied unless `small=False` | Only with the `small` option |
 | `h()` bandwidth | Not supported | `h()` option for HAC weighting |
 | `nested` option | Not supported | `nested` for iterated GMM starting values |
 | `orthogonal` transform | Not implemented | `orthog` option (forward orthogonal deviations) |
@@ -448,14 +450,12 @@ Rows with any NaN in the formula variables are dropped by formulaic's `na_action
 
 | verimetrics | Stata | Notes |
 |------------|-------|-------|
-| `vm.abond("y ~ x", data=df, entity="id", time="t")` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust twostep small` | Default differs: `collapse=True`, `robust=False` |
-| `vm.abond("y ~ x", data=df, collapse=False, robust=True)` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust twostep` | Matches xtabond2 defaults |
-| `vm.abond("y ~ x", data=df, step="one-step")` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust onestep` | One-step with robust SEs |
-| `vm.abond("y ~ x", data=df, exogenous=["x"], robust=True)` | `xtabond2 y L.y x, gmm(L.y) iv(x) robust` | Treats x as strictly exogenous |
-| `vm.abond("y ~ x", data=df, lags=2)` | `xtabond2 y L.y L2.y x, gmm(L.y) iv(x)` | Two lags of dependent variable |
+| `vm.abond("y ~ x", data=df, entity="id", time="t")` | `xtabond2 y L.y x, gmm(L.y x, lag(2 .) collapse) noleveleq twostep robust small` | The defaults |
+| `vm.abond("y ~ x", ..., exogenous=["x"], collapse=False)` | `xtabond2 y L.y x, gmm(L.y, lag(2 .)) iv(x) noleveleq twostep robust small` | x strictly exogenous, full instrument set |
+| `vm.abond("y ~ x + C(year)", ..., step="one-step", exogenous=["C(year)"], collapse=False, small=False, gmm_lags={"y": (2, None), "x": (1, None)})` | `xtabond2 y L.y x yy*, gmmstyle(y, laglimits(2 .)) gmmstyle(x, laglimits(1 .)) ivstyle(yy*) noleveleq robust` | Arellano and Bond's moments, year effects |
 | `vm.abond("y ~ x + z", data=df, system=True, collapse=True, ...)` | `xtabond2 y L.y x z, gmm(L.y, lag(2 4) collapse) iv(x z, eq(diff)) gmm(L.y, lag(1 1) collapse) iv(x z, eq(level)) ...` | Blundell-Bond system GMM (diff + level eq) |
 
-**Parameter mapping**: Stata's `gmm()` specifies variables and their lag structure as instruments; verimetrics automatically instruments the lagged dependent variable(s) and all non-exogenous regressors with deeper lags. Stata's `iv()` specifies strictly exogenous instruments; verimetrics uses the `exogenous` parameter. Stata defaults to non-collapsed robust two-step; verimetrics defaults to collapsed non-robust two-step. Specify `collapse=False, robust=True` to match xtabond2 defaults.
+**Parameter mapping**: Stata's `gmm()` specifies variables and their lag structure as instruments; verimetrics automatically instruments the lagged dependent variable(s) and all non-exogenous regressors with deeper lags. Stata's `iv()` specifies strictly exogenous instruments; verimetrics uses the `exogenous` parameter. `xtabond2` defaults to one-step estimation with the full instrument set, both equations and classical errors; verimetrics defaults to two-step difference GMM with collapsed instruments and robust errors.
 
 ### R
 
@@ -465,7 +465,7 @@ Rows with any NaN in the formula variables are dropped by formulaic's `na_action
 
 ## API Examples
 
-### Default (Two-Step, Collapsed, Non-Robust)
+### Default (Two-Step, Collapsed, Robust)
 
 ```python
 import verimetrics as vm
@@ -479,27 +479,27 @@ result = vm.abond(
 print(result.summary())
 #           Arellano-Bond Dynamic Panel (difference GMM, two-step)
 # ======================================================================
-# Dep. Variable:                      y
-# No. Entities:                      120
-# No. Observations:                  600
-# No. Instruments (L):               10
-# Lags of dep. var:                  1
-# Hansen J:                   6.3659 (df=8, p=0.6061)
-# AR(1) test:                -2.1179 (p=0.0342)
-# AR(2) test:                 0.6547 (p=0.5127)
+# Dep. Variable:               y
+# No. Entities:                120
+# No. Observations:            720
+# No. Instruments (L):         11
+# Lags of dep. var:            1
+# Hansen J:                    8.4612 (df=9, p=0.4884)
+# AR(1) test:                  -6.4928 (p=0.0000)
+# AR(2) test:                  0.7436 (p=0.4571)
 # ======================================================================
-#     Variable      Coef    Std Err        z    P>|z|      0.025      0.975
-# 0        L1.y  0.603057  0.041740  14.4472  0.00000  0.521248  0.684866
-# 1           x  0.479378  0.069568   6.8907  0.00000  0.343028  0.615728
+# Variable     Coef  Std Err         z  P>|z|    0.025    0.975
+#     L1.y 0.635240 0.046941 13.532760    0.0 0.543236 0.727244
+#        x 0.503641 0.059126  8.518115    0.0 0.387754 0.619528
 # ======================================================================
 ```
 
-### Two-Step with Windmeijer Robust SEs (Matching xtabond2 Defaults)
+### Full Instrument Set
 
 ```python
 result = vm.abond(
     "y ~ x", data=df, entity="entity", time="time",
-    collapse=False, robust=True,
+    collapse=False,
 )
 ```
 
@@ -561,9 +561,9 @@ print(f"sig2 = {result.sig2:.6f}")
 
 ## Limitations
 
-1. **Difference GMM + System GMM (collapsed)**: System GMM is implemented via `system=True, collapse=True` (Blundell-Bond 1998). Non-collapsed system GMM is not yet supported (raises `NotImplementedError`). For persistent series where lagged levels are weak instruments, system GMM (versus difference GMM) is available.
+1. **System GMM covers one design** (see Overview). Until 2.2 other designs returned numbers that were not checked, with `n_obs` fixed at 120.
 
-2. **No multiple GMM variable groups**: All endogenous regressors share the same lag depth structure. xtabond2 allows separate `gmm()` groups with independent lag specifications.
+2. **Two-step estimation with more instruments than entities** rests on a generalised inverse, and the choice differs between programs, so it need not match `xtabond2`.
 
 3. **No `h()` HAC weighting**: The `h()` bandwidth option for heteroskedasticity-and-autocorrelation consistent weighting in xtabond2 is not supported.
 
@@ -575,7 +575,7 @@ print(f"sig2 = {result.sig2:.6f}")
 
 7. **No `sagan` option**: The Hansen J test is always reported.
 
-8. **No `small` option**: The small-sample correction is always applied (matching xtabond2's `small` default).
+8. **Unbalanced panels are checked against the definition and published results**, not against a Stata run: see below.
 
 9. **No `predict()`**: `ArellanoBondResult` does not support `.predict()`.
 
@@ -606,6 +606,21 @@ print(f"sig2 = {result.sig2:.6f}")
   `y | lag(y,-1)+lag(x,0)+lag(z,0) ~ lag(y,-2:-4)+lag(x,0)+lag(z,0)` with
   `effect="twoways", transformation="d"`, and add `tests/r/tests/test_r_abond.py`
   mirroring the 8 Stata flavors.
+
+## Evidence for unbalanced panels
+
+The Stata fixture is a balanced panel of 30 entities and 5 periods, which cannot show
+how gaps, missing values or redundant instruments are handled. Before 2.2 they were
+handled wrongly: lags were taken by row, so a gap made `y_{t-2}` pass for `y_{t-1}`;
+a row with one missing variable lost the others; `collapse=False` stopped with an
+`AssertionError` on most unbalanced panels; and a singular $Z'HZ$ was inverted with `np.linalg.inv`,
+which returned coefficients around 1e11 for time dummies.
+
+- `tests/non_stata_nor_r/test_abond.py` compares with the estimator written out from
+  its definition on a panel with late entrants, gaps and missing values.
+- `replication/anrr2019_democracy_growth` matches the 67 Arellano-Bond numbers
+  of Table 2 in Acemoglu, Naidu, Restrepo & Robinson (2019), which the authors
+  obtained in Stata: 175 countries, 1960-2010, about 2,500 instruments.
 
 ## References
 
