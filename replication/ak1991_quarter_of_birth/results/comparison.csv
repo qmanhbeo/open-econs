@@ -1,0 +1,337 @@
+table,row,column,statistic,published,verimetrics,status
+Table III: Wald estimates,Log weekly wage,1,coefficient,5.1484,5.148471,DIFFERENT
+Table III: Wald estimates,Log weekly wage,2,coefficient,5.1574,5.157450,match
+Table III: Wald estimates,Log weekly wage,3,coefficient,-0.00898,-0.008979,match
+Table III: Wald estimates,Log weekly wage,3,standard error,0.00301,0.003012,match
+Table III: Wald estimates,Log weekly wage,4,coefficient,5.8916,5.891596,match
+Table III: Wald estimates,Log weekly wage,5,coefficient,5.9027,5.902695,match
+Table III: Wald estimates,Log weekly wage,6,coefficient,-0.01110,-0.011099,match
+Table III: Wald estimates,Log weekly wage,6,standard error,0.00274,0.002739,match
+Table III: Wald estimates,Education,1,coefficient,11.3996,11.399598,match
+Table III: Wald estimates,Education,2,coefficient,11.5252,11.525153,match
+Table III: Wald estimates,Education,3,coefficient,-0.1256,-0.125555,match
+Table III: Wald estimates,Education,3,standard error,0.0155,0.015539,match
+Table III: Wald estimates,Education,4,coefficient,12.6881,12.688066,match
+Table III: Wald estimates,Education,5,coefficient,12.7969,12.796883,match
+Table III: Wald estimates,Education,6,coefficient,-0.1088,-0.108818,match
+Table III: Wald estimates,Education,6,standard error,0.0132,0.013238,match
+Table III: Wald estimates,Wald estimate of return,3,coefficient,0.0715,0.071513,match
+Table III: Wald estimates,Wald estimate of return,3,standard error,0.0219,0.021868,match
+Table III: Wald estimates,Wald estimate of return,6,coefficient,0.1020,0.101995,match
+Table III: Wald estimates,Wald estimate of return,6,standard error,0.0239,0.023949,match
+Table III: Wald estimates,OLS return,3,coefficient,0.0801,0.080111,match
+Table III: Wald estimates,OLS return,3,standard error,0.0004,0.000355,match
+Table III: Wald estimates,OLS return,6,coefficient,0.0709,0.070851,match
+Table III: Wald estimates,OLS return,6,standard error,0.0003,0.000339,match
+"Table IV: men born 1920-1929, 1970 census",Education,1,coefficient,0.0802,0.080159,match
+"Table IV: men born 1920-1929, 1970 census",Education,1,standard error,0.0004,0.000355,match
+"Table IV: men born 1920-1929, 1970 census",Education,2,coefficient,0.0769,0.076856,match
+"Table IV: men born 1920-1929, 1970 census",Education,2,standard error,0.0150,0.015041,match
+"Table IV: men born 1920-1929, 1970 census",Education,3,coefficient,0.0802,0.080168,match
+"Table IV: men born 1920-1929, 1970 census",Education,3,standard error,0.0004,0.000355,match
+"Table IV: men born 1920-1929, 1970 census",Education,4,coefficient,0.1310,0.131042,match
+"Table IV: men born 1920-1929, 1970 census",Education,4,standard error,0.0334,0.033356,match
+"Table IV: men born 1920-1929, 1970 census",Education,5,coefficient,0.0701,0.070119,match
+"Table IV: men born 1920-1929, 1970 census",Education,5,standard error,0.0004,0.000355,match
+"Table IV: men born 1920-1929, 1970 census",Education,6,coefficient,0.0669,0.066851,match
+"Table IV: men born 1920-1929, 1970 census",Education,6,standard error,0.0151,0.015091,match
+"Table IV: men born 1920-1929, 1970 census",Education,7,coefficient,0.0701,0.070124,match
+"Table IV: men born 1920-1929, 1970 census",Education,7,standard error,0.0004,0.000355,match
+"Table IV: men born 1920-1929, 1970 census",Education,8,coefficient,0.1007,0.100715,match
+"Table IV: men born 1920-1929, 1970 census",Education,8,standard error,0.0334,0.033412,match
+"Table IV: men born 1920-1929, 1970 census",Race (1 = black),5,coefficient,0.2980,-0.297951,DIFFERENT
+"Table IV: men born 1920-1929, 1970 census",Race (1 = black),5,standard error,0.0043,0.004344,match
+"Table IV: men born 1920-1929, 1970 census",Race (1 = black),6,coefficient,-0.3055,-0.305531,match
+"Table IV: men born 1920-1929, 1970 census",Race (1 = black),6,standard error,0.0353,0.035266,match
+"Table IV: men born 1920-1929, 1970 census",Race (1 = black),7,coefficient,-0.2980,-0.297953,match
+"Table IV: men born 1920-1929, 1970 census",Race (1 = black),7,standard error,0.0043,0.004345,match
+"Table IV: men born 1920-1929, 1970 census",Race (1 = black),8,coefficient,-0.2271,-0.227056,match
+"Table IV: men born 1920-1929, 1970 census",Race (1 = black),8,standard error,0.0776,0.077556,match
+"Table IV: men born 1920-1929, 1970 census",SMSA (1 = center city),5,coefficient,0.1343,0.134318,match
+"Table IV: men born 1920-1929, 1970 census",SMSA (1 = center city),5,standard error,0.0026,0.002565,match
+"Table IV: men born 1920-1929, 1970 census",SMSA (1 = center city),6,coefficient,0.1362,0.136241,match
+"Table IV: men born 1920-1929, 1970 census",SMSA (1 = center city),6,standard error,0.0092,0.009243,match
+"Table IV: men born 1920-1929, 1970 census",SMSA (1 = center city),7,coefficient,0.1343,0.134320,match
+"Table IV: men born 1920-1929, 1970 census",SMSA (1 = center city),7,standard error,0.0026,0.002565,match
+"Table IV: men born 1920-1929, 1970 census",SMSA (1 = center city),8,coefficient,0.1163,0.116320,match
+"Table IV: men born 1920-1929, 1970 census",SMSA (1 = center city),8,standard error,0.0198,0.019831,match
+"Table IV: men born 1920-1929, 1970 census",Married (1 = married),5,coefficient,0.2928,0.292802,match
+"Table IV: men born 1920-1929, 1970 census",Married (1 = married),5,standard error,0.0037,0.003745,match
+"Table IV: men born 1920-1929, 1970 census",Married (1 = married),6,coefficient,0.2941,0.294132,match
+"Table IV: men born 1920-1929, 1970 census",Married (1 = married),6,standard error,0.0072,0.007191,match
+"Table IV: men born 1920-1929, 1970 census",Married (1 = married),7,coefficient,0.2928,0.292794,match
+"Table IV: men born 1920-1929, 1970 census",Married (1 = married),7,standard error,0.0037,0.003745,match
+"Table IV: men born 1920-1929, 1970 census",Married (1 = married),8,coefficient,0.2804,0.280362,match
+"Table IV: men born 1920-1929, 1970 census",Married (1 = married),8,standard error,0.0141,0.014099,match
+"Table IV: men born 1920-1929, 1970 census",Age,3,coefficient,0.1446,0.144552,match
+"Table IV: men born 1920-1929, 1970 census",Age,3,standard error,0.0676,0.067600,match
+"Table IV: men born 1920-1929, 1970 census",Age,4,coefficient,0.1409,0.140915,match
+"Table IV: men born 1920-1929, 1970 census",Age,4,standard error,0.0704,0.070386,match
+"Table IV: men born 1920-1929, 1970 census",Age,7,coefficient,0.1162,0.116207,match
+"Table IV: men born 1920-1929, 1970 census",Age,7,standard error,0.0652,0.065171,match
+"Table IV: men born 1920-1929, 1970 census",Age,8,coefficient,0.1170,0.117035,match
+"Table IV: men born 1920-1929, 1970 census",Age,8,standard error,0.0662,0.066147,DIFFERENT
+"Table IV: men born 1920-1929, 1970 census",Age-squared,3,coefficient,-0.0015,-0.001542,match
+"Table IV: men born 1920-1929, 1970 census",Age-squared,3,standard error,0.0007,0.000748,match
+"Table IV: men born 1920-1929, 1970 census",Age-squared,4,coefficient,-0.0014,-0.001360,match
+"Table IV: men born 1920-1929, 1970 census",Age-squared,4,standard error,0.0008,0.000787,match
+"Table IV: men born 1920-1929, 1970 census",Age-squared,7,coefficient,-0.0013,-0.001250,match
+"Table IV: men born 1920-1929, 1970 census",Age-squared,7,standard error,0.0007,0.000721,match
+"Table IV: men born 1920-1929, 1970 census",Age-squared,8,coefficient,-0.0012,-0.001177,match
+"Table IV: men born 1920-1929, 1970 census",Age-squared,8,standard error,0.0007,0.000736,match
+"Table IV: men born 1920-1929, 1970 census",chi-squared [dof],2,coefficient,36.0,36.022564,match
+"Table IV: men born 1920-1929, 1970 census",chi-squared [dof],2,standard error,29,29.000000,match
+"Table IV: men born 1920-1929, 1970 census",chi-squared [dof],4,coefficient,25.6,25.589833,match
+"Table IV: men born 1920-1929, 1970 census",chi-squared [dof],4,standard error,27,27.000000,match
+"Table IV: men born 1920-1929, 1970 census",chi-squared [dof],6,coefficient,34.2,34.164762,match
+"Table IV: men born 1920-1929, 1970 census",chi-squared [dof],6,standard error,29,29.000000,match
+"Table IV: men born 1920-1929, 1970 census",chi-squared [dof],8,coefficient,28.8,28.808846,match
+"Table IV: men born 1920-1929, 1970 census",chi-squared [dof],8,standard error,27,27.000000,match
+"Table V: men born 1930-1939, 1980 census",Education,1,coefficient,0.0711,0.071081,match
+"Table V: men born 1930-1939, 1980 census",Education,1,standard error,0.0003,0.000339,match
+"Table V: men born 1930-1939, 1980 census",Education,2,coefficient,0.0891,0.089115,match
+"Table V: men born 1930-1939, 1980 census",Education,2,standard error,0.0161,0.016110,match
+"Table V: men born 1930-1939, 1980 census",Education,3,coefficient,0.0711,0.071074,match
+"Table V: men born 1930-1939, 1980 census",Education,3,standard error,0.0003,0.000339,match
+"Table V: men born 1930-1939, 1980 census",Education,4,coefficient,0.0760,0.076000,match
+"Table V: men born 1930-1939, 1980 census",Education,4,standard error,0.0290,0.028965,match
+"Table V: men born 1930-1939, 1980 census",Education,5,coefficient,0.0632,0.063246,match
+"Table V: men born 1930-1939, 1980 census",Education,5,standard error,0.0003,0.000339,match
+"Table V: men born 1930-1939, 1980 census",Education,6,coefficient,0.0806,0.080552,match
+"Table V: men born 1930-1939, 1980 census",Education,6,standard error,0.0164,0.016385,match
+"Table V: men born 1930-1939, 1980 census",Education,7,coefficient,0.0632,0.063238,match
+"Table V: men born 1930-1939, 1980 census",Education,7,standard error,0.0003,0.000339,match
+"Table V: men born 1930-1939, 1980 census",Education,8,coefficient,0.0600,0.059954,match
+"Table V: men born 1930-1939, 1980 census",Education,8,standard error,0.0299,0.028985,DIFFERENT
+"Table V: men born 1930-1939, 1980 census",Race (1 = black),5,coefficient,-0.2575,-0.257483,match
+"Table V: men born 1930-1939, 1980 census",Race (1 = black),5,standard error,0.0040,0.004041,match
+"Table V: men born 1930-1939, 1980 census",Race (1 = black),6,coefficient,-0.2302,-0.230218,match
+"Table V: men born 1930-1939, 1980 census",Race (1 = black),6,standard error,0.0261,0.026125,match
+"Table V: men born 1930-1939, 1980 census",Race (1 = black),7,coefficient,-0.2575,-0.257453,match
+"Table V: men born 1930-1939, 1980 census",Race (1 = black),7,standard error,0.0040,0.004041,match
+"Table V: men born 1930-1939, 1980 census",Race (1 = black),8,coefficient,-0.2626,-0.262623,match
+"Table V: men born 1930-1939, 1980 census",Race (1 = black),8,standard error,0.0458,0.045802,match
+"Table V: men born 1930-1939, 1980 census",SMSA (1 = center city),5,coefficient,0.1763,0.176301,match
+"Table V: men born 1930-1939, 1980 census",SMSA (1 = center city),5,standard error,0.0029,0.002865,match
+"Table V: men born 1930-1939, 1980 census",SMSA (1 = center city),6,coefficient,0.1581,0.158147,match
+"Table V: men born 1930-1939, 1980 census",SMSA (1 = center city),6,standard error,0.0174,0.017423,match
+"Table V: men born 1930-1939, 1980 census",SMSA (1 = center city),7,coefficient,0.1763,0.176290,match
+"Table V: men born 1930-1939, 1980 census",SMSA (1 = center city),7,standard error,0.0029,0.002865,match
+"Table V: men born 1930-1939, 1980 census",SMSA (1 = center city),8,coefficient,0.1797,0.179735,match
+"Table V: men born 1930-1939, 1980 census",SMSA (1 = center city),8,standard error,0.0305,0.030530,match
+"Table V: men born 1930-1939, 1980 census",Married (1 = married),5,coefficient,0.2479,0.247867,match
+"Table V: men born 1930-1939, 1980 census",Married (1 = married),5,standard error,0.0032,0.003167,match
+"Table V: men born 1930-1939, 1980 census",Married (1 = married),6,coefficient,0.2440,0.243969,match
+"Table V: men born 1930-1939, 1980 census",Married (1 = married),6,standard error,0.0049,0.004871,match
+"Table V: men born 1930-1939, 1980 census",Married (1 = married),7,coefficient,0.2479,0.247878,match
+"Table V: men born 1930-1939, 1980 census",Married (1 = married),7,standard error,0.0032,0.003167,match
+"Table V: men born 1930-1939, 1980 census",Married (1 = married),8,coefficient,0.2486,0.248618,match
+"Table V: men born 1930-1939, 1980 census",Married (1 = married),8,standard error,0.0073,0.007258,match
+"Table V: men born 1930-1939, 1980 census",Age,3,coefficient,-0.0772,-0.077190,match
+"Table V: men born 1930-1939, 1980 census",Age,3,standard error,0.0621,0.062098,match
+"Table V: men born 1930-1939, 1980 census",Age,4,coefficient,-0.0801,-0.080117,match
+"Table V: men born 1930-1939, 1980 census",Age,4,standard error,0.0645,0.064457,match
+"Table V: men born 1930-1939, 1980 census",Age,7,coefficient,-0.0760,-0.075968,match
+"Table V: men born 1930-1939, 1980 census",Age,7,standard error,0.0604,0.060413,match
+"Table V: men born 1930-1939, 1980 census",Age,8,coefficient,-0.0741,-0.074120,match
+"Table V: men born 1930-1939, 1980 census",Age,8,standard error,0.0626,0.062582,match
+"Table V: men born 1930-1939, 1980 census",Age-squared,3,coefficient,0.0008,0.000787,match
+"Table V: men born 1930-1939, 1980 census",Age-squared,3,standard error,0.0007,0.000688,match
+"Table V: men born 1930-1939, 1980 census",Age-squared,4,coefficient,0.0008,0.000831,match
+"Table V: men born 1930-1939, 1980 census",Age-squared,4,standard error,0.0007,0.000734,match
+"Table V: men born 1930-1939, 1980 census",Age-squared,7,coefficient,0.0008,0.000770,match
+"Table V: men born 1930-1939, 1980 census",Age-squared,7,standard error,0.0007,0.000669,match
+"Table V: men born 1930-1939, 1980 census",Age-squared,8,coefficient,0.0007,0.000743,match
+"Table V: men born 1930-1939, 1980 census",Age-squared,8,standard error,0.0007,0.000712,match
+"Table V: men born 1930-1939, 1980 census",chi-squared [dof],2,coefficient,25.4,25.439384,match
+"Table V: men born 1930-1939, 1980 census",chi-squared [dof],2,standard error,29,29.000000,match
+"Table V: men born 1930-1939, 1980 census",chi-squared [dof],4,coefficient,23.1,23.106287,match
+"Table V: men born 1930-1939, 1980 census",chi-squared [dof],4,standard error,27,27.000000,match
+"Table V: men born 1930-1939, 1980 census",chi-squared [dof],6,coefficient,22.5,22.487002,match
+"Table V: men born 1930-1939, 1980 census",chi-squared [dof],6,standard error,29,29.000000,match
+"Table V: men born 1930-1939, 1980 census",chi-squared [dof],8,coefficient,19.6,19.566027,match
+"Table V: men born 1930-1939, 1980 census",chi-squared [dof],8,standard error,27,27.000000,match
+"Table VI: men born 1940-1949, 1980 census",Education,1,coefficient,0.0573,0.057338,match
+"Table VI: men born 1940-1949, 1980 census",Education,1,standard error,0.0003,0.000298,match
+"Table VI: men born 1940-1949, 1980 census",Education,2,coefficient,0.0553,0.055298,match
+"Table VI: men born 1940-1949, 1980 census",Education,2,standard error,0.0138,0.013756,match
+"Table VI: men born 1940-1949, 1980 census",Education,3,coefficient,0.0573,0.057346,match
+"Table VI: men born 1940-1949, 1980 census",Education,3,standard error,0.0003,0.000298,match
+"Table VI: men born 1940-1949, 1980 census",Education,4,coefficient,0.0948,0.094799,match
+"Table VI: men born 1940-1949, 1980 census",Education,4,standard error,0.0223,0.022274,match
+"Table VI: men born 1940-1949, 1980 census",Education,5,coefficient,0.0520,0.052046,match
+"Table VI: men born 1940-1949, 1980 census",Education,5,standard error,0.0003,0.000297,match
+"Table VI: men born 1940-1949, 1980 census",Education,6,coefficient,0.0393,0.039272,match
+"Table VI: men born 1940-1949, 1980 census",Education,6,standard error,0.0145,0.014492,match
+"Table VI: men born 1940-1949, 1980 census",Education,7,coefficient,0.0521,0.052056,match
+"Table VI: men born 1940-1949, 1980 census",Education,7,standard error,0.0003,0.000297,match
+"Table VI: men born 1940-1949, 1980 census",Education,8,coefficient,0.0779,0.077881,match
+"Table VI: men born 1940-1949, 1980 census",Education,8,standard error,0.0239,0.023872,match
+"Table VI: men born 1940-1949, 1980 census",Race (1 = black),5,coefficient,-0.2107,-0.210713,match
+"Table VI: men born 1940-1949, 1980 census",Race (1 = black),5,standard error,0.0032,0.003221,match
+"Table VI: men born 1940-1949, 1980 census",Race (1 = black),6,coefficient,-0.2266,-0.226612,match
+"Table VI: men born 1940-1949, 1980 census",Race (1 = black),6,standard error,0.0183,0.018320,match
+"Table VI: men born 1940-1949, 1980 census",Race (1 = black),7,coefficient,-0.2108,-0.210762,match
+"Table VI: men born 1940-1949, 1980 census",Race (1 = black),7,standard error,0.0032,0.003221,match
+"Table VI: men born 1940-1949, 1980 census",Race (1 = black),8,coefficient,-0.1786,-0.178648,match
+"Table VI: men born 1940-1949, 1980 census",Race (1 = black),8,standard error,0.0296,0.029859,DIFFERENT
+"Table VI: men born 1940-1949, 1980 census",SMSA (1 = center city),5,coefficient,0.1418,0.141839,match
+"Table VI: men born 1940-1949, 1980 census",SMSA (1 = center city),5,standard error,0.0023,0.002288,match
+"Table VI: men born 1940-1949, 1980 census",SMSA (1 = center city),6,coefficient,0.1535,0.153547,match
+"Table VI: men born 1940-1949, 1980 census",SMSA (1 = center city),6,standard error,0.0135,0.013475,match
+"Table VI: men born 1940-1949, 1980 census",SMSA (1 = center city),7,coefficient,0.1419,0.141854,match
+"Table VI: men born 1940-1949, 1980 census",SMSA (1 = center city),7,standard error,0.0023,0.002288,match
+"Table VI: men born 1940-1949, 1980 census",SMSA (1 = center city),8,coefficient,0.1182,0.118193,match
+"Table VI: men born 1940-1949, 1980 census",SMSA (1 = center city),8,standard error,0.0220,0.021990,match
+"Table VI: men born 1940-1949, 1980 census",Married (1 = married),5,coefficient,0.2445,0.244516,match
+"Table VI: men born 1940-1949, 1980 census",Married (1 = married),5,standard error,0.0022,0.002202,match
+"Table VI: men born 1940-1949, 1980 census",Married (1 = married),6,coefficient,0.2442,0.244212,match
+"Table VI: men born 1940-1949, 1980 census",Married (1 = married),6,standard error,0.0022,0.002233,match
+"Table VI: men born 1940-1949, 1980 census",Married (1 = married),7,coefficient,0.2444,0.244406,match
+"Table VI: men born 1940-1949, 1980 census",Married (1 = married),7,standard error,0.0022,0.002202,match
+"Table VI: men born 1940-1949, 1980 census",Married (1 = married),8,coefficient,0.2450,0.245011,match
+"Table VI: men born 1940-1949, 1980 census",Married (1 = married),8,standard error,0.0023,0.002288,match
+"Table VI: men born 1940-1949, 1980 census",Age,3,coefficient,0.1800,0.179982,match
+"Table VI: men born 1940-1949, 1980 census",Age,3,standard error,0.0389,0.038934,match
+"Table VI: men born 1940-1949, 1980 census",Age,4,coefficient,0.1325,0.132537,match
+"Table VI: men born 1940-1949, 1980 census",Age,4,standard error,0.0486,0.048591,match
+"Table VI: men born 1940-1949, 1980 census",Age,7,coefficient,0.1518,0.151797,match
+"Table VI: men born 1940-1949, 1980 census",Age,7,standard error,0.0379,0.037934,match
+"Table VI: men born 1940-1949, 1980 census",Age,8,coefficient,0.1215,0.121488,match
+"Table VI: men born 1940-1949, 1980 census",Age,8,standard error,0.0474,0.047392,match
+"Table VI: men born 1940-1949, 1980 census",Age-squared,3,coefficient,0.0023,-0.002340,DIFFERENT
+"Table VI: men born 1940-1949, 1980 census",Age-squared,3,standard error,0.0006,0.000559,match
+"Table VI: men born 1940-1949, 1980 census",Age-squared,4,coefficient,0.0016,-0.001582,DIFFERENT
+"Table VI: men born 1940-1949, 1980 census",Age-squared,4,standard error,0.0007,0.000725,match
+"Table VI: men born 1940-1949, 1980 census",Age-squared,7,coefficient,0.0019,-0.001945,DIFFERENT
+"Table VI: men born 1940-1949, 1980 census",Age-squared,7,standard error,0.0005,0.000545,match
+"Table VI: men born 1940-1949, 1980 census",Age-squared,8,coefficient,0.0015,-0.001459,DIFFERENT
+"Table VI: men born 1940-1949, 1980 census",Age-squared,8,standard error,0.0007,0.000709,match
+"Table VI: men born 1940-1949, 1980 census",chi-squared [dof],2,coefficient,101.6,101.621354,match
+"Table VI: men born 1940-1949, 1980 census",chi-squared [dof],2,standard error,29,29.000000,match
+"Table VI: men born 1940-1949, 1980 census",chi-squared [dof],4,coefficient,49.1,49.118707,match
+"Table VI: men born 1940-1949, 1980 census",chi-squared [dof],4,standard error,27,27.000000,match
+"Table VI: men born 1940-1949, 1980 census",chi-squared [dof],6,coefficient,93.6,93.562403,match
+"Table VI: men born 1940-1949, 1980 census",chi-squared [dof],6,standard error,29,29.000000,match
+"Table VI: men born 1940-1949, 1980 census",chi-squared [dof],8,coefficient,50.6,50.582381,match
+"Table VI: men born 1940-1949, 1980 census",chi-squared [dof],8,standard error,27,27.000000,match
+"Table VII: men born 1930-1939, 180 instruments",Education,1,coefficient,0.0673,0.067339,match
+"Table VII: men born 1930-1939, 180 instruments",Education,1,standard error,0.0003,0.000346,match
+"Table VII: men born 1930-1939, 180 instruments",Education,2,coefficient,0.0928,0.092818,match
+"Table VII: men born 1930-1939, 180 instruments",Education,2,standard error,0.0093,0.009301,match
+"Table VII: men born 1930-1939, 180 instruments",Education,3,coefficient,0.0673,0.067328,match
+"Table VII: men born 1930-1939, 180 instruments",Education,3,standard error,0.0003,0.000346,match
+"Table VII: men born 1930-1939, 180 instruments",Education,4,coefficient,0.0907,0.090674,match
+"Table VII: men born 1930-1939, 180 instruments",Education,4,standard error,0.0107,0.010684,match
+"Table VII: men born 1930-1939, 180 instruments",Education,5,coefficient,0.0628,0.062793,match
+"Table VII: men born 1930-1939, 180 instruments",Education,5,standard error,0.0003,0.000344,match
+"Table VII: men born 1930-1939, 180 instruments",Education,6,coefficient,0.0831,0.083147,match
+"Table VII: men born 1930-1939, 180 instruments",Education,6,standard error,0.0095,0.009492,match
+"Table VII: men born 1930-1939, 180 instruments",Education,7,coefficient,0.0628,0.062785,match
+"Table VII: men born 1930-1939, 180 instruments",Education,7,standard error,0.0003,0.000344,match
+"Table VII: men born 1930-1939, 180 instruments",Education,8,coefficient,0.0811,0.081058,match
+"Table VII: men born 1930-1939, 180 instruments",Education,8,standard error,0.0109,0.010867,match
+"Table VII: men born 1930-1939, 180 instruments",Race (1 = black),5,coefficient,-0.2547,-0.254735,match
+"Table VII: men born 1930-1939, 180 instruments",Race (1 = black),5,standard error,0.0043,0.004347,match
+"Table VII: men born 1930-1939, 180 instruments",Race (1 = black),6,coefficient,-0.2333,-0.233255,match
+"Table VII: men born 1930-1939, 180 instruments",Race (1 = black),6,standard error,0.0109,0.010922,match
+"Table VII: men born 1930-1939, 180 instruments",Race (1 = black),7,coefficient,-0.2547,-0.254683,match
+"Table VII: men born 1930-1939, 180 instruments",Race (1 = black),7,standard error,0.0043,0.004347,match
+"Table VII: men born 1930-1939, 180 instruments",Race (1 = black),8,coefficient,-0.2354,-0.235434,match
+"Table VII: men born 1930-1939, 180 instruments",Race (1 = black),8,standard error,0.0122,0.012246,match
+"Table VII: men born 1930-1939, 180 instruments",SMSA (1 = center city),5,coefficient,0.1705,0.170510,match
+"Table VII: men born 1930-1939, 180 instruments",SMSA (1 = center city),5,standard error,0.0029,0.002894,match
+"Table VII: men born 1930-1939, 180 instruments",SMSA (1 = center city),6,coefficient,0.1511,0.151148,match
+"Table VII: men born 1930-1939, 180 instruments",SMSA (1 = center city),6,standard error,0.0095,0.009481,match
+"Table VII: men born 1930-1939, 180 instruments",SMSA (1 = center city),7,coefficient,0.1705,0.170497,match
+"Table VII: men born 1930-1939, 180 instruments",SMSA (1 = center city),7,standard error,0.0029,0.002894,match
+"Table VII: men born 1930-1939, 180 instruments",SMSA (1 = center city),8,coefficient,0.1531,0.153119,match
+"Table VII: men born 1930-1939, 180 instruments",SMSA (1 = center city),8,standard error,0.0107,0.010731,match
+"Table VII: men born 1930-1939, 180 instruments",Married (1 = married),5,coefficient,0.2487,0.248702,match
+"Table VII: men born 1930-1939, 180 instruments",Married (1 = married),5,standard error,0.0032,0.003165,match
+"Table VII: men born 1930-1939, 180 instruments",Married (1 = married),6,coefficient,0.2435,0.243545,match
+"Table VII: men born 1930-1939, 180 instruments",Married (1 = married),6,standard error,0.0040,0.003987,match
+"Table VII: men born 1930-1939, 180 instruments",Married (1 = married),7,coefficient,0.2487,0.248714,match
+"Table VII: men born 1930-1939, 180 instruments",Married (1 = married),7,standard error,0.0032,0.003165,match
+"Table VII: men born 1930-1939, 180 instruments",Married (1 = married),8,coefficient,0.2441,0.244084,match
+"Table VII: men born 1930-1939, 180 instruments",Married (1 = married),8,standard error,0.0042,0.004204,match
+"Table VII: men born 1930-1939, 180 instruments",Age,3,coefficient,-0.0757,-0.075732,match
+"Table VII: men born 1930-1939, 180 instruments",Age,3,standard error,0.0617,0.061717,match
+"Table VII: men born 1930-1939, 180 instruments",Age,4,coefficient,-0.0880,-0.088024,match
+"Table VII: men born 1930-1939, 180 instruments",Age,4,standard error,0.0624,0.062388,match
+"Table VII: men born 1930-1939, 180 instruments",Age,7,coefficient,-0.0778,-0.077750,match
+"Table VII: men born 1930-1939, 180 instruments",Age,7,standard error,0.0603,0.060340,match
+"Table VII: men born 1930-1939, 180 instruments",Age,8,coefficient,-0.0876,-0.087636,match
+"Table VII: men born 1930-1939, 180 instruments",Age,8,standard error,0.0609,0.060875,match
+"Table VII: men born 1930-1939, 180 instruments",Age-squared,3,coefficient,0.0008,0.000752,match
+"Table VII: men born 1930-1939, 180 instruments",Age-squared,3,standard error,0.0007,0.000684,match
+"Table VII: men born 1930-1939, 180 instruments",Age-squared,4,coefficient,0.0009,0.000942,match
+"Table VII: men born 1930-1939, 180 instruments",Age-squared,4,standard error,0.0007,0.000694,match
+"Table VII: men born 1930-1939, 180 instruments",Age-squared,7,coefficient,0.0008,0.000789,match
+"Table VII: men born 1930-1939, 180 instruments",Age-squared,7,standard error,0.0007,0.000669,match
+"Table VII: men born 1930-1939, 180 instruments",Age-squared,8,coefficient,0.0009,0.000938,match
+"Table VII: men born 1930-1939, 180 instruments",Age-squared,8,standard error,0.0007,0.000677,match
+"Table VII: men born 1930-1939, 180 instruments",chi-squared [dof],2,coefficient,163,162.887972,match
+"Table VII: men born 1930-1939, 180 instruments",chi-squared [dof],2,standard error,179,179.000000,match
+"Table VII: men born 1930-1939, 180 instruments",chi-squared [dof],4,coefficient,161,160.868178,match
+"Table VII: men born 1930-1939, 180 instruments",chi-squared [dof],4,standard error,177,177.000000,match
+"Table VII: men born 1930-1939, 180 instruments",chi-squared [dof],6,coefficient,164,164.522422,DIFFERENT
+"Table VII: men born 1930-1939, 180 instruments",chi-squared [dof],6,standard error,179,179.000000,match
+"Table VII: men born 1930-1939, 180 instruments",chi-squared [dof],8,coefficient,162,162.310689,match
+"Table VII: men born 1930-1939, 180 instruments",chi-squared [dof],8,standard error,177,177.000000,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,1,coefficient,0.0672,0.067171,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,1,standard error,0.0013,0.001342,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,2,coefficient,0.0635,0.063479,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,2,standard error,0.0185,0.018466,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,3,coefficient,0.0671,0.067138,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,3,standard error,0.0003,0.001343,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",Education,4,coefficient,0.0555,0.055523,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,4,standard error,0.0199,0.019887,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,5,coefficient,0.0576,0.057588,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,5,standard error,0.0013,0.001346,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,6,coefficient,0.0461,0.046109,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,6,standard error,0.0187,0.018677,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,7,coefficient,0.0576,0.057563,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,7,standard error,0.0013,0.001347,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,8,coefficient,0.0391,0.039073,match
+"Table VIII: black men born 1930-1939, 180 instruments",Education,8,standard error,0.0199,0.019921,match
+"Table VIII: black men born 1930-1939, 180 instruments",SMSA (1 = center city),5,coefficient,0.1885,0.188513,match
+"Table VIII: black men born 1930-1939, 180 instruments",SMSA (1 = center city),5,standard error,0.0142,0.014205,match
+"Table VIII: black men born 1930-1939, 180 instruments",SMSA (1 = center city),6,coefficient,0.2053,0.205309,match
+"Table VIII: black men born 1930-1939, 180 instruments",SMSA (1 = center city),6,standard error,0.0308,0.030738,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",SMSA (1 = center city),7,coefficient,0.1884,0.188438,match
+"Table VIII: black men born 1930-1939, 180 instruments",SMSA (1 = center city),7,standard error,0.0142,0.014205,match
+"Table VIII: black men born 1930-1939, 180 instruments",SMSA (1 = center city),8,coefficient,0.2155,0.215471,match
+"Table VIII: black men born 1930-1939, 180 instruments",SMSA (1 = center city),8,standard error,0.0324,0.032359,match
+"Table VIII: black men born 1930-1939, 180 instruments",Married (1 = married),5,coefficient,0.2216,0.221561,match
+"Table VIII: black men born 1930-1939, 180 instruments",Married (1 = married),5,standard error,0.0193,0.010037,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",Married (1 = married),6,coefficient,0.2272,0.227209,match
+"Table VIII: black men born 1930-1939, 180 instruments",Married (1 = married),6,standard error,0.0136,0.013594,match
+"Table VIII: black men born 1930-1939, 180 instruments",Married (1 = married),7,coefficient,0.2216,0.221618,match
+"Table VIII: black men born 1930-1939, 180 instruments",Married (1 = married),7,standard error,0.0100,0.010037,match
+"Table VIII: black men born 1930-1939, 180 instruments",Married (1 = married),8,coefficient,0.2307,0.230717,match
+"Table VIII: black men born 1930-1939, 180 instruments",Married (1 = married),8,standard error,0.0140,0.014031,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age,3,coefficient,-0.0309,-0.309856,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",Age,3,standard error,0.2538,0.253836,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age,4,coefficient,-0.3274,-0.327410,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age,4,standard error,0.2560,0.255661,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",Age,7,coefficient,-0.2978,-0.297788,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age,7,standard error,0.0032,0.247311,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",Age,8,coefficient,-0.3237,-0.323674,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age,8,standard error,0.2497,0.249403,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",Age-squared,3,coefficient,0.0033,0.003327,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age-squared,3,standard error,0.0028,0.002819,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age-squared,4,coefficient,0.0035,0.003482,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age-squared,4,standard error,0.0028,0.002832,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age-squared,7,coefficient,0.0032,0.003229,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age-squared,7,standard error,0.0027,0.002747,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age-squared,8,coefficient,0.0035,0.003460,match
+"Table VIII: black men born 1930-1939, 180 instruments",Age-squared,8,standard error,0.0028,0.002764,match
+"Table VIII: black men born 1930-1939, 180 instruments",chi-squared [dof],2,coefficient,184,183.840533,match
+"Table VIII: black men born 1930-1939, 180 instruments",chi-squared [dof],2,standard error,176,162.000000,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",chi-squared [dof],4,coefficient,181,181.243307,match
+"Table VIII: black men born 1930-1939, 180 instruments",chi-squared [dof],4,standard error,173,160.000000,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",chi-squared [dof],6,coefficient,178,178.743796,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",chi-squared [dof],6,standard error,176,162.000000,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",chi-squared [dof],8,coefficient,175,175.891046,DIFFERENT
+"Table VIII: black men born 1930-1939, 180 instruments",chi-squared [dof],8,standard error,173,160.000000,DIFFERENT
