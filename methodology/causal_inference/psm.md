@@ -33,7 +33,7 @@ observation tied with the last of them**. Its counterfactual outcome is their me
 - ATE: the mean of `d_i = (2t_i - 1)(y_i - matched mean)` over everyone.
 - ATT: the mean over the treated, who are the only ones matched.
 
-## Ties (root cause of the error fixed after 2.2.0)
+## Ties (root cause of the error fixed in 2.2.0)
 
 Until then one partner was taken whatever the number of ties. The Stata fixture has
 continuous covariates, so no test could see it. With `medu` as the only covariate of
