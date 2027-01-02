@@ -41,3 +41,16 @@ def test_rdd_builtin_tied_running_variable(key):
     assert abs(res.effect - ref["effect"]) < R_TOL
     assert abs(res.se - ref["se"]) < R_TOL
     assert (res.n_left, res.n_right) == (ref["n_left"], ref["n_right"])
+
+
+@pytest.mark.parametrize("key", ["sharp_nn_h0.5", "sharp_hc0_h0.5"])
+def test_rdd_builtin_drops_points_on_the_bandwidth_edge(key):
+    """Points at exactly |x - c| = h have zero kernel weight and leave the sample.
+
+    They change nothing in the fit, but they were counted in n_left/n_right and
+    served as nearest neighbours, which moved the NN standard error.
+    """
+    res, ref = _fit(key)
+    assert abs(res.effect - ref["effect"]) < R_TOL
+    assert abs(res.se - ref["se"]) < R_TOL
+    assert (res.n_left, res.n_right) == (ref["n_left"], ref["n_right"])

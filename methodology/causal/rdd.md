@@ -31,3 +31,13 @@ in the window) the standard error was 0.008103 instead of rdrobust's 0.008303;
 Imbens and Kalyanaraman print 0.0083. Any running variable with repeated values
 (vote shares, test scores, ages, dates) was affected. Fixed; test
 `tests/r/tests/test_r_rdd_builtin.py`.
+
+## Sample: positive kernel weight only
+
+rdrobust keeps, on each side, the observations with `w = 1 - |x - c| / h > 0`.
+A point at exactly `|x - c| = h` has zero weight: it does not move the fit, but
+the built-in path kept it (`|x - c| <= h`), so it was counted in
+`n_left`/`n_right` and could serve as a nearest neighbour, which changed the NN
+standard error. Only running variables with values exactly on the bandwidth
+edge were affected (common on a grid with a round bandwidth). Fixed; test
+`test_rdd_builtin_drops_points_on_the_bandwidth_edge`.

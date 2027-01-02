@@ -497,10 +497,15 @@ def rdd(
         else:
             h = _ik_bandwidth(x, y_vals, cutoff)
 
-        mask = np.abs(x - cutoff) <= h
+        # Like rdrobust, keep only observations with positive kernel weight:
+        # a point at exactly |x - c| = h adds nothing to the fit, and keeping it
+        # would count it in n_left/n_right and let it act as a nearest
+        # neighbour in the NN variance.
+        w_all = _triangular_kernel(x, cutoff, h)
+        mask = w_all > 0
         xs = x[mask]
         ys = y_vals[mask]
-        w = _triangular_kernel(xs, cutoff, h)
+        w = w_all[mask]
         d = xs - cutoff
 
         if fuzzy:
