@@ -60,9 +60,12 @@ def test_poisson_nonclustered_se_matches_ppmlhdfe():
     meat — ``meat = Σ_i (y_i − μ_i)^2 / μ_i · x_i x_i'`` with the OIM bread and
     the ``k_adj = (N−1)/(N−K)`` small-sample factor — so it matches ppmlhdfe's
     non-clustered SE to 1e-6 (rule 15 option a). See
-    methodology/limited/poisson.md §2.4.
+    methodology/limited/poisson.md §2.4.  This is ``vcov="HC1"`` (the
+    default without a cluster); ``vcov="iid"`` is the inverse information, as
+    Stata ``poisson`` reports.  (The fixture keys keep their old ``_iid``
+    names.)
     """
     r = poisson("y ~ x1 + x2", data=DF, fixed_effects=["firm", "year"],
-                vcov="iid", convention="stata")
+                vcov="HC1", convention="stata")
     npt.assert_allclose([r.std_errors["x1"], r.std_errors["x2"]],
                         [STATA["se_x1_iid"], STATA["se_x2_iid"]], rtol=0, atol=1e-6)

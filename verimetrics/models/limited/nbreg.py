@@ -285,6 +285,7 @@ def _nbreg_fit(
         fe_groups=fe_groups, has_fe=has_fe, fe_effects=fe_effects, off=off,
         cluster=cluster, cov_type=cov_type, vcov_backend=vcov_backend,
         work=work, fe_parts=fe_parts, k=X.shape[1], n=n, n_absorbed=n_absorbed,
+        wts=wts,
     )
 
     coefficients = pd.Series(beta, index=design_names)
@@ -457,7 +458,7 @@ def _nb_deviance(y: np.ndarray, mu: np.ndarray, alpha: float, dispersion: str) -
 def _nb_oim_bread(
     *,
     y: np.ndarray, X: np.ndarray, beta: np.ndarray, alpha: float,
-    mu: np.ndarray, dispersion: str,
+    mu: np.ndarray, dispersion: str, wts: np.ndarray | None = None,
 ) -> np.ndarray:
     """Stata ``nbreg`` OIM (observed-information) bread for the beta block.
 
@@ -475,6 +476,7 @@ def _nb_oim_bread(
     from scipy.special import digamma, polygamma
 
     k = X.shape[1]
+    w = np.ones(len(y)) if wts is None else wts  # Hessian of the weighted loglik
     if dispersion == "const_stata":
         delta = alpha
         m = mu / delta
@@ -482,21 +484,21 @@ def _nb_oim_bread(
             digamma(y + m) - digamma(m) - np.log1p(delta)
             + m * (polygamma(1, y + m) - polygamma(1, m))
         )
-        d11 = (X * dd[:, None]).T @ X
-        d12 = ((m * delta / (1.0 + delta) - dd)[:, None] * X).sum(axis=0)
+        d11 = (X * (w * dd)[:, None]).T @ X
+        d12 = ((w * (m * delta / (1.0 + delta) - dd))[:, None] * X).sum(axis=0)
         d22 = np.sum(
-            delta * (y - m * (1.0 + 2.0 * delta)) / (1.0 + delta) ** 2 + dd
+            w * (delta * (y - m * (1.0 + 2.0 * delta)) / (1.0 + delta) ** 2 + dd)
         )
     else:  # textbook NB2 gamma mixture (oe "const"); aux = alpha = 1/m
         a = 1.0 / alpha
         p = 1.0 / (1.0 + mu * alpha)
         w11 = mu * p * (alpha * p * (y - mu) + 1.0)
-        d11 = (X * w11[:, None]).T @ X
+        d11 = (X * (w * w11)[:, None]).T @ X
         w12 = alpha * mu * p ** 2 * (y - mu)
-        d12 = ((w12[:, None]) * X).sum(axis=0)
+        d12 = (((w * w12)[:, None]) * X).sum(axis=0)
         t1 = a * (digamma(a) - digamma(y + a) - np.log(p))
         t2 = a ** 2 * (polygamma(1, y + a) - polygamma(1, a))
-        d22 = np.sum(t1 - t2) + np.sum(mu * p * (alpha * p * (y - mu) - 1.0))
+        d22 = np.sum(w * (t1 - t2)) + np.sum(w * mu * p * (alpha * p * (y - mu) - 1.0))
     H = np.zeros((k + 1, k + 1))
     H[:k, :k] = d11
     H[:k, k] = d12
@@ -564,13 +566,25 @@ def _fit_nb_pooled(*, y: np.ndarray, X: np.ndarray, dispersion: str,
         _neg_ll_joint, x0, args=(y, X, dispersion, wts, off),
         method="BFGS", options={"gtol": 1e-10, "maxiter": 5000},
     )
-    if not res.success or not np.all(np.isfinite(res.x)):
-        res = minimize(_neg_ll_joint, np.concatenate([np.zeros(k), [0.0]]),
-                       args=(y, X, dispersion, wts, off),
-                       method="Nelder-Mead",
-                       options={"xatol": 1e-12, "fatol": 1e-12})
-    beta = res.x[:k]
-    alpha = float(np.exp(res.x[k]))
+    # BFGS often stops with "precision loss" at the optimum (the tolerance is
+    # tight for a log-likelihood in the tens of thousands).  That flag does not
+    # make its point worse than any other: keep every finite candidate and take
+    # the one with the highest likelihood.  (Replacing BFGS's point by an
+    # unconverged Nelder-Mead run, as earlier versions did, returned a fit far
+    # from the MLE on the NMES 1988 doctor-visit data.)
+    candidates = [res.x] if np.all(np.isfinite(res.x)) else []
+    if not res.success or not candidates:
+        nm = minimize(_neg_ll_joint, candidates[0] if candidates else x0,
+                      args=(y, X, dispersion, wts, off),
+                      method="Nelder-Mead",
+                      options={"xatol": 1e-12, "fatol": 1e-12,
+                               "maxiter": 200 * (k + 1) ** 2})
+        if np.all(np.isfinite(nm.x)):
+            candidates.append(nm.x)
+    best = min(candidates, key=lambda c: _neg_ll_joint(c, y, X, dispersion, wts, off))
+    beta, alpha = _polish_nb_pooled(y=y, X=X, dispersion=dispersion, wts=wts,
+                                    off=off, beta=best[:k].copy(),
+                                    alpha=float(np.exp(best[k])))
     eta = X @ beta + off
     mu = np.exp(eta)
     ll = _nb_loglik(y, mu, alpha, dispersion, wts)
@@ -578,6 +592,48 @@ def _fit_nb_pooled(*, y: np.ndarray, X: np.ndarray, dispersion: str,
                          alpha, dispersion, wts)
     return {"beta": beta, "fe_effects": [], "alpha": alpha,
             "loglik": ll, "ll_null": ll_null}
+
+
+def _polish_nb_pooled(*, y: np.ndarray, X: np.ndarray, dispersion: str,
+                      wts: np.ndarray, off: np.ndarray, beta: np.ndarray,
+                      alpha: float, max_iter: int = 200,
+                      tol: float = 1e-12) -> tuple[np.ndarray, float]:
+    """Finish the pooled MLE as R ``MASS::glm.nb`` does.
+
+    Alternates the likelihood-maximizing ``alpha`` given the means with IRLS
+    for ``beta`` given ``alpha`` (weights ``mu**2 / Var``), from the point the
+    joint optimizer reached.  A step is kept only if the log-likelihood does not
+    fall, so the result is never worse than the starting point.
+    """
+    def _ll(b: np.ndarray, a: float) -> float:
+        return _nb_loglik(y, np.exp(X @ b + off), a, dispersion, wts)
+
+    ll = _ll(beta, alpha)
+    for _ in range(max_iter):
+        mu = np.clip(np.exp(X @ beta + off), 1e-300, None)
+        a_new = _profile_alpha(y, mu, dispersion, wts, alpha)
+        b_new = beta
+        for _ in range(50):
+            eta = X @ b_new + off
+            m = np.clip(np.exp(eta), 1e-300, None)
+            V = np.clip(_nb_var(m, a_new, dispersion), 1e-300, None)
+            W = (m ** 2) / V * wts
+            z = eta - off + (y - m) / m
+            sw = np.sqrt(W)
+            step = np.linalg.lstsq(X * sw[:, None], z * sw, rcond=None)[0]
+            if np.max(np.abs(step - b_new)) <= tol * (1.0 + np.max(np.abs(b_new))):
+                b_new = step
+                break
+            b_new = step
+        ll_new = _ll(b_new, a_new)
+        if not np.isfinite(ll_new) or ll_new < ll - 1e-9 * abs(ll):
+            break
+        done = (np.max(np.abs(b_new - beta)) <= tol * (1.0 + np.max(np.abs(beta)))
+                and abs(a_new - alpha) <= tol * (1.0 + alpha))
+        beta, alpha, ll = b_new, a_new, ll_new
+        if done:
+            break
+    return beta, alpha
 
 
 def _fit_nb_fe(*, y: np.ndarray, X: np.ndarray, fe_groups: list[np.ndarray],
@@ -701,12 +757,19 @@ def _nb_vcov(
     mu: np.ndarray, dispersion: str, fe_groups: list[np.ndarray], has_fe: bool,
     fe_effects: list[np.ndarray], off: np.ndarray, cluster: Any, cov_type: str,
     vcov_backend: str, work: pd.DataFrame, fe_parts: list[str], k: int, n: int,
-    n_absorbed: int,
+    n_absorbed: int, wts: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    # Weights enter the variance as they enter the likelihood: each
+    # observation's information and score are multiplied by its weight (R
+    # glm.nb prior weights; sandwich::estfun).  Earlier versions fitted with
+    # the weights but left them out here, so weighted standard errors were
+    # those of an unweighted fit.
+    if wts is None:
+        wts = np.ones(len(y))
     V = np.clip(_nb_var(mu, alpha, dispersion), 1e-12, None)
-    score_beta = ((y - mu) / V * mu)[:, None] * X  # (n, k)
+    score_beta = (wts * (y - mu) / V * mu)[:, None] * X  # (n, k)
 
-    W = (mu ** 2) / V * 1.0
+    W = (mu ** 2) / V * wts
     XtX = (X * W[:, None]).T @ X
     try:
         bread = np.linalg.inv(XtX)
@@ -731,7 +794,8 @@ def _nb_vcov(
             if vcov_backend == "stata" and dispersion in ("const", "const_stata"):
                 # Stata robustified OIM: bread = beta block of inv(full Hess).
                 bread = _nb_oim_bread(
-                    y=y, X=X, beta=beta, alpha=alpha, mu=mu, dispersion=dispersion
+                    y=y, X=X, beta=beta, alpha=alpha, mu=mu, dispersion=dispersion,
+                    wts=wts,
                 )
             cov = bread
         else:
@@ -748,7 +812,8 @@ def _nb_vcov(
             if vcov_backend == "stata" and dispersion in ("const", "const_stata"):
                 # Stata robustified OIM: OIM bread with the robust meat.
                 bread = _nb_oim_bread(
-                    y=y, X=X, beta=beta, alpha=alpha, mu=mu, dispersion=dispersion
+                    y=y, X=X, beta=beta, alpha=alpha, mu=mu, dispersion=dispersion,
+                    wts=wts,
                 )
             cov = bread @ meat @ bread
 

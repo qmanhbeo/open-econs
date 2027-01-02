@@ -1,0 +1,61 @@
+table,row,column,statistic,published,verimetrics,status
+"Section 3.2: Poisson regression, summary(fm_pois)",hosp,1,estimate,0.164797,0.164797,match
+"Section 3.2: Poisson regression, summary(fm_pois)",hosp,1,standard error,0.005997,0.005997,match
+"Section 3.2: Poisson regression, summary(fm_pois)",healthpoor,1,estimate,0.248307,0.248307,match
+"Section 3.2: Poisson regression, summary(fm_pois)",healthpoor,1,standard error,0.017845,0.017845,match
+"Section 3.2: Poisson regression, summary(fm_pois)",healthexcellent,1,estimate,-0.361993,-0.361993,match
+"Section 3.2: Poisson regression, summary(fm_pois)",healthexcellent,1,standard error,0.030304,0.030304,match
+"Section 3.2: Poisson regression, summary(fm_pois)",numchron,1,estimate,0.146639,0.146639,match
+"Section 3.2: Poisson regression, summary(fm_pois)",numchron,1,standard error,0.004580,0.004580,match
+"Section 3.2: Poisson regression, summary(fm_pois)",gendermale,1,estimate,-0.112320,-0.112320,match
+"Section 3.2: Poisson regression, summary(fm_pois)",gendermale,1,standard error,0.012945,0.012945,match
+"Section 3.2: Poisson regression, summary(fm_pois)",school,1,estimate,0.026143,0.026143,match
+"Section 3.2: Poisson regression, summary(fm_pois)",school,1,standard error,0.001843,0.001843,match
+"Section 3.2: Poisson regression, summary(fm_pois)",privinsyes,1,estimate,0.201687,0.201687,match
+"Section 3.2: Poisson regression, summary(fm_pois)",privinsyes,1,standard error,0.016860,0.016860,match
+Table 2: count regression models for the NMES data,(Intercept),3,estimate,0.929,0.929257,match
+Table 2: count regression models for the NMES data,(Intercept),3,standard error,0.055,0.054591,match
+Table 2: count regression models for the NMES data,hosp,1,estimate,0.165,0.164797,match
+Table 2: count regression models for the NMES data,hosp,1,standard error,0.006,0.005997,match
+Table 2: count regression models for the NMES data,hosp,2,estimate,0.165,0.164797,match
+Table 2: count regression models for the NMES data,hosp,2,standard error,0.022,0.021965,match
+Table 2: count regression models for the NMES data,hosp,3,estimate,0.218,0.217772,match
+Table 2: count regression models for the NMES data,hosp,3,standard error,0.020,0.020176,match
+Table 2: count regression models for the NMES data,healthpoor,1,estimate,0.248,0.248307,match
+Table 2: count regression models for the NMES data,healthpoor,1,standard error,0.018,0.017845,match
+Table 2: count regression models for the NMES data,healthpoor,2,estimate,0.248,0.248307,match
+Table 2: count regression models for the NMES data,healthpoor,2,standard error,0.054,0.054071,match
+Table 2: count regression models for the NMES data,healthpoor,3,estimate,0.305,0.305013,match
+Table 2: count regression models for the NMES data,healthpoor,3,standard error,0.049,0.048511,match
+Table 2: count regression models for the NMES data,healthexcellent,1,estimate,-0.362,-0.361993,match
+Table 2: count regression models for the NMES data,healthexcellent,1,standard error,0.030,0.030304,match
+Table 2: count regression models for the NMES data,healthexcellent,2,estimate,-0.362,-0.361993,match
+Table 2: count regression models for the NMES data,healthexcellent,2,standard error,0.077,0.077519,DIFFERENT
+Table 2: count regression models for the NMES data,healthexcellent,3,estimate,-0.342,-0.341807,match
+Table 2: count regression models for the NMES data,healthexcellent,3,standard error,0.061,0.060924,match
+Table 2: count regression models for the NMES data,numchron,1,estimate,0.147,0.146639,match
+Table 2: count regression models for the NMES data,numchron,1,standard error,0.005,0.004580,match
+Table 2: count regression models for the NMES data,numchron,2,estimate,0.147,0.146639,match
+Table 2: count regression models for the NMES data,numchron,2,standard error,0.013,0.012920,match
+Table 2: count regression models for the NMES data,numchron,3,estimate,0.175,0.174916,match
+Table 2: count regression models for the NMES data,numchron,3,standard error,0.012,0.012092,match
+Table 2: count regression models for the NMES data,gendermale,1,estimate,-0.112,-0.112320,match
+Table 2: count regression models for the NMES data,gendermale,1,standard error,0.013,0.012945,match
+Table 2: count regression models for the NMES data,gendermale,2,estimate,-0.112,-0.112320,match
+Table 2: count regression models for the NMES data,gendermale,2,standard error,0.035,0.035376,match
+Table 2: count regression models for the NMES data,gendermale,3,estimate,-0.126,-0.126488,match
+Table 2: count regression models for the NMES data,gendermale,3,standard error,0.031,0.031216,match
+Table 2: count regression models for the NMES data,school,1,estimate,0.026,0.026143,match
+Table 2: count regression models for the NMES data,school,1,standard error,0.002,0.001843,match
+Table 2: count regression models for the NMES data,school,2,estimate,0.026,0.026143,match
+Table 2: count regression models for the NMES data,school,2,standard error,0.005,0.005089,match
+Table 2: count regression models for the NMES data,school,3,estimate,0.027,0.026815,match
+Table 2: count regression models for the NMES data,school,3,standard error,0.004,0.004394,match
+Table 2: count regression models for the NMES data,privinsyes,1,estimate,0.202,0.201687,match
+Table 2: count regression models for the NMES data,privinsyes,1,standard error,0.017,0.016860,match
+Table 2: count regression models for the NMES data,privinsyes,2,estimate,0.202,0.201687,match
+Table 2: count regression models for the NMES data,privinsyes,2,standard error,0.043,0.043167,match
+Table 2: count regression models for the NMES data,privinsyes,3,estimate,0.224,0.224402,match
+Table 2: count regression models for the NMES data,privinsyes,3,standard error,0.039,0.039464,match
+Table 2: count regression models for the NMES data,log L,1,estimate,-17971.6,-17971.612811,match
+Table 2: count regression models for the NMES data,log L,3,estimate,-12170.6,-12170.553598,match

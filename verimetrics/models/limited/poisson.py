@@ -255,6 +255,10 @@ def _poisson_fit(
             weights=weights,
             ssc=pf_ssc,
             separation_check=separation_check,
+            # pyfixest's default (1e-8) leaves the fitted means accurate to
+            # about 1e-8, which moves robust standard errors by 1e-5
+            # relative: 1e-6 absolute, at the parity tolerance.
+            iwls_tol=1e-12,
         )
 
     # pyfixest drops observations it finds separated (e.g. every outcome in a
@@ -293,8 +297,9 @@ def _poisson_fit(
     # meat here (rule 15 option a) so vcov_backend="stata" reproduces it to
     # ≤1e-6. The fixest backend (default) is untouched. See
     # methodology/limited/poisson.md §2.4.
-    if cluster is None and vcov_backend == "stata":
-        V = _ppmlhdfe_robust_vcov(fit, est, lhs, cols)
+    robust_stata = cluster is None and vcov_backend == "stata" and cov_type == "HC1"
+    if robust_stata:
+        V = _ppmlhdfe_robust_vcov(fit, est, lhs, cols, weights)
         se_arr = np.sqrt(np.diag(V))
         from scipy import stats as _st
         z_arr = coef_arr / se_arr
@@ -310,7 +315,7 @@ def _poisson_fit(
     n_absorbed = _count_absorbed_dof(est, fe_parts)
     df_resid = max(n - n_absorbed - k, 1)
 
-    if not (cluster is None and vcov_backend == "stata"):
+    if not robust_stata:
         _cov = pd.DataFrame(_pfc.vcov(fit), index=cols, columns=cols)
 
     mu = np.asarray(fit.predict(type="response"))
@@ -354,7 +359,8 @@ def _count_absorbed_dof(df: pd.DataFrame, fe_cols: list[str]) -> int:
     return n_groups - (len(fe_cols) - 1)
 
 
-def _ppmlhdfe_robust_vcov(fit: Any, est: pd.DataFrame, lhs: str, cols: list[str]) -> np.ndarray:
+def _ppmlhdfe_robust_vcov(fit: Any, est: pd.DataFrame, lhs: str, cols: list[str],
+                          weights: str | None = None) -> np.ndarray:
     """ppmlhdfe non-clustered robust (sandwich) variance for Poisson PML.
 
     Wraps Stata ``ppmlhdfe``'s exact robust bread (Correia-Guimaraes-Zylkin
@@ -382,7 +388,12 @@ def _ppmlhdfe_robust_vcov(fit: Any, est: pd.DataFrame, lhs: str, cols: list[str]
 
     bread = _pfc.bread(fit)
     resid = y - mu
-    meat = ((resid ** 2) / mu)[:, None, None] * (X[:, :, None] * X[:, None, :])
+    # The IRLS design already carries sqrt(w * mu), so (y - mu)^2 / mu * x x'
+    # has one factor of the weight; a weighted score w (y - mu) x needs two.
+    # (Earlier versions stopped at one, which shrank weighted robust errors.)
+    w = (np.ones_like(y) if weights is None
+         else np.asarray(est[weights].values, dtype=float).ravel())
+    meat = (w * (resid ** 2) / mu)[:, None, None] * (X[:, :, None] * X[:, None, :])
     meat = meat.sum(axis=0)
 
     N = y.shape[0]

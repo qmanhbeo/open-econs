@@ -146,6 +146,15 @@ standard PPML use case) remains matched to 1e-6 by `vcov_backend="stata"`,
 which is the validated deliverable. Covered by real (non-`xfail`) assertions in
 `tests/stata/tests/test_stata_poisson.py::TestStataPoissonIidSE`.
 
+**Bug found (NMES 1988 doctor visits).** The wrapped sandwich was applied
+whenever there was no cluster under the Stata convention, whatever `vcov` asked
+for, so `vcov="iid"` silently returned robust errors (and the result said
+`iid`): on the NMES Poisson fit `hosp` had 0.0220 instead of the model-based
+0.0060 that Stata `poisson` and R `glm()` print. The sandwich now applies only
+to `vcov="HC1"` (the default without a cluster); `vcov="iid"` is
+`sqrt(diag(inv(X'WX)))`. The Stata test above now asks for `vcov="HC1"`.
+Test `test_vcov_iid_gives_model_based_errors_under_the_stata_convention`.
+
 ---
 
 ## 3. Reported quantities
@@ -229,3 +238,24 @@ the ppmlhdfe robust meat, the fitted values and the absorbed-FE count.
 `test_poisson_backend.py::test_separated_group_matches_fit_without_it` checks
 that such a fit equals one on data with the separated group removed, for both
 the robust and clustered paths, with a non-range index.
+
+### 2.5 IRLS tolerance
+
+pyfixest's default `iwls_tol` (1e-8) leaves the fitted means accurate to about
+1e-8; the ppmlhdfe-style robust standard error then moves by about 1e-5
+relative, which is 1e-6 absolute on ordinary data: at the parity tolerance. On a
+900-row example it was 0.0644606 where the exact sandwich (R `glm` +
+`sandwich()`, times (N-1)/(N-K)) is 0.0644616. `vm.poisson()` now passes
+`iwls_tol=1e-12`. Test `test_robust_errors_are_converged_to_the_parity_tolerance`
+(R fixture `poisson_weights.R`).
+
+### 2.6 Weights in the ppmlhdfe-style robust error
+
+The robust meat is built from the IRLS design, which already carries
+`sqrt(w mu)`, so `(y - mu)^2 / mu * x x'` holds one factor of the weight; a
+weighted score `w (y - mu) x` needs two (R `sandwich()` on a weighted `glm`,
+Stata `ppmlhdfe [pw=]`, and verimetrics' own `convention="r"` path all use
+two). **Bug found:** the Stata-convention robust error stopped at one factor,
+so weighted robust errors came out too small: 0.0505 instead of 0.0632 on the
+`poisson_weights` fixture. Test
+`test_weighted_robust_errors_under_the_stata_convention`.
