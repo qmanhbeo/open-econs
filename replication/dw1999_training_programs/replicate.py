@@ -82,13 +82,26 @@ def load_data():
 
 
 def estimate(samples):
-    out = {}
+    out, fits = {}, {}
     for row, df in samples.items():
         adjusted = ADJUSTED if row.startswith("NSW") else ADJUSTED + EXTRA
         for col, formula in enumerate(("re78 ~ treat", adjusted), start=1):
             fit = vm.ols(formula, data=df, vcov="iid")
             out[TABLE, row, col] = (fit.coefficients["treat"], fit.std_errors["treat"])
-    return out
+            fits[f"{row.split(' ')[0]}, {'unadjusted' if col == 1 else 'adjusted'}"] = fit
+    return out, fits
+
+
+def manuscript_table(fits):
+    """The regression columns of Table 3 as a reader would put them in a paper,
+    built with vm.etable, in LaTeX: one column per sample and specification."""
+    table = vm.etable(fits, keep=["treat"], labels={"treat": "Training"}, digits=0,
+                      stats=("nobs",))
+    results = Path(__file__).resolve().parent / "results"
+    results.mkdir(exist_ok=True)
+    (results / "table3.tex").write_text(
+        table.to_latex(caption="Table 3, estimated effect of training on 1978 earnings (dollars)",
+                       label="tab:dw3") + "\n", encoding="utf-8")
 
 
 def check(value, printed):
@@ -144,7 +157,9 @@ def main():
     notes = ["Columns: (1) difference in means; (2) regression on age, age squared, education, no "
              "degree, black, Hispanic, and 1974 and 1975 earnings; for PSID-1 and CPS-1 also 1975 "
              "earnings squared, which the paper's note does not list (see the README)."]
-    write_results(PUBLISHED, estimate(load_data()), notes)
+    estimates, fits = estimate(load_data())
+    write_results(PUBLISHED, estimates, notes)
+    manuscript_table(fits)
 
 
 if __name__ == "__main__":

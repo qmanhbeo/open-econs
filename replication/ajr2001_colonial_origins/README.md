@@ -6,6 +6,9 @@ American Economic Review 91(5), 1369-1401.
 - **Code:** [replicate.py](replicate.py)
 - **Results:** [results/table4.md](results/table4.md), and every number at full
   precision in [results/comparison.csv](results/comparison.csv)
+- **Table for a paper:** Table 4 built with `vm.etable`, in LaTeX, one file per
+  panel: [A](results/table4_panel_a.tex), [B](results/table4_panel_b.tex),
+  [C](results/table4_panel_c.tex)
 
 The paper's main estimate is one line:
 

@@ -6,6 +6,8 @@ United States*, American Economic Review 103(6), 2121-2168.
 - **Code:** [replicate.py](replicate.py)
 - **Results:** [results/tables.md](results/tables.md), and every number at full
   precision in [results/comparison.csv](results/comparison.csv)
+- **Table for a paper:** Table 3 built with `vm.etable`, in LaTeX:
+  [panel I](results/table3_panel_1.tex) and [panel II](results/table3_panel_2.tex)
 
 The paper's main estimate:
 

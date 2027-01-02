@@ -5,6 +5,10 @@
 - **Code:** [replicate.py](replicate.py)
 - **Results:** [results/tables.md](results/tables.md), and every number at full
   precision in [results/comparison.csv](results/comparison.csv)
+- **Table for a paper:** Table 2 built with `vm.etable`, in LaTeX:
+  [within columns](results/table2_within.tex) and
+  [GMM columns](results/table2_gmm.tex). These hold the coefficients only;
+  `etable` has no rows for the long-run effects and tests.
 
 Column (7), Arellano-Bond GMM with four lags of GDP:
 

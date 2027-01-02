@@ -101,6 +101,7 @@ def estimate(df):
         ("loghjypl", "1", df),  # log output per worker
     ]
     out = {}
+    panels = {"2SLS": [], "First stage": [], "OLS": []}
     for col, (y, controls, sample) in enumerate(columns, start=1):
         sample = sample.dropna(subset=[y])
         # convention="r" divides by N-K, as the paper's standard errors do.
@@ -112,12 +113,30 @@ def estimate(df):
             "OLS": vm.ols(f"{y} ~ avexpr + {controls}", data=sample, vcov="iid"),
         }
         for panel, fit in fits.items():
+            panels[panel].append(fit)
             for row in fit.tidy().itertuples():
                 out[panel, row.term, "coef", col] = row.estimate
                 out[panel, row.term, "se", col] = row.std_error
         out["First stage", "r2", "stat", col] = fits["First stage"].r_squared
         out["All", "n", "stat", col] = fits["2SLS"].nobs
-    return out
+    return out, panels
+
+
+def manuscript_tables(panels, results):
+    """Table 4 as a reader would put it in a paper: one LaTeX file per panel,
+    built with vm.etable."""
+    titles = {"2SLS": ("a", "Panel A: two-stage least squares, log GDP per capita"),
+              "First stage": ("b", "Panel B: first stage, expropriation protection"),
+              "OLS": ("c", "Panel C: ordinary least squares, log GDP per capita")}
+    keep = {"2SLS": ["avexpr", "lat_abst"], "First stage": ["logem4", "lat_abst"],
+            "OLS": ["avexpr"]}
+    for panel, fits in panels.items():
+        letter, title = titles[panel]
+        table = vm.etable(fits, keep=keep[panel], labels=LABELS, digits=2,
+                          stats=("nobs", "r2") if panel == "First stage" else ("nobs",))
+        (results / f"table4_panel_{letter}.tex").write_text(
+            table.to_latex(caption=f"Table 4, {title}", label=f"tab:ajr4{letter}") + "\n",
+            encoding="utf-8")
 
 
 def check(value, printed):
@@ -184,13 +203,14 @@ def to_markdown(estimates, comparison):
 
 
 def main():
-    estimates = estimate(load_data())
+    estimates, panels = estimate(load_data())
     comparison = compare(estimates)
     results = Path(__file__).resolve().parent / "results"
     results.mkdir(exist_ok=True)
     comparison.to_csv(results / "comparison.csv", index=False)
     report = to_markdown(estimates, comparison)
     (results / "table4.md").write_text(report, encoding="utf-8")
+    manuscript_tables(panels, results)
 
     print(f"Effect of institutions on log GDP per capita, column 1: "
           f"{estimates['2SLS', 'avexpr', 'coef', 1]:.2f} "

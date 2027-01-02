@@ -7,6 +7,8 @@ Training Programs*, Journal of the American Statistical Association 94(448),
 - **Code:** [replicate.py](replicate.py)
 - **Results:** [results/tables.md](results/tables.md), and every number at full
   precision in [results/comparison.csv](results/comparison.csv)
+- **Table for a paper:** [Table 3](results/table3.tex) built with `vm.etable`,
+  in LaTeX
 
 **This is a partial replication.** It covers the columns the paper argues
 against: comparing trainees with survey respondents, with and without regression

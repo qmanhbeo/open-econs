@@ -134,9 +134,10 @@ def table_4(df):
     chain = " + C(chain) + co_owned"
     region = " + centralj + southj + pa1 + pa2"
     models = [("state", ""), ("state", chain), ("gap", ""), ("gap", chain), ("gap", chain + region)]
-    out, short = {}, {}
+    out, short, fits = {}, {}, []
     for col, (x, controls) in enumerate(models, start=1):
         fit = vm.ols(f"change ~ {x}{controls}", data=sample, vcov="iid")
+        fits.append(fit)
         row = "New Jersey" if x == "state" else "Initial wage gap"
         out[TABLE_4, row, col] = (fit.coefficients[x], fit.std_errors[x])
         out[TABLE_4, "Standard error of regression", col] = (fit.rsd,)
@@ -149,7 +150,21 @@ def table_4(df):
             f_stat = (ssr0 - ssr) / k / (ssr / fit.df_resid)
             out[TABLE_4, "P-value for controls", col] = (f_dist.sf(f_stat, k, fit.df_resid),)
     assert fit.nobs == 357  # as the paper reports
+    manuscript_table_4(fits)
     return out
+
+
+def manuscript_table_4(fits):
+    """Table 4 as a reader would put it in a paper, built with vm.etable, in
+    LaTeX. Table 3 is a table of means and differences, not regressions, so
+    etable has no version of it."""
+    table = vm.etable(fits, keep=["state", "gap"], digits=2, stats=("nobs",),
+                      labels={"state": "New Jersey dummy", "gap": "Initial wage gap"})
+    results = Path(__file__).resolve().parent / "results"
+    results.mkdir(exist_ok=True)
+    (results / "table4.tex").write_text(
+        table.to_latex(caption="Table 4, reduced-form models for the change in employment",
+                       label="tab:ck4") + "\n", encoding="utf-8")
 
 
 def check(value, printed):
