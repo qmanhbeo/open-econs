@@ -665,17 +665,21 @@ def did_sa(
     else:
         df_test = df_resid
 
-    # ── ATT: time::0 period-level aggregate ──────────────────────────────
-    # In R's sunab, the ATT is the cohort-weighted average of the
-    # time::0 (rel_period=0) interaction coefficients, where weights
-    # are cohort shares within that period.
-    shares = _compute_sunab_shares(D, dummy_cols_in_D)
-    att_coefs = beta[dummy_keep_idx]
-    att = float(np.sum(shares * att_coefs))
+    # ── ATT: fixest aggregate(agg = "att") ───────────────────────────────
+    # The average of the kept interaction coefficients with a non-negative
+    # relative period (fixest's pattern "time::[[:digit:]]+:cohort"), weighted
+    # by the number of observations in each cohort-period cell. Earlier
+    # versions used the event-time-0 aggregate, which is the same only when
+    # no later cell survives (as in the parity fixture).
+    post = np.array([int(kept_names[i].split("::")[1].split(":")[0]) >= 0
+                     for i in dummy_keep_idx], dtype=bool)
+    post_idx = dummy_keep_idx[post]
+    shares = _compute_sunab_shares(D, dummy_cols_in_D[post])
+    att = float(np.sum(shares * beta[post_idx]))
 
-    # ATT SE: sqrt(w' V w) with weights only on interaction dummies
+    # ATT SE: sqrt(w' V w) with weights only on those coefficients
     w = np.zeros(k)
-    w[dummy_keep_idx] = shares
+    w[post_idx] = shares
     att_var = float(w @ V @ w)
     att_se = float(np.sqrt(max(att_var, 0.0)))
 
@@ -685,12 +689,6 @@ def did_sa(
     ) = _compute_sunab_aggregates(
         kept_names, beta, V, D, dummy_names, dummy_keep_idx,
     )
-
-    # Override ATT with the time::0 period-level aggregate
-    t0_idx = period_names.index("time::0") if "time::0" in period_names else None
-    if t0_idx is not None:
-        att = float(period_coefs[t0_idx])
-        att_se = float(period_ses[t0_idx])
 
     # ── t-stat and p-value for ATT ──────────────────────────────────────
     from scipy.stats import t as _t_dist

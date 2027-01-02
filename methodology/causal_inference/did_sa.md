@@ -275,6 +275,16 @@ cell came out 5.73 where fixest prints 0.35). Fixture
 `tests/r/generate-fixtures/did_sa_refs.R` (base-R transcription with `lm()`),
 test `test_reference_cohorts_are_controls`.
 
+## ATT aggregation
+
+`aggregate(est, agg = "att")` averages the interaction coefficients whose
+relative period is 0 or more (fixest's pattern `time::[[:digit:]]+:cohort`),
+weighted by the number of observations in each cell, with standard error
+`sqrt(w' V w)`. verimetrics reported the event-time-0 aggregate instead, which
+agrees only when no later cell survives, as in the parity fixture. On fixest's
+`base_stagg` it gave -5.19 where fixest prints -1.1337 (0.1948). Test
+`test_att_averages_every_post_cell`.
+
 ## Limitations
 
 1. **No Stata parity anchor**: The estimator is validated only against R
