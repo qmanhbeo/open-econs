@@ -435,6 +435,52 @@ def _if_se(f: np.ndarray, cluster_of: np.ndarray | None = None) -> float:
     return float(np.sqrt(v)) if v > 0 else float("nan")
 
 
+def _cell_reg_panel(
+    sub: pd.DataFrame, y: str, entity: str, time: str, gco: float, t: float,
+    pre: float, all_entities: np.ndarray, cluster_of: np.ndarray | None,
+) -> dict | None:
+    """Outcome-regression ATT(g,t) without covariates on a balanced 2x2 cell.
+
+    R ``DRDID::reg_did_panel`` with an intercept only: the ATT is the mean
+    change of the cohort minus the mean change of the controls, and the
+    influence function on the cell's units is
+    ``D (dY - mu1) / p1 - (1 - D) (dY - mu0) / p0``; it is rescaled to the full
+    sample by :func:`_full_sample_rif`.  Returns ``None`` when some unit in the
+    cell lacks one of the two periods (the caller then falls back to the
+    stacked 2x2 regression).
+
+    Earlier versions always ran the stacked regression with statsmodels'
+    cluster-robust errors, whose finite-sample factor ``G/(G-1) (N-1)/(N-K)``
+    R's analytic standard error does not apply (0.02334 against R's 0.02325 for
+    the first ``mpdta`` cell), and kept no RIF, so aggregated standard errors
+    fell back to an average of cell variances.
+    """
+    wide = sub.pivot_table(index=entity, columns=time, values=y, aggfunc="first")
+    if pre not in wide.columns or t not in wide.columns or wide[[pre, t]].isna().any().any():
+        return None
+    counts = sub.groupby(entity)[time].nunique()
+    if (counts != 2).any():
+        return None
+    dy = (wide[t] - wide[pre]).to_numpy(dtype=float)
+    g_of = sub.groupby(entity)["__g"].first().reindex(wide.index)
+    D = (g_of == gco).to_numpy()
+    n_treat, n_ctrl = int(D.sum()), int((~D).sum())
+    if n_treat < 1 or n_ctrl < 1:
+        return None
+    p1, p0 = D.mean(), 1.0 - D.mean()
+    mu1, mu0 = float(dy[D].mean()), float(dy[~D].mean())
+    att = mu1 - mu0
+    if_cell = np.where(D, (dy - mu1) / p1, 0.0) - np.where(~D, (dy - mu0) / p0, 0.0)
+    rif = _full_sample_rif(if_cell, wide.index.to_numpy(), att, all_entities)
+    se = _if_se(rif.to_numpy() - att, cluster_of)
+    p = float(2 * (1 - _norm.cdf(abs(att / se)))) if se > 0 else float("nan")
+    return {
+        "cohort": int(gco), "time": int(t), "lead": int(t - gco),
+        "att": att, "se": se, "p_value": p,
+        "n_treat": n_treat, "n_control": n_ctrl, "rif": rif,
+    }
+
+
 def _cell_dripw(
     sub: pd.DataFrame,
     y: str,
@@ -1014,8 +1060,12 @@ def _did_cs_fit(
                                   gco, t, pre, covariates, cluster, all_entities,
                                   cluster_of)
                 rows.append(res)
+            elif (reg_cell := _cell_reg_panel(sub, y, entity, time, gco, t, pre,
+                                               all_entities, cluster_of)) is not None:
+                rows.append(reg_cell)
             else:
-                # method == "reg": 2x2 OLS interaction (backward compatible)
+                # method == "reg" on a cell where some unit lacks one of the two
+                # periods: 2x2 OLS interaction on the stacked rows (no RIF).
                 sub["__post"] = (sub[time] == t).astype(int)
                 sub["__grp"] = (sub["__g"] == gco).astype(int)
                 sub["__D"] = sub["__post"] * sub["__grp"]

@@ -50,3 +50,30 @@ def test_dripw_cell_se_does_not_depend_on_other_cohorts():
     b = alone.att_group_time.set_index(["cohort", "time"]).loc[4]
     assert np.allclose(a["att"], b["att"], atol=1e-10)
     assert np.allclose(a["se"], b["se"], atol=1e-10)
+
+
+def _ref():
+    from tests.r.r_runner import read_r
+
+    return read_r("did_cs_multi")
+
+
+CASES = {
+    "never": dict(control_cohorts="never_treated"),
+    "notyet": dict(control_cohorts="not_yet_treated"),
+    "never_cluster": dict(control_cohorts="never_treated", cluster="cl"),
+}
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("case", list(CASES))
+def test_reg_cells_match_r(case):
+    """ATT(g,t) and its analytic SE, est_method = "reg", against R did."""
+    ref = _ref()[case]["cells"]
+    r = vm.did_cs(MULTI, outcome="y", entity="id", time="time", cohort="g",
+                  method="reg", **CASES[case])
+    gt = r.att_group_time.set_index(["cohort", "time"])
+    for cell in ref:
+        row = gt.loc[(cell["g"], cell["t"])]
+        assert abs(row["att"] - cell["att"]) < 1e-10
+        assert abs(row["se"] - cell["se"]) < 1e-10

@@ -341,3 +341,15 @@ centred on the sample mean, which adds a term and shrinks the rest whenever
 within clusters (`getSE`); the dripw cells ignored `cluster=`. Fixed
 (`_full_sample_rif`, `_if_se`); test
 `test_dripw_cell_se_does_not_depend_on_other_cohorts`.
+
+### `method="reg"` cells: R's influence function
+
+Without covariates R uses `DRDID::reg_did_panel` with an intercept: the ATT is
+the cohort's mean change minus the controls' mean change, and the influence
+function is `D (dY - mu1) / p1 - (1 - D)(dY - mu0) / p0` on the cell's units.
+verimetrics ran the stacked 2x2 regression with statsmodels' cluster-robust
+errors, whose `G/(G-1) (N-1)/(N-K)` factor R does not apply (first `mpdta`
+cell: 0.02334 against R's 0.02325), and kept no RIF, so every aggregate fell
+back to averaging cell variances. Balanced cells now use R's influence
+function (`_cell_reg_panel`); a cell where some unit lacks one of the two
+periods keeps the stacked regression. Test `test_reg_cells_match_r`.
