@@ -2,7 +2,21 @@
 
 ## [Unreleased]
 
-Found by replicating Angrist and Lavy (1999) and Roodman (2009).
+Found by replicating Angrist and Krueger (1991), Angrist and Lavy (1999) and
+Roodman (2009).
+
+### Fixed: wrong results
+
+- **`gmm(vcov="HAC")` without `cluster=` ignored `lags`.** Each row was treated as its
+  own panel, so the standard errors were those of `vcov="robust"`. The sample is now one
+  time series. With a panel, whose `time` repeats, pass the panel identifier as
+  `cluster=`; leaving it out is now an error.
+- **Windmeijer standard errors with HAC** in `gmm` (the default for two steps) used
+  panel sums where the lag weights belong.
+- **Covariances from two-step `gmm` and `abond`** were not symmetric. Standard errors
+  were right, but joint tests built on `.vcov()` were not.
+- **`iv(...).vcov()` with HC0, HC2 or HC3** returned another matrix than the one behind
+  the reported standard errors, up to 2% apart in our example.
 
 ### Fixed: crashes
 
@@ -14,7 +28,18 @@ Found by replicating Angrist and Lavy (1999) and Roodman (2009).
 - `fe`, `iv` and `ols` accept fixed-effect and cluster columns with any name, such as
   `firm id`.
 
+- **`iv` and `gmm` ran out of memory on large samples.** They built a matrix with one
+  row and one column per observation for HC0, HC2 and HC3, and took several
+  pseudo-inverses of the instruments. `gmm` also scanned the whole sample once per row.
+  330,000 rows with 180 instruments now take half a minute.
+
 ### Changed
+
+- **`iv` and `gmm` leave out redundant instruments and collinear regressors** with a
+  warning, as Stata's `ivregress` does. They used to stop with an error, so dummy
+  interactions could not be used as instruments. `collinear="raise"` restores that.
+- `iv`: the overidentification line in `summary()` is now called Sargan, which it always
+  was, and shows its degrees of freedom (`.hansen_j_dof`).
 
 - **System GMM, `abond(system=True)`, now works for any model.** It used to cover one
   design: a balanced panel, one lag, two exogenous regressors and collapsed
@@ -29,6 +54,8 @@ Found by replicating Angrist and Lavy (1999) and Roodman (2009).
 
 - `abond(exogenous={"C(year)": "level"})` to use an instrument in one equation only,
   and lists of ranges or `None` in `gmm_lags=`.
+- **A replication of Angrist and Krueger (1991)**, *Does Compulsory School Attendance
+  Affect Schooling and Earnings?*: 313 of 336 numbers, several of the rest misprints.
 - **A replication of Roodman (2009), *How to Do xtabond2***: 146 of 147 numbers.
 - **A [replication](replication/README.md) of *Using Maimonides' Rule***: 524 of 564
   numbers in Tables II to VI match.

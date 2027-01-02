@@ -90,7 +90,7 @@ This is the standard IV estimator when `L ≥ k` (order condition for identifica
 - 95% confidence intervals (normal-based)
 - First-stage F-statistic per endogenous regressor
 - Cragg-Donald Wald F-statistic (minimum eigenvalue of the matrix first-stage F)
-- Hansen J-statistic (overidentification test for `L > k`)
+- Sargan statistic (overidentification test for `L > k`), `.hansen_j_stat` for historical reasons
 
 ## Assumptions
 
@@ -112,6 +112,25 @@ Assumptions 1–4 are required for consistency of 2SLS. Assumption 5 is only req
 \]
 
 Substituting `ε_i = y_i - X_i β - W_i γ` and solving for the parameters gives the closed-form expression above. When `L = k` (just-identified), 2SLS is identical to the indirect least-squares estimator. When `L > k` (overidentified), 2SLS chooses the linear combination of instruments that minimises the asymptotic variance.
+
+### Computation and collinear columns
+
+One QR of `[W, Z, X, y]`, taken over blocks of rows (`triangular_factor`), gives the
+first-stage coefficients, the fitted `X̂`, the iid first-stage covariance and the
+length of the projection of the residuals on the instruments (Sargan). Every 2SLS
+covariance depends on `Z` only through `X̂`, so linearmodels is given `X̂` as the
+instruments: the model is then exactly identified with the same estimates and standard
+errors, and no n-row pseudo-inverse is needed. Never form `P_Z` (n by n).
+
+Columns are left out in formula order (`find_collinear`, tolerance 1e-7): regressors
+first, exogenous before endogenous, then instruments given the exogenous regressors.
+Dropping a redundant instrument leaves the span, hence every estimate, as it was. The
+Sargan degrees of freedom count the kept instruments. Checked on Angrist and Krueger
+(1991): 29, 27, 179 and 177, as printed.
+
+`I(age ** 2)` beside year dummies is nearly collinear. On their Table V, column (4),
+we give 0.07599957 whether or not age is centred first; a posted Stata log gives
+0.0759988. That gap of 8e-7 is rounding in the log's computation, not a convention.
 
 ## Inference
 

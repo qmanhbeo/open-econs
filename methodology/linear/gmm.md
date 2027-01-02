@@ -70,7 +70,7 @@ The literature and R's `gmm` (`vcov="MDS"`) set S2 = S1 (use e1 for both) → co
 | One-step non-robust | `V1 = σ² (Z'Z)⁻¹`, `σ² = e1'e1 / N` | Homoskedastic | Hansen (1982) |
 | One-step robust | `V1robust = V1 Z'X A1 S A1' Z'X V1` | Heteroskedastic | White-style sandwich |
 | Two-step naive (`windmeijer=False`) | full sandwich with S2 from e2 | **Stata `gmm` parity** | this page |
-| Two-step Windmeijer (`windmeijer=True`) | `V2 + D V1robust D' + 2 D V2` | literature / `xtabond` default | Windmeijer (2005) |
+| Two-step Windmeijer (`windmeijer=True`) | `V2 + D V1robust D' + D V2 + V2 D'` | literature / `xtabond` default | Windmeijer (2005) |
 
 ### Default Behavior
 
@@ -128,7 +128,7 @@ Over-identified fixtures use `instruments()` + `winitial(unadjusted)` (standard 
 |------------|---|-------|
 | `vm.gmm(..., step="two-step", cov_type="robust")` | `gmm(g, type="twoStep", wmatrix="optimal", vcov="MDS", centeredVcov=FALSE)` | matches to machine epsilon |
 | `vm.gmm(..., robust_meat="two-step")` | — (R has no e2-meat option) | no clean R anchor; not asserted |
-| `vm.gmm(..., cov_type="HAC", lags=3, time="t")` | `gmm(g, vcov="HAC", kernel="Bartlett", bw=4, prewhite=0, centeredVcov=FALSE)` | **coefficients match** (R kernel collapses to iid weight for the coef → equals OE robust coef `[0.870,2.027,1.464]`); **SEs diverge** (R kernel in weight+VCE) |
+| `vm.gmm(..., cov_type="HAC", lags=3, time="t")`, `t` unique | `gmm(g, vcov="HAC", kernel="Bartlett", bw=4, prewhite=0, centeredVcov=FALSE)` | **coefficients match**; SE within ~6e-4 (R's inconsistency, above). Until 2.2 every row was its own entity here, so the lags did nothing and the "R collapses to the robust coefficient" reading of this row was that bug |
 | `vm.gmm(..., weight="iid", windmeijer=False, robust_meat="two-step")` | `gmm(g, vcov="iid", centeredVcov=FALSE)` ← `cluster=` is a NO-OP | **matches R `vcov="iid"`** coef `[0.850,2.012,1.354]` + SE `[0.132,0.102,0.805]` to ≤1e-6 |
 
 R source evidence (`.weightFct`): `MDS` weight = `crossprod(gt)/n` from one-step residuals `gt`. This confirms R uses e1 for both bread and meat (on OE's side, not Stata's). **R's `cluster=` argument is NOT a real parameter** — it falls through `...` and is never consumed in `gmm()` / `FinRes.baseGmm.res` / `.weightFct`. R has **NO cluster VCE**; the historical "R cluster" fixture is simply R's plain `vcov="iid"` two-step GMM. The `vcov="iid"` weight is the *homoskedastic* `S = Z_iid' Z_iid / n` (Z_iid = intercept + explicit instruments), NOT the per-obs EHW S.
@@ -257,6 +257,18 @@ All four collapsed system-GMM flavors now match Stata `xtabond2` 3.7.2 to <1e-7 
 - **The fixture's call uses two `gmm()` groups**, each in both equations: `gmm_lags={"y": [(3, 5), (2, 2)]}`. Hence its two level instruments; a single range gives one.
 - **`system=False` must be byte-identical** to the committed `abond()` (regression-guarded by `tests/stata/tests/test_stata_abond.py`).
 - **R parity deferred** (broken upstream in `plm::pgmm`); no R subprocess in parity tests.
+
+### Windmeijer D for any covariance
+
+With moments `m_t = z_t e_t` and `S = sum_ts K_ts m_t m_s'` (`K_ts` = 1 within a cluster,
+Bartlett weights for HAC, identity for robust), the derivative of `S` in the one-step
+coefficients times `a = A2 Z'e2` is `sum_t z_t x_t' u_t + sum_t m_t v_t'`, where
+`u_t = sum_s K_ts m_s'a` and `v_t = sum_s K_ts (z_s'a) x_s`. Mata 518 in `xtabond2` is the
+clustered case. Until 2.2 HAC used the clustered form. `test_iv_gmm_algebra.py` checks
+all four cases against numerical derivatives.
+
+The correction is `D V2 + V2 D'`. Writing `2 D V2` has the same diagonal but is not
+symmetric, so covariances were off. The fixtures hold standard errors only.
 
 ## References
 

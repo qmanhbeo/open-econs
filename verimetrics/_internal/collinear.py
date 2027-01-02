@@ -21,6 +21,20 @@ from verimetrics.errors import CollinearityError, CollinearityWarning, Specifica
 COLLINEAR_CHOICES = ("drop", "raise")
 
 
+def triangular_factor(blocks: Sequence[np.ndarray], rows: int = 20_000) -> np.ndarray:
+    """``R`` of the QR decomposition of the blocks side by side.
+
+    Works through the rows in chunks, so it never copies the whole matrix, which
+    with a few hundred instruments takes gigabytes.
+    """
+    n = blocks[0].shape[0]
+    R = np.empty((0, sum(b.shape[1] for b in blocks)))
+    for start in range(0, n, rows):
+        chunk = np.column_stack([b[start:start + rows] for b in blocks])
+        R = np.linalg.qr(np.vstack([R, chunk]), mode="r")
+    return R
+
+
 def find_collinear(
     X: pd.DataFrame, tol: float = 1e-7, ref: pd.DataFrame | None = None,
 ) -> list[str]:
@@ -32,24 +46,31 @@ def find_collinear(
     """
     A = np.asarray(X.to_numpy(dtype=float), dtype=float)
     R = A if ref is None else np.asarray(ref.to_numpy(dtype=float), dtype=float)
+    length = np.linalg.norm(R, axis=0)
+    if A.shape[0] > A.shape[1]:
+        # The triangular factor has the same inner products as the columns, so
+        # the pass below gives the same answer on k rows instead of n.
+        A = triangular_factor([A])
     n, k = A.shape
-    basis = np.empty((n, 0))
+    basis = np.empty((n, k), order="F")
+    kept = 0
     omitted: list[str] = []
     for j in range(k):
         v = A[:, j].copy()
-        norm0 = float(np.linalg.norm(R[:, j]))
+        norm0 = float(length[j])
         if norm0 == 0.0 or float(np.linalg.norm(v)) <= tol * norm0:
             omitted.append(str(X.columns[j]))
             continue
         # Two projection passes ("twice is enough") keep the test stable.
         for _ in range(2):
-            if basis.shape[1]:
-                v -= basis @ (basis.T @ v)
+            if kept:
+                v -= basis[:, :kept] @ (basis[:, :kept].T @ v)
         norm1 = float(np.linalg.norm(v))
         if norm1 <= tol * norm0:
             omitted.append(str(X.columns[j]))
             continue
-        basis = np.column_stack([basis, v / norm1])
+        basis[:, kept] = v / norm1
+        kept += 1
     return omitted
 
 
@@ -79,6 +100,30 @@ def report_omitted(omitted: Sequence[str], *, collinear: str, estimator: str) ->
         "in result.omitted. Pass collinear='raise' to stop instead.",
         CollinearityWarning,
         stacklevel=4,
+    )
+
+
+def report_omitted_instruments(omitted: Sequence[str], *, collinear: str, estimator: str) -> None:
+    """Raise or warn about redundant instruments.
+
+    Dropping one leaves the span of the instruments, hence every estimate, as it
+    was.  Stata's ``ivregress`` notes it and R's ``ivreg`` does it silently.
+    """
+    if not omitted:
+        return
+    names = ", ".join(omitted[:8]) + (f" and {len(omitted) - 8} more" if len(omitted) > 8 else "")
+    if collinear == "raise":
+        raise CollinearityError(
+            f"{estimator}: instruments [{names}] are perfectly collinear with the "
+            "exogenous regressors or earlier instruments. Drop them, or pass "
+            "collinear='drop'."
+        )
+    warnings.warn(
+        f"{estimator}: {len(omitted)} redundant instrument(s) omitted, collinear with the "
+        f"exogenous regressors or earlier instruments: [{names}]. The estimates do not "
+        "depend on this.",
+        CollinearityWarning,
+        stacklevel=5,
     )
 
 

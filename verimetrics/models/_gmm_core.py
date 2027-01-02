@@ -41,10 +41,12 @@ Windmeijer correction (source-confirmed 2026-07-17):
     The flag is ignored for one-step or non-robust cases.
 """
 
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
 from scipy.stats import chi2 as _chi2
+from verimetrics.core.cov import group_sums
 from verimetrics.errors import SpecificationError
 from verimetrics._internal import errors
 
@@ -133,6 +135,25 @@ def _hac_S(
     if adjust:
         S *= n_tot / max(float(n_tot - Z.shape[1]), 1.0)
     return S
+
+
+def _bartlett_smooth(
+    v: np.ndarray, eq_entity: np.ndarray, max_lags: int, time_labels: np.ndarray | None,
+) -> np.ndarray:
+    """``sum_s K_ts v_s`` for each row t, with the Bartlett weights of :func:`_hac_S`."""
+    out = np.empty_like(v)
+    for ent in np.unique(eq_entity):
+        rows = np.flatnonzero(eq_entity == ent)
+        if time_labels is not None:
+            rows = rows[np.argsort(time_labels[rows], kind="stable")]
+        block = v[rows]
+        total = block.copy()
+        for lag in range(1, min(max_lags, len(rows) - 1) + 1):
+            w = 1.0 - lag / (max_lags + 1.0)
+            total[lag:] += w * block[:-lag]
+            total[:-lag] += w * block[lag:]
+        out[rows] = total
+    return out
 
 
 def estimate_gmm(
@@ -319,6 +340,7 @@ def estimate_gmm(
     # <=1e-6 on the gmm fixture).  Do NOT split the bread away from `S` (an
     # early iid-bread attempt forced cluster b == robust b and silently broke
     # parity) -- see methodology/linear/gmm.md.
+    smooth: Callable[[np.ndarray], np.ndarray]
     if max_lags is not None and max_lags >= 0:
         # HAC bread.  By default the HAC S is per-entity (Newey-West within
         # each entity, accumulated) to match Stata.  When ``hac_weighting`` is
@@ -332,12 +354,17 @@ def estimate_gmm(
             hac_entity = eq_entity
             hac_time = time_labels
         S = _hac_S(Z, e1, hac_entity, max_lags, hac_time, hac_adjust)
+        adjustment = n_eq / max(float(n_eq - L), 1.0) if hac_adjust else 1.0
+
+        def smooth(v: np.ndarray) -> np.ndarray:
+            return adjustment * _bartlett_smooth(v, hac_entity, max_lags, hac_time)
     else:
-        S = np.zeros((L, L))
-        for ent in np.unique(eq_entity):
-            mask = eq_entity == ent
-            ze = Z[mask].T @ e1[mask]
-            S += np.outer(ze, ze)
+        def smooth(v: np.ndarray) -> np.ndarray:
+            codes = np.unique(eq_entity, return_inverse=True)[1].ravel()
+            return group_sums(v, eq_entity)[codes]
+
+        moments = group_sums(Z * e1[:, None], eq_entity)
+        S = moments.T @ moments
 
     # Efficient-weight BREAD + robust MEAT selection (``weight`` toggle, rule 15).
     # Default ``"stata"``: bread uses the SAME cov-structure S as the VCE
@@ -434,11 +461,8 @@ def estimate_gmm(
                 else:
                     S2 = _hac_S(Z, e2, eq_entity, max_lags, time_labels, hac_adjust)
             else:
-                S2 = np.zeros((L, L))
-                for ent in np.unique(eq_entity):
-                    mask = eq_entity == ent
-                    ze = Z[mask].T @ e2[mask]
-                    S2 += np.outer(ze, ze)
+                moments = group_sums(Z * e2[:, None], eq_entity)
+                S2 = moments.T @ moments
             # Full-sandwich VCE: bread-weight = S1^{-1}, meat = S2.
             GwG = ZtX.T @ A2 @ ZtX                       # G' S1^{-1} G  (bread)
             GwS2wG = ZtX.T @ A2 @ S2 @ A2 @ ZtX          # G' S1^{-1} S2 S1^{-1} G (meat)
@@ -464,19 +488,17 @@ def estimate_gmm(
                 if windmeijer:
                     # Windmeijer (2005) correction — Mata 510-523
                     VXZA2 = V2 @ ZtX.T @ A2
-                    D = np.zeros((L, p))
-                    for ent in np.unique(eq_entity):
-                        mask = eq_entity == ent
-                        ze = Z[mask].T @ e1[mask]           # (L,)  Z_i' e1_i (one-step)
-                        ZXi = Z[mask].T @ X[mask]           # (L, p)
-                        # Mata 518: term1 = scalar (Z_i'e1_i · A2Ze) * ZXi ;
-                        # term2 = outer(Z_i'e1_i, A2Ze'·ZXi) — per-row-varying scale.
-                        s1 = ze @ A2Ze                      # scalar
-                        term1 = s1 * ZXi                    # (L, p)
-                        term2 = np.outer(ze, A2Ze @ ZXi)    # (L, p)
-                        D += term1 + term2
+                    # Derivative of S with respect to b, times A2Ze.  With
+                    # m_t = z_t e_t and S = sum_ts K_ts m_t m_s', it is
+                    # sum_t z_t x_t' u_t + sum_t m_t v_t' where
+                    # u_t = sum_s K_ts m_s'A2Ze and v_t = sum_s K_ts (z_s'A2Ze) x_s.
+                    # Mata 518 is the clustered case, K_ts = 1 within an entity.
+                    zA = Z @ A2Ze
+                    smoothed = smooth(np.column_stack([e1 * zA, zA[:, None] * X]))
+                    D = Z.T @ (smoothed[:, :1] * X)
+                    D += (Z * e1[:, None]).T @ smoothed[:, 1:]
                     D = VXZA2 @ D                           # -> (p, p)
-                    V2robust = V2 + D @ V1robust @ D.T + 2.0 * D @ V2
+                    V2robust = V2 + D @ V1robust @ D.T + D @ V2 + V2 @ D.T
                     pV = V2robust
                 else:
                     # Naive two-step sandwich (Stata gmm default):

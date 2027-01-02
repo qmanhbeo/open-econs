@@ -109,22 +109,21 @@ class TestGmmROverIdentifiedHAC:
         weighting matrix AND the VCE over the **full (pooled) sample**
         (each observation its own entity), giving coefficient [0.885, 2.018,
         1.534] and SE [0.128, 0.097, 0.802].
-    So the default OE HAC must NOT silently match R; the R-matching behavior is
-    selected via ``hac_weighting=True``.
+    The first needs ``cluster=`` to name the panel.  Without it the sample is one
+    time series, which is R's case.
     """
 
-    def test_default_hac_does_not_match_r(self, fit):
-        # Guard: OE's default (per-entity) HAC coefficient must differ from
-        # R's pooled-sample HAC coefficient.  If this fails, a hac_weighting
-        # default changed and the R-parity assertion must move accordingly.
-        res = fit(_OID, step="two-step", vcov="HAC", lags=3, time="t")
-        assert res.hansen_j_dof == 3
-        assert res.hansen_j > 0
-        gap = np.max(np.abs(res.coefficients.values - np.array(R["oid_hac_2s"]["coef"])))
-        assert gap > 1e-3, (
-            "OE default HAC coefficient unexpectedly matches R HAC; if "
-            "hac_weighting became the default, assert R parity explicitly."
-        )
+    def test_hac_without_cluster_is_one_time_series(self, fit, gmm_input):
+        """Without ``cluster=`` the sample is one time series, as in R."""
+        series = gmm_input.assign(obs=np.arange(len(gmm_input)))
+        kw = dict(step="two-step", vcov="HAC", lags=3, windmeijer=False, robust_meat="two-step")
+        res = vm.gmm(_OID, data=series, time="obs", **kw)
+        npt.assert_allclose(res.coefficients.values, R["oid_hac_2s"]["coef"], atol=1e-6)
+        # Within-panel HAC (Stata) is another estimator.
+        within = fit(_OID, time="t", cluster="cluster", **kw)
+        assert np.max(np.abs(within.coefficients.values - res.coefficients.values)) > 1e-3
+        with pytest.raises(vm.SpecificationError, match="repeats"):
+            fit(_OID, time="t", **kw)
 
     def test_hac_weighting_matches_r(self, fit):
         """``hac_weighting=True``: the HAC long-run S (bread AND meat) is

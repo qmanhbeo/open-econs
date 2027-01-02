@@ -16,7 +16,7 @@ exposed here -- this estimator always uses the generic defaults.
 """
 
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -27,7 +27,7 @@ from verimetrics._internal import errors
 from verimetrics.core.base import BaseModel
 from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.core.vcov import resolve_vcov, stamp_vcov
-from verimetrics.core.meta import stamp_sample
+from verimetrics.core.meta import stamp_omitted, stamp_sample
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.models.linear.iv import _warn_once
 from verimetrics.models._gmm_core import estimate_gmm as _estimate_gmm
@@ -115,7 +115,7 @@ class GMMResult(BaseModel):
             f"p={self.hansen_j_pvalue:.4f})\n"
             f"======================================================================\n"
         )
-        tbl = stata_table(self.tidy(), "z").to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False) + self._omitted_note()
         return header + tbl + "\n======================================================================\n"
 
     def vcov(self) -> pd.DataFrame:
@@ -151,6 +151,7 @@ def gmm(
     robust_meat: str = "one-step",
     weight: str = "stata",
     hac_weighting: bool = False,
+    collinear: str = "drop",
 ) -> GMMResult:
     """Estimate a linear-in-parameters GMM regression.
 
@@ -243,6 +244,8 @@ def gmm(
         efficient weight and the VCE over the pooled sample.  With
         ``hac_weighting=True`` the two-step coefficient and SE match R's HAC to
         ≤1e-6.  Ignored unless ``vcov="HAC"``.
+    collinear : {"drop", "raise"}, default "drop"
+        What to do with collinear regressors and redundant instruments.
 
     Returns
     -------
@@ -301,6 +304,7 @@ def gmm(
         robust_meat=robust_meat,
         weight=weight,
         hac_weighting=hac_weighting,
+        collinear=collinear,
     )
     return stamp_sample(stamp_vcov(result, vcov_token), data)
 
@@ -319,6 +323,7 @@ def _gmm_fit(
     robust_meat: str = "one-step",
     weight: str = "stata",
     hac_weighting: bool = False,
+    collinear: str = "drop",
 ) -> GMMResult:
     if step not in ("one-step", "two-step"):
         raise SpecificationError("step must be 'one-step' or 'two-step'.")
@@ -369,9 +374,10 @@ def _gmm_fit(
         formula=formula, step=step, cov_type=cov_type, cluster=cluster,
         lags=lags, time=time, hac_adjust=hac_adjust, windmeijer=windmeijer,
         robust_meat=robust_meat, weight=weight, hac_weighting=hac_weighting,
+        collinear=collinear,
     )
 
-    parsed = _parse_iv_formula(formula, data)
+    parsed = _parse_iv_formula(formula, data, collinear=collinear, estimator="gmm()")
     Y = parsed["y"]
     X = parsed["X"]
     instr_matrix = parsed["instr_matrix"]
@@ -408,7 +414,14 @@ def _gmm_fit(
                 raise errors.cluster_column_error(cluster, data.columns.tolist())
             eq_entity = data.loc[parsed["index"], cluster].values
         else:
-            eq_entity = np.arange(n)
+            # One time series.  Until 2.1.0 every row was its own panel here,
+            # which left no autocovariance and ignored ``lags``.
+            if not hac_weighting and len(np.unique(hac_time_labels)) < n:
+                raise SpecificationError(
+                    f"gmm(): time='{time}' repeats, so the rows are not one time series. "
+                    "Pass the panel identifier as cluster= for HAC within each panel."
+                )
+            eq_entity = np.zeros(n, dtype=int)
     elif cov_type == "cluster":
         eq_entity = data.loc[parsed["index"], cluster].values
     else:
@@ -445,7 +458,7 @@ def _gmm_fit(
         index=coef_names,
     )
 
-    return GMMResult(
+    result = GMMResult(
         formula=formula,
         coefficients=coefficients,
         std_errors=std_errors,
@@ -462,3 +475,4 @@ def _gmm_fit(
         vcov_matrix=est["V"],
         call=call,
     )
+    return cast(GMMResult, stamp_omitted(result, parsed["omitted"]))

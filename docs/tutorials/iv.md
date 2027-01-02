@@ -45,7 +45,7 @@ res2.tidy()
 res2.vcov()
 res2.first_stage()          # first-stage F statistic for each endogenous regressor
 res2.cragg_donald_stat      # weak-instrument test (Cragg-Donald Wald F)
-res2.hansen_j_stat          # overidentification test (Hansen J)
+res2.hansen_j_stat          # overidentification test (Sargan)
 ```
 
 Standard errors are heteroskedasticity-robust by default (Stata's
@@ -61,9 +61,13 @@ res_r = vm.iv("y ~ w | x ~ z1 + z2", data=df, convention="r")
 
 ## 4. Overidentification
 
-With more instruments than endogenous regressors, the Hansen J test of the
-overidentifying restrictions is reported (as `ivreg2`'s `J`). A small p-value
-suggests that at least one instrument is invalid.
+With more instruments than endogenous regressors, the Sargan test of the
+overidentifying restrictions is reported. A small p-value suggests that at least one
+instrument is invalid. It assumes homoskedastic errors whatever `vcov` is; for
+Hansen's J, which does not, use `vm.gmm(...).hansen_j`.
+
+Instruments that add nothing to the others, such as one of a full set of dummies, are
+left out with a warning.
 
 ## 5. Parity note
 

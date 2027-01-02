@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
@@ -11,7 +11,7 @@ from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.core.cov import multiway_cluster_cov, newey_west_cov, white_cov
 from verimetrics.core.convention import resolve_convention, stamp_convention
 from verimetrics.core.vcov import resolve_vcov, stamp_vcov
-from verimetrics.core.meta import stamp_sample
+from verimetrics.core.meta import stamp_omitted, stamp_sample
 from verimetrics._internal import errors
 from verimetrics._internal import pyfixest_compat as _pfc
 from verimetrics._internal.errors import VcovTypeNotSupportedError
@@ -20,7 +20,13 @@ from verimetrics.core.cov_type import validate_cov_type
 
 import warnings as _warnings
 from verimetrics.core.tidy import stata_table
-from verimetrics._internal.collinear import find_collinear
+from verimetrics._internal.collinear import (
+    check_collinear_arg,
+    find_collinear,
+    report_omitted,
+    report_omitted_instruments,
+    triangular_factor,
+)
 from verimetrics.errors import CollinearityError, ConventionWarning, DataError, RowsDroppedWarning, SpecificationError
 from verimetrics._internal.formula import WEIGHTS, attach_weights, group_columns, prepare_data
 
@@ -55,6 +61,7 @@ class IVResult(BaseModel):
         cragg_donald_f: float,
         hansen_j_stat: float,
         hansen_j_p: float,
+        hansen_j_dof: int,
         fitted: pd.Series,
         residuals: pd.Series,
         call: dict[str, Any],
@@ -82,6 +89,7 @@ class IVResult(BaseModel):
         self.cragg_donald_stat = cragg_donald_f
         self.hansen_j_stat = hansen_j_stat
         self.hansen_j_p_value = hansen_j_p
+        self.hansen_j_dof = hansen_j_dof
         self.fitted_values = fitted if fitted is not None else pd.Series(dtype=float)
         self.residuals = residuals
         self._fit = _fit
@@ -129,11 +137,11 @@ class IVResult(BaseModel):
             f"First-stage F (excluded instruments):\n{fs_block}\n"
             f"======================================================================\n"
             f"Cragg-Donald Wald F-stat:   {self.cragg_donald_stat:.4f}\n"
-            f"Hansen J (overid) chi2:      {self.hansen_j_stat:.4f}\n"
-            f"Hansen J p-value:            {self.hansen_j_p_value:.6e}\n"
+            f"Sargan (overid) chi2({self.hansen_j_dof}):".ljust(29) + f"{self.hansen_j_stat:.4f}\n"
+            f"Sargan p-value:              {self.hansen_j_p_value:.6e}\n"
             f"======================================================================\n"
         )
-        tbl = stata_table(self.tidy(), "z").to_string(index=False)
+        tbl = stata_table(self.tidy(), "z").to_string(index=False) + self._omitted_note()
         return (
             header + tbl +
             "\n======================================================================\n"
@@ -178,6 +186,7 @@ def iv(
     time_fe: str | None = None,
     fixed_effects: list[str] | None = None,
     fe_robust: str = "xtivreg",
+    collinear: str = "drop",
 ) -> IVResult:
     """Estimate an IV-2SLS regression.
 
@@ -264,6 +273,9 @@ def iv(
 
         This toggle is ignored when *cluster* is supplied (then *cluster*
         wins) or when ``vcov`` is ``nonrobust``/``HAC``.
+    collinear : {"drop", "raise"}, default "drop"
+        What to do with collinear regressors and redundant instruments.
+        ``"drop"`` leaves them out with a warning, as Stata's ``ivregress``.
 
     Returns
     -------
@@ -321,6 +333,7 @@ def iv(
         time_fe=time_fe,
         fixed_effects=fixed_effects,
         fe_robust=fe_robust,
+        collinear=collinear,
     )
     return stamp_sample(stamp_convention(stamp_vcov(result, vcov_token), _conv), data)
 
@@ -339,6 +352,7 @@ def _iv_fit(
     time_fe: str | None = None,
     fixed_effects: list[str] | None = None,
     fe_robust: str = "xtivreg",
+    collinear: str = "drop",
 ) -> IVResult:
     call = _capture_call(
         formula=formula, cov_type=cov_type, cluster=cluster,
@@ -346,7 +360,7 @@ def _iv_fit(
         lags=lags,
         time=time, hac_adjust=hac_adjust, debiased=debiased,
         entity=entity, time_fe=time_fe, fixed_effects=fixed_effects,
-        fe_robust=fe_robust,
+        fe_robust=fe_robust, collinear=collinear,
     )
 
     cov_type = validate_cov_type(
@@ -415,7 +429,7 @@ def _iv_fit(
         if time is not None:
             data = data.sort_values(time)
 
-    parsed = _parse_iv_formula(formula, data)
+    parsed = _parse_iv_formula(formula, data, collinear=collinear, estimator="iv()")
     root_w: np.ndarray | None = None
     if weights is not None and not has_fe:
         # Weighted 2SLS is 2SLS on data multiplied by sqrt(w), constant included.
@@ -452,7 +466,7 @@ def _iv_fit(
     use_lm = not has_fe  # linearmodels for all non-FE cases
 
     if use_lm:
-        return _iv_linearmodels_path(
+        result = _iv_linearmodels_path(
             formula=formula,
             parsed=parsed,
             cov_type=cov_type,
@@ -467,9 +481,10 @@ def _iv_fit(
             root_w=root_w,
             call=call,
         )
+        return cast(IVResult, stamp_omitted(result, parsed["omitted"]))
 
     # ---- pyfixest path ----
-    return _iv_pyfixest_path(
+    result = _iv_pyfixest_path(
         formula=formula,
         parsed=parsed,
         cov_type=cov_type,
@@ -484,6 +499,7 @@ def _iv_fit(
         endog_vars=endog_vars,
         call=call,
     )
+    return cast(IVResult, stamp_omitted(result, parsed["omitted"]))
 
 
 def _iv_pyfixest_path(
@@ -680,7 +696,7 @@ def _iv_pyfixest_path(
         )
         cragg_donald = _pfc.first_stage_f(iid_fit)
 
-    hansen_j, hansen_p = _fe_overid_test(
+    hansen_j, hansen_p, hansen_dof = _fe_overid_test(
         work=work,
         residuals=residuals_arr,
         regressors=[x_names[i] for i in parsed["exog_idx"] if all_cols[i] != "Intercept"],
@@ -716,6 +732,7 @@ def _iv_pyfixest_path(
         cragg_donald_f=cragg_donald,
         hansen_j_stat=hansen_j,
         hansen_j_p=hansen_p,
+        hansen_j_dof=hansen_dof,
         fitted=pd.Series(fitted_arr, index=data_index, name="fitted"),
         residuals=pd.Series(residuals_arr, index=data_index, name="residuals"),
         call=call,
@@ -753,8 +770,6 @@ def _iv_linearmodels_path(
     ``s2 = SSR/(N-K)`` (R/AER convention) while ``debiased=False`` uses
     ``SSR/N`` (Stata ``ivregress`` convention).
     """
-    from typing import cast as _cast
-
     y_arr = parsed["y"]
     X_full = parsed["X"]
     exog_idx = parsed["exog_idx"]
@@ -786,15 +801,18 @@ def _iv_linearmodels_path(
     # Column order is unchanged ([X_exog, X_endog]), so the numbers and the
     # positional alignment with ``_iv_hc_sandwich`` below are identical.
     coef_names_in = parsed["coef_names"]
-    Z_arr = instr_matrix if instr_matrix.shape[1] > 0 else None
     X_exog = (
         pd.DataFrame(X_full[:, exog_idx], columns=[coef_names_in[i] for i in exog_idx])
         if exog_idx else None
     )
-    X_endog = (
-        pd.DataFrame(X_full[:, endog_idx], columns=[coef_names_in[i] for i in endog_idx])
-        if endog_idx else None
+    X_endog = pd.DataFrame(
+        X_full[:, endog_idx], columns=[coef_names_in[i] for i in endog_idx],
     )
+    # The estimates use the instruments only through the first-stage fitted
+    # values, so linearmodels is given those.  Given the instruments themselves
+    # it takes several pseudo-inverses of an n-row matrix.
+    first = _project_on_instruments(y_arr, X_full, instr_matrix, exog_idx, endog_idx)
+    Z_arr = first["fitted"]
 
     # Get cluster array from original data if needed
     cluster_arr = None
@@ -854,15 +872,15 @@ def _iv_linearmodels_path(
     # sandwich that matches R's sandwich::vcovHC (linearmodels collapses them
     # to HC1).  linearmodels' parameter order is [X_exog, X_endog], identical
     # to parsed["X"] column order, so positional alignment is exact.
+    hand_cov: np.ndarray | None = None
     if cov_type in _HC_HANDROLLED and cluster is None and cov_type != "HAC":
-        hand_se = _iv_hc_sandwich(
+        hand_cov = _iv_hc_sandwich(
             y_arr=y_arr,
             X_full=X_full,
-            instr_matrix=instr_matrix,
-            exog_idx=exog_idx,
+            Xp=np.column_stack([X_full[:, exog_idx], Z_arr]),
             kind=cov_type,
         )
-        se_arr = hand_se
+        se_arr = errors.se_from_vcov(hand_cov, "iv()")
         z_arr = coef_arr / se_arr
         # two-sided normal p-values
         p_arr = 2.0 * (1.0 - _norm_cdf(np.abs(z_arr)))
@@ -886,27 +904,29 @@ def _iv_linearmodels_path(
         exog_idx=exog_idx,
         endog_idx=endog_idx,
         endog_names=[coef_names_in[i] for i in endog_idx],
+        first=first,
         cov_type=cov_type,
         cluster_arr=cluster_arr,
         lags=lags,
         hac_adjust=hac_adjust,
     )
 
-    # Hansen J
-    try:
-        overid = _cast(Any, fitted).sargan
-        hansen_j = float(overid.stat)
-        hansen_p = float(overid.pval)
-    except (AttributeError, Exception):
-        hansen_j = float("nan")
-        hansen_p = float("nan")
+    # Sargan: N * R^2 of the 2SLS residuals on all instruments.
+    n_over = instr_matrix.shape[1] - len(endog_idx)
+    if n_over > 0:
+        from scipy.stats import chi2
+        in_span = first["R"] @ np.append(-coef_arr, 1.0)
+        hansen_j = float(len(y_arr) * (in_span @ in_span) / np.sum(residuals_arr**2))
+        hansen_p = float(chi2.sf(hansen_j, n_over))
+    else:
+        hansen_j, hansen_p = 0.0, 1.0
 
     df_resid_adj = max(int(fitted.df_resid), 1)
     if root_w is not None:  # back to the scale of y
         fitted_arr = np.asarray(fitted_arr).ravel() / root_w
         residuals_arr = np.asarray(residuals_arr).ravel() / root_w
 
-    return IVResult(
+    result = IVResult(
         formula=formula,
         nobs=int(fitted.nobs),
         df_resid=df_resid_adj,
@@ -922,6 +942,7 @@ def _iv_linearmodels_path(
         cragg_donald_f=cragg_donald,
         hansen_j_stat=hansen_j,
         hansen_j_p=hansen_p,
+        hansen_j_dof=max(n_over, 0),
         fitted=pd.Series(fitted_arr, index=parsed["index"], name="fitted"),
         residuals=pd.Series(residuals_arr, index=parsed["index"], name="residuals"),
         call=call,
@@ -929,6 +950,36 @@ def _iv_linearmodels_path(
         _exog_names=exog_vars,
         _endog_names=endog_vars,
     )
+    if hand_cov is not None:
+        object.__setattr__(
+            result, "_cov", pd.DataFrame(hand_cov, index=coef_names, columns=coef_names),
+        )
+    return result
+
+
+def _project_on_instruments(
+    y: np.ndarray, X: np.ndarray, instruments: np.ndarray,
+    exog_idx: list[int], endog_idx: list[int],
+) -> dict[str, np.ndarray]:
+    """First stage of 2SLS from one QR of ``[Z, X_endog, y]``, ``Z = [W, instruments]``.
+
+    Returns ``Pi`` (first-stage coefficients), ``fitted`` (``Z @ Pi``) and ``R``,
+    ``Z_inv`` (inverse of the triangular factor of ``Z``) and the
+    coordinates of ``[W, X_endog, y]`` in an orthonormal basis of ``Z``.  The
+    squared length of a combination of the columns of ``R`` is that of the
+    projection on ``Z`` of the same combination of ``[W, X_endog, y]``.
+    """
+    from scipy.linalg import solve_triangular
+
+    W, k_w = X[:, exog_idx], len(exog_idx)
+    k = k_w + instruments.shape[1]
+    upper = triangular_factor([W, instruments, X[:, endog_idx], y[:, None]])[:k]
+    Pi = solve_triangular(upper[:, :k], upper[:, k:-1])
+    return {
+        "Pi": Pi, "fitted": W @ Pi[:k_w] + instruments @ Pi[k_w:],
+        "Z_inv": solve_triangular(upper[:, :k], np.eye(k)),
+        "R": np.column_stack([upper[:, :len(exog_idx)], upper[:, k:]]),
+    }
 
 
 def _first_stage_diagnostics(
@@ -938,6 +989,7 @@ def _first_stage_diagnostics(
     exog_idx: list[int],
     endog_idx: list[int],
     endog_names: list[str],
+    first: dict[str, np.ndarray],
     cov_type: str,
     cluster_arr: np.ndarray | None,
     lags: int | None,
@@ -961,25 +1013,39 @@ def _first_stage_diagnostics(
     """
     W = X_full[:, exog_idx]
     X = X_full[:, endog_idx]
-    Z = np.column_stack([W, instr_matrix])
-    n, k = Z.shape
-    k_w, n_instr = W.shape[1], instr_matrix.shape[1]
+    n, k_w, n_instr = W.shape[0], W.shape[1], instr_matrix.shape[1]
+    k = k_w + n_instr
     if n <= k or n_instr == 0:
         return pd.Series(float("nan"), index=endog_names, name="F"), float("nan")
 
-    Pi = np.linalg.lstsq(Z, X, rcond=None)[0]
-    V_hat = X - Z @ Pi
+    Pi = first["Pi"]
+    V_hat = X - first["fitted"]
     sigma = V_hat.T @ V_hat / (n - k)
 
     # Explained by the instruments after partialling out W, per instrument.
     X_w = X - W @ np.linalg.lstsq(W, X, rcond=None)[0]
     explained = (X_w.T @ X_w - V_hat.T @ V_hat) / n_instr
-    cragg_donald = float(np.linalg.eigvals(np.linalg.solve(sigma, explained)).real.min())
+    # Smallest eigenvalue of sigma^-1 explained, as the inverse of the largest one of
+    # explained^-1 sigma: a regressor that is its own instrument has sigma = 0.
+    perfect = np.sum(V_hat**2, axis=0) <= 1e-24 * np.sum(X**2, axis=0)
+    sigma[perfect, :] = sigma[:, perfect] = 0.0
+    try:
+        largest = float(np.linalg.eigvals(np.linalg.solve(explained, sigma)).real.max())
+        cragg_donald = 1.0 / largest if largest > 0 else float("inf")
+    except np.linalg.LinAlgError:
+        cragg_donald = 0.0
 
+    iid = cov_type in ("nonrobust", "unadjusted", "homoskedastic") and cluster_arr is None
+    Z = None if iid else np.column_stack([W, instr_matrix])
     fs = {}
     for j, name in enumerate(endog_names):
+        if perfect[j]:
+            fs[name] = float("inf")
+            continue
         resid = V_hat[:, j]
-        if cluster_arr is not None:
+        if Z is None:
+            cov = sigma[j, j] * first["Z_inv"] @ first["Z_inv"].T
+        elif cluster_arr is not None:
             codes = pd.factorize(cluster_arr)[0]
             g = codes.max() + 1
             cov = multiway_cluster_cov(Z, resid, [codes])
@@ -987,8 +1053,6 @@ def _first_stage_diagnostics(
         elif cov_type == "HAC":
             assert lags is not None
             cov = newey_west_cov(Z, resid, max_lags=lags, adjust=hac_adjust)
-        elif cov_type in ("nonrobust", "unadjusted", "homoskedastic"):
-            cov = sigma[j, j] * np.linalg.inv(Z.T @ Z)
         else:
             kind = cov_type if cov_type in ("HC0", "HC2", "HC3") else "HC1"
             cov = white_cov(Z, resid, kind)
@@ -1005,8 +1069,8 @@ def _fe_overid_test(
     instruments: list[str],
     fe_parts: list[str],
     n_endog: int,
-) -> tuple[float, float]:
-    """Overidentification statistic and p-value for the fixed-effects path.
+) -> tuple[float, float, int]:
+    """Overidentification statistic, p-value and degrees of freedom for the fixed-effects path.
 
     Sargan's ``N * R^2`` from regressing the 2SLS residuals on the exogenous
     regressors and the instruments, **with the same fixed effects absorbed**.
@@ -1014,7 +1078,7 @@ def _fe_overid_test(
     sum of squares needs no demeaning.  Instruments that the fixed effects
     absorb are dropped and do not count as overidentifying restrictions.
 
-    Returns ``(0.0, 1.0)`` when the model is exactly identified.
+    Returns ``(0.0, 1.0, 0)`` when the model is exactly identified.
     """
     import pyfixest as pf
     from scipy.stats import chi2
@@ -1029,18 +1093,17 @@ def _fe_overid_test(
     w = work[WEIGHTS].to_numpy() if WEIGHTS in work.columns else np.ones(len(residuals))
     df = len(set(aux.coef().index) & set(instruments)) - n_endog
     if df <= 0:
-        return 0.0, 1.0
+        return 0.0, 1.0, 0
     r2 = 1.0 - float(np.sum(w * aux.resid() ** 2)) / float(np.sum(w * residuals**2))
     stat = len(residuals) * r2
-    return stat, float(chi2.sf(stat, df))
+    return stat, float(chi2.sf(stat, df)), df
 
 
 def _iv_hc_sandwich(
     *,
     y_arr: np.ndarray,
     X_full: np.ndarray,
-    instr_matrix: np.ndarray,
-    exog_idx: list[int],
+    Xp: np.ndarray,
     kind: str,
 ) -> np.ndarray:
     """Heteroskedasticity-consistent IV-2SLS SEs (HC0/HC1/HC2/HC3).
@@ -1070,6 +1133,8 @@ def _iv_hc_sandwich(
 
     Parameters
     ----------
+    Xp : np.ndarray
+        ``P_Z X``, in the column order of ``X_full``.
     kind : {"HC0", "HC1", "HC2", "HC3"}
         HC variant.  ``debiased`` (SSR df scaling) is intentionally NOT applied
         here: R's ``sandwich::vcovHC`` bakes the ``n/(n-k)`` factor into HC1 only
@@ -1078,7 +1143,7 @@ def _iv_hc_sandwich(
     Returns
     -------
     np.ndarray
-        Standard errors, aligned to ``X_full`` columns (incl. intercept).
+        Covariance matrix, aligned to ``X_full`` columns (incl. intercept).
     """
     if kind not in ("HC0", "HC1", "HC2", "HC3"):
         raise SpecificationError(f"_iv_hc_sandwich expects HC0/HC1/HC2/HC3, got {kind!r}.")
@@ -1086,25 +1151,6 @@ def _iv_hc_sandwich(
     if n <= k:
         raise SpecificationError("_iv_hc_sandwich requires n > k.")
 
-    # Z = [exogenous regressors (incl. the constant at index 0), external
-    # instruments].  Exogenous variables are their own instruments (standard
-    # IV identification); the constant column is already part of X_full at
-    # exog_idx[0].  linearmodels' IV2SLS does this internally; we must
-    # replicate it or P_Z will be under-identified and the SEs wrong.
-    Z_cols = [X_full[:, exog_idx]] if exog_idx else []
-    if instr_matrix.shape[1] > 0:
-        Z_cols.append(instr_matrix)
-    if not Z_cols:
-        Z_full = np.ones((n, 1))
-    else:
-        Z_full = np.column_stack(Z_cols)
-
-    # 2SLS via the instrument-projected regressors.  Xp = P_Z X is exactly
-    # R's model.matrix(component = "projected") and is what both the bread
-    # (cov.unscaled = (Xp'Xp)^{-1}) and the meat (estfun = e * Xp) use.
-    ZtZ_inv = np.linalg.inv(Z_full.T @ Z_full)
-    PZ = Z_full @ ZtZ_inv @ Z_full.T
-    Xp = PZ @ X_full
     Bp = Xp.T @ Xp
     Bp_inv = np.linalg.inv(Bp)
 
@@ -1115,8 +1161,7 @@ def _iv_hc_sandwich(
     #   h_ii = diag( X (Xp'Xp)^{-1} X' Z (Z'Z)^{-1} Z' )
     # Only the upper bound is clipped to protect 1/(1-h); R allows small
     # negative leverage, and clipping the lower bound breaks HC3 parity.
-    H = X_full @ Bp_inv @ X_full.T @ Z_full @ ZtZ_inv @ Z_full.T
-    h = np.clip(np.diag(H), -np.inf, 1.0 - 1e-12)
+    h = np.clip(np.einsum("ij,ij->i", X_full @ Bp_inv, Xp), -np.inf, 1.0 - 1e-12)
 
     if kind == "HC0":
         scale = e ** 2
@@ -1130,7 +1175,7 @@ def _iv_hc_sandwich(
     # Meat uses the projected regressors Xp (R's estfun.ivreg), not raw X.
     Meat = (Xp * np.sqrt(scale)[:, None]).T @ (Xp * np.sqrt(scale)[:, None])
     V = Bp_inv @ Meat @ Bp_inv
-    return errors.se_from_vcov(V, "iv()")
+    return V
 
 
 def _norm_cdf(x: np.ndarray) -> np.ndarray:
@@ -1140,7 +1185,9 @@ def _norm_cdf(x: np.ndarray) -> np.ndarray:
     return _norm.cdf(x)
 
 
-def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
+def _parse_iv_formula(
+    formula: str, data: pd.DataFrame, *, collinear: str = "drop", estimator: str = "iv()",
+) -> dict:
     """Parse an IV/2SLS/GMM formula into aligned model matrices.
 
     Shared by :func:`iv` and :func:`verimetrics.models.linear.gmm.gmm` so the
@@ -1260,29 +1307,37 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
             original_n, dropped, errors.columns_with_missing(data, used_vars),
         )
 
+    # Collinear columns are left out in the order of the formula, exogenous
+    # regressors first, as Stata's ivregress and the other estimators here do.
+    check_collinear_arg(collinear, estimator)
+    omitted = find_collinear(XX)
+    report_omitted(omitted, collinear=collinear, estimator=estimator)
+    X_exog = X_exog.drop(columns=omitted, errors="ignore")
+    X_endog = X_endog.drop(columns=omitted, errors="ignore")
+    endog_vars = X_endog.columns.tolist()
+    if not endog_vars:
+        raise CollinearityError(
+            f"The endogenous regressors [{', '.join(omitted)}] are perfectly collinear with "
+            "the exogenous ones, so nothing is left to instrument."
+        )
+    XX = pd.concat([X_exog, X_endog], axis=1)
+    # An exogenous regressor listed again as an instrument is already one.
+    Z_instr = Z_instr.drop(columns=XX.columns, errors="ignore")
+    redundant = find_collinear(pd.concat([X_exog, Z_instr], axis=1))
+    report_omitted_instruments(redundant, collinear=collinear, estimator=estimator)
+    Z_instr = Z_instr.drop(columns=redundant)
+    if Z_instr.shape[1] < len(endog_vars):
+        raise SpecificationError(
+            f"{estimator}: not identified. {len(endog_vars)} endogenous regressor(s) "
+            f"[{', '.join(endog_vars)}] but {Z_instr.shape[1]} usable instrument(s) "
+            f"[{', '.join(Z_instr.columns)}]."
+        )
+
     y_arr = yy.values.ravel().astype(float)
     X_full = XX.values.astype(float)
     all_cols = XX.columns.tolist()
     instr_cols = Z_instr.columns.tolist()
     instr_matrix = Z_instr.values.astype(float)
-
-    # Collinear regressors or instruments leave the IV/GMM estimate
-    # unidentified.  Name them instead of returning an arbitrary solution.
-    bad_x = find_collinear(XX)
-    if bad_x:
-        raise CollinearityError(
-            f"Regressors [{', '.join(bad_x)}] are perfectly collinear with "
-            "earlier regressors, so the coefficients are not identified. "
-            "Drop them from the formula."
-        )
-    Z_full = pd.concat([X_exog, Z_instr], axis=1)
-    bad_z = [c for c in find_collinear(Z_full) if c in instr_cols]
-    if bad_z:
-        raise CollinearityError(
-            f"Instruments [{', '.join(bad_z)}] are perfectly collinear with "
-            "the exogenous regressors or earlier instruments. Drop them from "
-            "the formula."
-        )
 
     k_exog = X_exog.shape[1]
     exog_idx = list(range(k_exog))
@@ -1300,6 +1355,7 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
         "instr_names": instr_cols,
         "dep_var": dep_var,
         "index": keep,
+        "omitted": omitted,
         "dropped": original_n - len(keep),
         "original_n": original_n,
         "original_data": data,

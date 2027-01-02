@@ -43,8 +43,7 @@ def _as_float_matrix(X: object) -> np.ndarray:
 def _hat_matrix_diag(X: np.ndarray) -> np.ndarray:
     """Diagonal of the hat matrix H = X (X'X)^{-1} X'."""
     XtX_inv = np.linalg.inv(X.T @ X)
-    H = X @ XtX_inv @ X.T
-    return np.diag(H)
+    return np.asarray(np.einsum("ij,ij->i", X @ XtX_inv, X))
 
 
 def _studentized_residuals(

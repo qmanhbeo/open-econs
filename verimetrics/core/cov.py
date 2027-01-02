@@ -1,17 +1,23 @@
 from itertools import combinations
 
 import numpy as np
+from verimetrics._internal.collinear import triangular_factor
 from verimetrics.errors import DataError, SpecificationError
+
+
+def group_sums(v: np.ndarray, groups: np.ndarray) -> np.ndarray:
+    """Sum the rows of ``v`` within each group: one row per group, in sorted order."""
+    _, codes, counts = np.unique(groups, return_inverse=True, return_counts=True)
+    codes = codes.ravel()
+    order = np.argsort(codes, kind="stable")
+    starts = np.concatenate([[0], np.cumsum(counts)[:-1]])
+    return np.asarray(np.add.reduceat(v[order], starts, axis=0))
 
 
 def _minik_contribution(X: np.ndarray, scores: np.ndarray, groups: np.ndarray) -> np.ndarray:
     """Sum of outer products of score sums within each cluster level."""
-    B = np.zeros((X.shape[1], X.shape[1]))
-    uniq = np.unique(groups)
-    for g in uniq:
-        s = scores[groups == g].sum(axis=0)
-        B += np.outer(s, s)
-    return B
+    s = group_sums(scores, groups)
+    return np.asarray(s.T @ s)
 
 
 def multiway_cluster_cov(
@@ -116,9 +122,7 @@ def newey_west_cov(
     Sl = np.zeros((k, k))
     for lag in range(1, max_lags + 1):
         w = 1.0 - lag / (max_lags + 1.0)
-        Gamma = np.zeros((k, k))
-        for t in range(lag, m):
-            Gamma += np.outer(s[t], s[t - lag])
+        Gamma = s[lag:m].T @ s[:m - lag]
         Sl += w * (Gamma + Gamma.T)
     S = S0 + Sl
     V = XtX_inv @ S @ XtX_inv
@@ -188,10 +192,15 @@ def white_cov(J: np.ndarray, resid: np.ndarray, kind: str = "HC2") -> np.ndarray
     if n <= k:
         raise DataError("white_cov requires n > k (more observations than parameters).")
 
-    # pinv = (J'J)^-1 J'  -- the pseudoinverse of the Jacobian.
-    pinv = np.linalg.pinv(J)  # (k, n)
-    # Leverage h_ii = diag(J @ pinv) = diag(J (J'J)^-1 J').
-    h = np.einsum("ij,ji->i", J, pinv)  # (n,)
+    # left = J (J'J)^-1, the transpose of the pseudoinverse of the Jacobian.
+    R = triangular_factor([J])
+    if np.linalg.cond(R) < 1e10:
+        R_inv = np.linalg.inv(R)
+        left = J @ (R_inv @ R_inv.T)  # (n, k)
+    else:
+        left = np.linalg.pinv(J).T
+    # Leverage h_ii = diag(J (J'J)^-1 J').
+    h = np.einsum("ij,ij->i", J, left)  # (n,)
     h = np.clip(h, 0.0, 1.0 - 1e-12)  # guard against numerical > 1
 
     e2 = resid ** 2
@@ -206,8 +215,7 @@ def white_cov(J: np.ndarray, resid: np.ndarray, kind: str = "HC2") -> np.ndarray
         scale = e2 / (1.0 - h) ** 2
 
     # V = pinv @ diag(scale) @ pinv.T  (matches statsmodels' _HCCM).
-    V = pinv @ (scale[:, None] * pinv.T)
-    return V
+    return np.asarray(left.T @ (scale[:, None] * left))
 
 
 def _as_int_labels(arr: np.ndarray) -> np.ndarray:
