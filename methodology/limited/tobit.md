@@ -80,6 +80,19 @@ This is the single most error-prone convention difference (rule 15):
 
 ---
 
+### 2.2 Newton finish with the analytic score
+
+The BFGS and L-BFGS-B passes difference the log-likelihood to get gradients,
+which are accurate to about 1e-8 of its value. Along a flat direction they
+stop early: on Fair's affairs data (601 obs, 451 censored, the censReg
+vignette's example) the intercept came out 8.17415 where `censReg` and
+`AER::tobit` give 8.17420, with the log-likelihood equal to 13 digits. The fit
+now finishes with Newton steps that use the exact score (`_tobit_scores`) and
+a Hessian from differencing it, until the step is below 1e-12 relative
+(`_newton_polish`). Fixture `tests/r/generate-fixtures/tobit_flat.R`
+(`AER::tobit`, `rel.tolerance = 1e-14`), test
+`tests/non_stata_nor_r/test_tobit_flat.py`.
+
 ## 3. Standard errors — OIM vs robust (robust/cluster RESOLVED 2026-07-20)
 
 - **OIM (nonrobust)** — `cov_type = "nonrobust"` (default) — is the **validated
@@ -129,6 +142,15 @@ This is the single most error-prone convention difference (rule 15):
   (OIM still asserted separately). See FUTURE_WORK.md (RESOLVED).
 
 ---
+
+### 3.0 OIM Hessian from the analytic score
+
+The OIM covariance was the inverse of `approx_hess` of the negative
+log-likelihood, a second difference of the function. On the flat-likelihood
+fixture that left standard errors 2.6e-7 to 4.2e-7 from `AER::tobit`. The
+Hessian is now the central-difference Jacobian of the analytic score, which
+agrees with R to about 1e-9. The robust and cluster sandwiches use it as their
+bread. Test `test_tobit_oim_standard_errors_to_1e8`.
 
 ## 4. Predictions and margins
 

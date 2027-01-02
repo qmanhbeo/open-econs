@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import warnings
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
@@ -239,7 +241,7 @@ def _tobit_fit(
         neg_loglik, fit1.x, method="L-BFGS-B",
         options={"gtol": 1e-12, "ftol": 1e-14, "maxiter": 10000},
     )
-    params = polished.x
+    params = _newton_polish(y.values, Xv, polished.x, left_lim, right_lim, neg_loglik)
     beta = params[:k]
     lsig = params[k]
     sigma = float(np.exp(lsig))
@@ -384,6 +386,62 @@ def _inv_mills(z: np.ndarray) -> np.ndarray:
     return pdf / denom
 
 
+def _newton_polish(
+    y: np.ndarray,
+    Xv: np.ndarray,
+    params: np.ndarray,
+    left_lim: float,
+    right_lim: float,
+    neg_loglik: Any,
+) -> np.ndarray:
+    """Newton steps from the quasi-Newton solution, with the analytic score.
+
+    The quasi-Newton passes use finite-difference gradients, which are only
+    accurate to about 1e-8 of the log-likelihood; along a flat direction
+    (an intercept next to large regressors) they stop 1e-5 or more away from
+    the maximum. Newton steps with the exact score (and a Hessian from
+    differencing that score) land on it. Works on ``(beta, sigma)``;
+    *params* and the return value are ``(beta, log sigma)``.
+    """
+    k = Xv.shape[1]
+    p = np.concatenate([params[:k], [np.exp(params[k])]])
+
+    def grad(q: np.ndarray) -> np.ndarray:
+        return _tobit_scores(y, Xv, q[:k], float(q[k]), left_lim, right_lim).sum(axis=0)
+
+    def nll(q: np.ndarray) -> float:
+        return float(neg_loglik(np.concatenate([q[:k], [np.log(q[k])]])))
+
+    f = nll(p)
+    for _ in range(100):
+        g = grad(p)
+        m = len(p)
+        hess = np.empty((m, m))
+        for j in range(m):
+            h = 1e-6 * max(1.0, abs(p[j]))
+            up, dn = p.copy(), p.copy()
+            up[j] += h
+            dn[j] -= h
+            hess[:, j] = (grad(up) - grad(dn)) / (2 * h)
+        hess = 0.5 * (hess + hess.T)
+        try:
+            step = np.linalg.solve(hess, g)
+        except np.linalg.LinAlgError:
+            break
+        t = 1.0
+        while t > 1e-8:
+            cand = p - t * step
+            if cand[k] > 0 and nll(cand) <= f + 1e-12 * max(1.0, abs(f)):
+                break
+            t /= 2
+        else:
+            break
+        p, f = cand, nll(cand)
+        if np.max(np.abs(t * step) / (1.0 + np.abs(p))) < 1e-12:
+            break
+    return np.concatenate([p[:k], [np.log(p[k])]])
+
+
 def _oim_cov(
     y: np.ndarray,
     Xv: np.ndarray,
@@ -394,30 +452,33 @@ def _oim_cov(
 ) -> np.ndarray:
     """OIM (nonrobust) covariance = inv(-Hessian) of the full log-likelihood.
 
-    Parameterization is ``(beta, sigma)`` (NOT ln sigma — the sigma scale ~1 is
-    numerically well-conditioned at the optimum, unlike the log-transform which
-    makes a flat, ill-conditioned direction that breaks numeric Hessians).
-    Stata ``tobit`` OIM is exactly ``-Hessian``; we evaluate it with
-    ``statsmodels.tools.numdiff.approx_hess`` (2nd-order central differences on
-    the total negative log-likelihood), which matches Stata/R to 1e-6.
+    Parameterization is ``(beta, sigma)``, as Stata reports ``sigma``. The
+    Hessian is the central-difference Jacobian of the exact analytic score
+    (``_tobit_scores``). Differencing the log-likelihood twice, as earlier
+    versions did (``approx_hess``), left errors of a few 1e-7 in the
+    standard errors on flat likelihoods; differencing the score once is
+    accurate to about 1e-9.
     """
-    from statsmodels.tools.numdiff import approx_hess
-
+    k = Xv.shape[1]
     p0 = np.concatenate([beta, [sigma]])
 
-    def _nll(pvec: np.ndarray) -> float:
-        b = pvec[: Xv.shape[1]]
-        sig = float(pvec[Xv.shape[1]])
-        xb = Xv @ b
-        return -_tobit_loglik(y, xb, sig, left_lim, right_lim, len(y))
+    def grad(q: np.ndarray) -> np.ndarray:
+        return _tobit_scores(y, Xv, q[:k], float(q[k]), left_lim, right_lim).sum(axis=0)
 
-    hess = approx_hess(p0, _nll)
-    # _nll is the NEGATIVE log-likelihood, so its Hessian is the (positive
-    # definite) observed information; the OIM covariance is its inverse.
+    m = len(p0)
+    hess = np.empty((m, m))
+    for j in range(m):
+        h = 1e-6 * max(1.0, abs(p0[j]))
+        up, dn = p0.copy(), p0.copy()
+        up[j] += h
+        dn[j] -= h
+        hess[:, j] = (grad(up) - grad(dn)) / (2 * h)
+    # Observed information = minus the Hessian of the log-likelihood.
+    info = -0.5 * (hess + hess.T)
     try:
-        cov = np.linalg.inv(hess)
+        cov = np.linalg.inv(info)
     except np.linalg.LinAlgError:
-        cov = np.linalg.pinv(hess)
+        cov = np.linalg.pinv(info)
     return cov
 
 
