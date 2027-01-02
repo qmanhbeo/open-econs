@@ -1,201 +1,192 @@
-"""Tests for psm() — Abadie-Imbens (2006, 2012) 1:1 PSM with replacement."""
+"""psm(): interface, and the estimator against its definition written as loops.
+
+Stata's numbers are in tests/stata/tests/test_stata_psm.py, R's in
+tests/r/tests/test_r_psm.py.
+"""
 
 import numpy as np
 import pandas as pd
 import pytest
-from scipy.spatial import cKDTree as _cKDTree
 
-from verimetrics.models.causal.balance import balance as _balance
-from verimetrics.models.causal.psm import (
-    _compute_ai_variance,
-    _compute_local_cov,
-    _count_matches,
-    _nearest_neighbor_match_with_replacement,
-    _compute_propensity_scores,
-    _opposite_treatment_matching,
-    _within_treatment_matching,
-    psm,
+import verimetrics as vm
+from verimetrics.errors import (
+    CollinearityWarning,
+    DataError,
+    NumericalWarning,
+    RowsDroppedWarning,
+    SpecificationError,
 )
-
+from verimetrics.models.causal.balance import balance as _balance
 
 FIXTURE = "tests/stata/fixtures/inputs/df_psm.csv"
+KW = {"outcome": "y", "treatment": "t"}
 
 
 @pytest.fixture(scope="module")
 def df():
-    return pd.read_csv(FIXTURE)
+    return pd.read_csv(FIXTURE).assign(
+        g=lambda d: d["x1"].round(), k=lambda d: (d["x2"] > 0).astype(int))
 
 
-@pytest.fixture(scope="module")
-def r(df):
-    return psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0)
+def _sets(ps, pool, i, m):
+    """The m nearest of *pool* to i on the score, with ties."""
+    dist = np.abs(ps[pool] - ps[i])
+    return pool[dist <= np.sort(dist)[min(m, len(pool)) - 1] + 1e-12]
 
 
-@pytest.mark.parametrize("nn, attr, expected", [
-    (None, "effect", 1.5333212),
-    (2, "se", 0.0765811),
-    (5, "se", 0.08283881),
-    (10, "se", 0.08351363),
-], ids=["ate", "se_nn2", "se_nn5", "se_nn10"])
-def test_psm_matches_stata(df, nn, attr, expected):
-    kw = {} if nn is None else {"nn": nn}
-    res = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0, **kw)
-    assert getattr(res, attr) == pytest.approx(expected, abs=1e-6)
-
-
-def test_psm_result_api(df, r):
-    assert r.n_matched == 500
-    assert r.n_treated == 470
-    assert r.n_control == 530
-    assert isinstance(r.tidy(), pd.DataFrame)
-    assert isinstance(r.summary(), str)
-    assert isinstance(r.original_data, pd.DataFrame)
-    assert r.weights.name == "psm_weights"
-    assert r.matched.name == "psm_matched"
-    assert len(r.weights) == len(df)
-    assert len(r.matched) == len(df)
-
-
-def test_psm_weights_and_matched(df, r):
-    """Treated weight = 1; control weight = K(i) (independently recomputed);
-    matched = treated or K(i) > 0."""
-    t = df["t"].values
-    ps, _, _ = _compute_propensity_scores(df, "t", ["x1", "x2"])
-    K = _count_matches(_nearest_neighbor_match_with_replacement(ps, t, 1.0), len(df))
-    expected_w = np.where(t == 1, 1.0, K.astype(float))
-    assert np.array_equal(r.weights.values, expected_w)
-    assert (r.weights.values[t == 0] == 0).any(), "at least one control should be unused"
-
-    assert r.matched.values[t == 1].all(), "all treated should be matched"
-    assert (r.matched.values[t == 0] == (r.weights.values[t == 0] > 0)).all()
-
-
-def test_psm_balance_delegation(df, r):
-    """PSMResult.balance() matches direct balance() call with same inputs."""
-    result_bal = r.balance(covariates=["x1", "x2"])
-    m = r.matched.values.astype(bool)
-    data_m = df.iloc[m].copy()
-    data_m["_psm_weights_"] = r.weights.values[m]
-    direct_bal = _balance(data=data_m, treatment="t", covariates=["x1", "x2"],
-                          weights="_psm_weights_")
-    pd.testing.assert_frame_equal(result_bal, direct_bal)
-    assert {"SMD", "Variance Ratio"} <= set(result_bal.columns)
-    assert len(result_bal) == 2
-    assert result_bal["P>|t|"].is_monotonic_increasing  # sorted by p-value
-
-
-def test_psm_caliper_and_common_support(df, r):
-    tight = psm(df, treatment="t", covariates=["x1", "x2"], caliper=0.01)
-    assert tight.n_matched < r.n_matched
-    assert tight.effect is not None
-    cs = psm(df, treatment="t", covariates=["x1", "x2"], caliper=1.0, common_support=True)
-    assert r.n_matched == 500  # common_support=False is the default
-    assert cs.n_matched < r.n_matched
-
-
-# ── Vectorization determinism (rule 19: parity-preserving refactor) ──
-# The batched cKDTree / padded-tensor vectorization must reproduce the scalar
-# per-unit loops EXACTLY (atol=0, rtol=0), not merely within 1e-6. These tests
-# pin that contract so a future reduction-order change is caught immediately.
-
-
-def _scalar_within_treatment_matching(ps, treatment, n_neighbors):
-    """Reference scalar implementation mirroring the pre-vectorization loop."""
-    is_treat = treatment == 1
-    treat_idx = np.where(is_treat)[0]
-    control_idx = np.where(~is_treat)[0]
-    n = len(ps)
-    tt = _cKDTree(ps[treat_idx].reshape(-1, 1))
-    tc = _cKDTree(ps[control_idx].reshape(-1, 1))
-    out = [np.array([], dtype=int) for _ in range(n)]
-    for i in treat_idx:
-        k = min(n_neighbors + 1, len(treat_idx))
-        _, idx = tt.query(ps[i].reshape(1, -1), k=k)
-        out[i] = treat_idx[idx[0][:n_neighbors]]
-    for i in control_idx:
-        k = min(n_neighbors + 1, len(control_idx))
-        _, idx = tc.query(ps[i].reshape(1, -1), k=k)
-        out[i] = control_idx[idx[0][:n_neighbors]]
-    return out
-
-
-def _scalar_opposite_treatment_matching(ps, treatment, n_neighbors):
-    """Reference scalar implementation mirroring the pre-vectorization loop."""
-    is_treat = treatment == 1
-    treat_idx = np.where(is_treat)[0]
-    control_idx = np.where(~is_treat)[0]
-    out = [np.array([], dtype=int) for _ in range(len(ps))]
-    tree_t = _cKDTree(ps[treat_idx].reshape(-1, 1))
-    tree_c = _cKDTree(ps[control_idx].reshape(-1, 1))
-    for i in treat_idx:
-        k = min(n_neighbors, len(control_idx))
-        _, idx = tree_c.query(ps[i].reshape(1, -1), k=k)
-        out[i] = control_idx[idx[0]]
-    for i in control_idx:
-        k = min(n_neighbors, len(treat_idx))
-        _, idx = tree_t.query(ps[i].reshape(1, -1), k=k)
-        out[i] = treat_idx[idx[0]]
-    return out
-
-
-@pytest.mark.parametrize("h", [2, 5, 10])
-def test_psm_neighbor_matching_bit_identical_to_scalar(df, h):
-    ps, _, _ = _compute_propensity_scores(df, "t", ["x1", "x2"])
-    t = df["t"].values
-    for vec_fn, ref_fn in ((_within_treatment_matching, _scalar_within_treatment_matching),
-                           (_opposite_treatment_matching, _scalar_opposite_treatment_matching)):
-        vec = vec_fn(ps, t, h)
-        ref = ref_fn(ps, t, h)
-        assert [a.tolist() for a in vec] == [a.tolist() for a in ref], vec_fn.__name__
-
-
-def test_psm_c_tau_vectorization_bit_identical(df):
-    """The padded-tensor c_tau must equal the per-unit scalar _compute_local_cov loop."""
-    ps, z, Vg = _compute_propensity_scores(df, "t", ["x1", "x2"])
-    t = df["t"].values.astype(int)
-    y = df["y"].values
-    pairs = _nearest_neighbor_match_with_replacement(ps, t, 1.0)
-    tau = float(np.nanmean([(2 * t[i] - 1) * (y[i] - y[pairs[i]])
-                            for i in range(len(y)) if i in pairs]))
-    h = 10
-    # Vectorized path.
-    V_vec = _compute_ai_variance(y, t, ps, pairs, tau, z, Vg, h=h)
-
-    # Reference scalar path (re-derives c_tau via the per-unit loop).
+def _by_hand(y, t, x, ps, V, att, m, h):
+    """Abadie-Imbens estimator and variance, one observation at a time."""
     n = len(y)
-    K = _count_matches(pairs, n)
-    psi = np.full(n, np.nan)
-    for i in range(n):
-        if i in pairs:
-            psi[i] = (2 * t[i] - 1) * (y[i] - y[pairs[i]])
-    dev = psi - tau
-    wt = _within_treatment_matching(ps, t, h)
-    ot = _opposite_treatment_matching(ps, t, h)
-    f_deriv = ps * (1.0 - ps)
-    c_tau = np.zeros(z.shape[1])
-    for i in range(n):
-        if i not in pairs:
-            continue
-        t_i = t[i]
-        p_i = ps[i]
-        nb_y1 = wt[i] if t_i == 1 else ot[i]
-        nb_y0 = wt[i] if t_i == 0 else ot[i]
-        cy1 = _compute_local_cov(z, y, nb_y1) if len(nb_y1) >= 2 else np.zeros(z.shape[1])
-        cy0 = _compute_local_cov(z, y, nb_y0) if len(nb_y0) >= 2 else np.zeros(z.shape[1])
-        c_tau += f_deriv[i] * (cy1 / p_i + cy0 / (1.0 - p_i))
-    c_tau /= n
-    V_adj_ref = c_tau @ Vg @ c_tau
-    # Base variance (recomputed exactly per the module formula, includes xi2).
-    xi2 = np.zeros(n)
-    for i in range(n):
-        nb = wt[i]
-        if len(nb) >= 2:
-            ym = y[nb].mean()
-            xi2[i] = np.sum((y[nb] - ym) ** 2) / (len(nb) - 1)
-    Km = K.astype(float)
-    V_base = np.nansum(dev ** 2 + xi2 * (Km ** 2 + 2 * Km - Km)) / (n ** 2)
-    V_ref = V_base - V_adj_ref
+    z = np.column_stack([np.ones(n), x])
+    group = {a: np.flatnonzero(t == a) for a in (0, 1)}
+    f = ps * (1 - ps)
+    units = group[1] if att else np.arange(n)
+    K, K2, d = np.zeros(n), np.zeros(n), np.zeros(n)
+    for i in units:
+        J = _sets(ps, group[1 - t[i]], i, m)
+        K[J] += 1 / len(J)
+        K2[J] += 1 / len(J) ** 2
+        d[i] = (2 * t[i] - 1) * (y[i] - y[J].mean())
+    N, tau = len(units), d[units].mean()
+    xi2 = np.array([y[_sets(ps, group[t[i]], i, h)].var(ddof=1) for i in range(n)])
 
-    # The SE built from this variance is pinned against Stata (nn=10) in
-    # test_psm_matches_stata.
-    assert V_vec == V_ref
+    def cov(i, a):
+        J = _sets(ps, group[a], i, h)
+        return (z[J] - z[J].mean(0)).T @ (y[J] - y[J].mean()) / (len(J) - 1)
+
+    if not att:
+        c = sum(f[i] * (cov(i, 1) / ps[i] + cov(i, 0) / (1 - ps[i])) for i in range(n)) / N
+        base = ((d - tau) ** 2 + xi2 * (K**2 + 2 * K - K2)).sum() / N**2
+        return tau, np.sqrt(base - c @ V @ c)
+    c, g = np.zeros(z.shape[1]), np.zeros(z.shape[1])
+    for i in range(n):
+        level = {}
+        for a in (0, 1):
+            J = _sets(ps, group[a], i, h + (a == t[i]))
+            level[a] = y[J[J != i]].mean()
+        other = group[1 - t[i]]
+        dist = np.sqrt(((x[other] - x[i]) ** 2).sum(1))
+        J = other[dist <= np.sort(dist)[m - 1] + 1e-12]
+        g += z[i] * f[i] * ((2 * t[i] - 1) * (y[i] - y[J].mean()) - tau) / N
+        c += f[i] * (z[i] * (level[1] - level[0] - tau)
+                     + cov(i, 1) + ps[i] / (1 - ps[i]) * cov(i, 0)) / N
+    base = (((d - tau) ** 2)[t == 1].sum() + (xi2 * (K**2 - K2)).sum()) / N**2
+    return tau, np.sqrt(base - c @ V @ c + g @ V @ g)
+
+
+@pytest.mark.parametrize("covariates", [["x1", "x2"], ["g", "k"]], ids=["no_ties", "ties"])
+@pytest.mark.parametrize("estimand", ["ate", "att"])
+@pytest.mark.parametrize(("m", "h"), [(1, 2), (3, 4)])
+def test_psm_matches_definition(df, covariates, estimand, m, h):
+    d = df.head(300)
+    r = vm.psm(d, covariates=covariates, estimand=estimand, n_neighbors=m, nn=h, **KW)
+    logit = vm.logit("t ~ " + " + ".join(covariates), d, vcov="iid")
+    order = ["Intercept", *covariates]
+    tau, se = _by_hand(
+        d["y"].to_numpy(), d["t"].to_numpy(dtype=int), d[covariates].to_numpy(),
+        r.propensity_score.to_numpy(), logit.vcov().loc[order, order].to_numpy(),
+        estimand == "att", m, h)
+    assert r.effect == pytest.approx(tau, rel=1e-10)
+    assert r.se == pytest.approx(se, rel=1e-6)
+
+
+@pytest.mark.parametrize("covariates", [["x1", "x2"], ["g", "k"]], ids=["no_ties", "ties"])
+@pytest.mark.parametrize("estimand", ["ate", "att"])
+def test_psm_weights_reproduce_the_effect(df, covariates, estimand):
+    r = vm.psm(df, covariates=covariates, estimand=estimand, **KW)
+    w, t, y = r.weights, df["t"] == 1, df["y"]
+    gap = np.average(y[t], weights=w[t]) - np.average(y[~t], weights=w[~t])
+    assert r.effect == pytest.approx(gap, rel=1e-10)
+    assert w[t].sum() == pytest.approx(w[~t].sum())
+    assert (r.matched == (w > 0)).all()
+    assert r.n_matched == (470 if estimand == "att" else 1000)
+    assert r.tidy()["term"].tolist() == [estimand.upper()]
+    assert (r.max_matches == 1) == (covariates == ["x1", "x2"])
+    assert estimand in r.summary()
+
+
+def test_psm_formula_names_and_row_order(df):
+    a = vm.psm(df, covariates=["x1", "x2"], estimand="att", **KW)
+    b = vm.psm(df, outcome="y", formula="t ~ x2 + x1", estimand="atet")
+    c = vm.psm(df.sample(frac=1, random_state=0), covariates=["x1", "x2"], estimand="att", **KW)
+    assert b.estimand == "att"
+    for other in (b, c):
+        assert (other.effect, other.se) == pytest.approx((a.effect, a.se), rel=1e-8)
+    square = vm.psm(df, outcome="y", formula="t ~ x1 + I(x1**2) + C(k)")
+    assert np.isfinite(square.se)
+    # Very large covariates, such as squared incomes
+    big = vm.psm(df.assign(x1=df["x1"] * 1e5), outcome="y",
+                 formula="t ~ x1 + I(x1**2)", estimand="att")
+    assert np.isfinite(big.se) and big.se > 0
+
+
+def test_psm_balance_delegation(df):
+    r = vm.psm(df, covariates=["x1", "x2"], **KW)
+    data_m = df.assign(_psm_weights_=r.weights)[r.matched]
+    direct = _balance(data=data_m, treatment="t", covariates=["x1", "x2"], weights="_psm_weights_")
+    pd.testing.assert_frame_equal(r.balance(covariates=["x1", "x2"]), direct)
+    raw = vm.balance(df, treatment="t", covariates=["x1", "x2"])
+    assert direct["Difference"].abs().max() < raw["Difference"].abs().max() / 3
+
+
+def test_psm_sensitivity_uses_matched_differences(df):
+    from verimetrics import rosenbaum_bounds
+
+    r = vm.psm(df, covariates=["x1", "x2"], estimand="att", **KW)
+    ps, t, y = r.propensity_score.to_numpy(), df["t"].to_numpy(), df["y"].to_numpy()
+    control = np.flatnonzero(t == 0)
+    diffs = [y[i] - y[control[np.argmin(np.abs(ps[control] - ps[i]))]]
+             for i in np.flatnonzero(t == 1)]
+    pd.testing.assert_frame_equal(r.sensitivity().tidy(), rosenbaum_bounds(diffs).tidy())
+
+
+def test_psm_caliper_and_common_support(df):
+    full = vm.psm(df, covariates=["x1", "x2"], **KW)
+    tight = vm.psm(df, covariates=["x1", "x2"], caliper=0.001, **KW)
+    assert tight.n_matched < full.n_matched
+    assert np.isfinite(tight.se) and (tight.weights == 0).any()
+    with pytest.raises(DataError, match="caliper"):
+        vm.psm(df, covariates=["x1", "x2"], caliper=1e-15, **KW)
+
+    cs = vm.psm(df, covariates=["x1", "x2"], common_support=True, **KW)
+    kept = cs.original_data.index
+    assert len(kept) < len(df)
+    # The rows kept are matched with their own covariates: the standard error
+    # used to take those of other rows.
+    order = ["Intercept", "x1", "x2"]
+    V = vm.logit("t ~ x1 + x2", df, vcov="iid").vcov().loc[order, order].to_numpy()
+    d = df.loc[kept]
+    tau, se = _by_hand(d["y"].to_numpy(), d["t"].to_numpy(dtype=int), d[["x1", "x2"]].to_numpy(),
+                       cs.propensity_score.to_numpy(), V, False, 1, 2)
+    assert (cs.effect, cs.se) == pytest.approx((tau, se), rel=1e-6)
+
+
+def test_psm_missing_values_and_collinear_covariates(df):
+    holes = df.copy()
+    holes.loc[:9, "x1"] = np.nan
+    holes.loc[10:14, "y"] = np.nan
+    with pytest.warns(RowsDroppedWarning, match="15 of 1000"):
+        r = vm.psm(holes, covariates=["x1", "x2"], **KW)
+    clean = vm.psm(df.loc[15:], covariates=["x1", "x2"], **KW)
+    assert (r.effect, r.se) == pytest.approx((clean.effect, clean.se))
+    with pytest.warns(CollinearityWarning):
+        twice = vm.psm(df.assign(x3=2 * df["x1"]), covariates=["x1", "x2", "x3"], **KW)
+    assert twice.se == pytest.approx(vm.psm(df, covariates=["x1", "x2"], **KW).se)
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"estimand": "late"}, {"treatment": "nope"}, {"outcome": "nope"}, {"covariates": ["nope"]},
+    {"covariates": []}, {"nn": 1}, {"n_neighbors": 0}, {"caliper": 0}, {"treatment": "x1"},
+    {"formula": "t ~ x1"}, {"treatment": None},
+])
+def test_psm_bad_arguments(df, kwargs):
+    with pytest.raises(ValueError):
+        vm.psm(df, **{**KW, "covariates": ["x2"], **kwargs})
+    with pytest.raises(SpecificationError, match="left side"):
+        vm.psm(df, formula="k ~ x1", **KW)
+
+
+def test_psm_warns_without_overlap(df):
+    split = df.assign(t=(df["x1"] > 0).astype(int))
+    with pytest.warns(NumericalWarning, match="almost 0 or 1"):
+        vm.psm(split, covariates=["x1"], **KW)

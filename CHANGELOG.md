@@ -1,5 +1,39 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed: wrong results
+
+- **Formula terms such as `I(age**2)` overflowed on data read from Stata files**,
+  in every estimator. `pd.read_stata` keeps an age as an 8-bit integer, whose
+  square wraps around at 127, so the regression was silently wrong. Small number
+  types are now widened before the formula is evaluated. Data read from CSV files
+  was not affected.
+- **`psm` used one arbitrary match when several had the same score.** All are now
+  used and averaged, as in Stata. With discrete covariates the difference is large:
+  on one published Stata example `psm` gave -529 where Stata gives -244. Without
+  tied scores the effect and its standard error do not change.
+- **`psm(common_support=True)`** computed the standard error with the covariates of
+  other rows.
+- **Weights of `psm` for the ATE** were those of the effect on the treated, so
+  `.balance()` described the wrong comparison. They now reproduce the estimate.
+- `psm` with a tight caliper divided the variance by all observations, not by the
+  matched ones.
+
+### Added
+
+- **`psm(estimand="att")`**: the average effect on the treated, as
+  `teffects psmatch, atet`, with the Abadie-Imbens standard error.
+- `psm(formula="treat ~ age + I(age**2)")` for the score, `n_neighbors=` for more
+  than one match, and `.propensity_score` and `.max_matches` on the result.
+- `psm` drops rows with missing values with a warning, and warns when scores are
+  almost 0 or 1.
+
+### Changed
+
+- `n_matched` of `psm` is the number of observations the effect averages over. It
+  was half of that for the ATE.
+
 ## [2.2.0] - 2027-01-02
 
 Fixes to `abond`, found by replicating Acemoglu, Naidu, Restrepo and Robinson

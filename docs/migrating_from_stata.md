@@ -31,7 +31,7 @@ where a Stata command exists. Standard errors are robust (HC1, Stata's
 | `reg y i.treat##i.post` | `vm.did("y ~ treat*post", data=df, treatment="treat", post="post")` |
 | `csdid y, ivar(firm) time(year) gvar(first)` | `vm.did_cs(df, outcome="y", entity="firm", time="year", cohort="first")` |
 | `rdrobust y x, c(0)` | `vm.rdd(df, outcome="y", running="x", cutoff=0.0)` |
-| `teffects psmatch` / `psmatch2` | `vm.psm(df, treatment="treat", covariates=["x1", "x2"], outcome="y")` |
+| `teffects psmatch` / `psmatch2` | `vm.psm(df, treatment="treat", covariates=["x1", "x2"], outcome="y")`; add `estimand="att"` for `atet` |
 | `synth y ..., trunit() trperiod()` | `vm.synth(df, outcome="y", treated_unit="A", donor_pool=[...], entity="unit", time="year", pre_period=..., post_period=...)` |
 | `oaxaca y x, by(group)` | `vm.oaxaca("y ~ x", data=df, by="group")` |
 | `nl (y = {a}*exp(-{b}*x)+{c})` | `vm.nls("y ~ a*exp(-b*x)+c", data=df, start_values={"a": 1, "b": 1, "c": 0})` |

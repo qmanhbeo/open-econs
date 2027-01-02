@@ -702,9 +702,6 @@ fixed as part of the trim; each needs its own change.
 - **GMM "_nr" fixture keys duplicate "_r".** In the Stata GMM fixtures the
   non-robust keys hold the same values as the robust keys and every fit uses
   `cov_type="robust"`, so the non-robust GMM flavors are not really pinned.
-- **PSM Stata values are hardcoded.** `tests/non_stata_nor_r/test_psm.py`
-  carries Stata ATE/SE values for nn=2/5/10 as literals, with no `stata`
-  marker or committed fixture, so they bypass the drift check.
 - **`balance_basic` never calls open-econs.** It checks scipy's Welch t-test
   against Stata; `balance()` rounds to 4dp, so its unweighted output is not
   pinned at 1e-6.
@@ -801,8 +798,13 @@ case. Either compute J with the requested covariance or rename the attribute.
 ## Gaps found by the paper replications (open)
 
 - `fe(weights=)` is not available with HAC errors.
-- `psm` estimates the ATE only; Dehejia and Wahba (1999) needs the ATT, and a
-  formula for the score.
+- `psm`: no probit score, no `vce(iid)`, no effect on the untreated. The ATT
+  standard error matches the one published Stata example found to every digit, and
+  a by-hand computation; a live Stata run with `atet` is waiting.
+- Dehejia and Wahba (1999), matching columns: `psm` gives 552 for PSID-1 where the
+  paper prints 1,691. Cameron and Trivedi's Stata log for the same specification and
+  data gives 560, with the same 57 controls and 1,331 observations.
+- `poisson` takes column names only: `I(x**2)` raises a missing-column error.
 - `ols` leverage and influence measures ignore weights.
 - `abond(system=True)` covers the one design of its Stata fixture and refuses the
   rest. Difference GMM's entity x period grid is the place to generalise from.

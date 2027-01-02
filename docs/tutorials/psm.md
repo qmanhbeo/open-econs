@@ -2,8 +2,8 @@
 
 verimetrics provides a full matching + balance + sensitivity workflow:
 
-- `vm.psm` — nearest-neighbour 1:1 propensity-score matching **with replacement**
-  (Abadie–Imbens robust SE), returning an ATE.
+- `vm.psm` — nearest-neighbour propensity-score matching **with replacement**
+  (Abadie–Imbens robust SE), for the ATE or the ATT.
 - `vm.cem` — Coarsened Exact Matching, returning strata and ATT weights for a
   downstream weighted regression.
 - `vm.balance` — covariate balance table (standardized mean differences, variance
@@ -51,12 +51,24 @@ res.tidy()
 print(res.summary())
 ```
 
-`PSMResult` exposes `.effect` (ATE), `.se`, `.z_stat`, `.p_value`,
+For the average effect **on the treated**, which most applied papers report:
+
+```python
+vm.psm(df, outcome="y", treatment="treat", covariates=["x1", "x2"], estimand="att")
+```
+
+The score can also be a formula, with squares, interactions and categories:
+
+```python
+vm.psm(df, outcome="y", formula="treat ~ x1 + I(x1**2) + x2", estimand="att")
+```
+
+`PSMResult` exposes `.effect`, `.se`, `.z_stat`, `.p_value`,
 `.conf_int_lower` / `.conf_int_upper`, `.n_matched`, `.n_treated`,
-`.n_control`, and `.caliper`. The `caliper=1.0` default matches Stata's
-`teffects psmatch, ate caliper(1.0)`; tighter calipers are supported but are
-**not** independently validated. Matching is **with replacement** (each control
-may be reused), matching `teffects psmatch`.
+`.n_control`, `.propensity_score` and `.weights`. Matching is **with replacement**
+(each control may be reused) and uses **all tied matches**, as `teffects psmatch`
+does. `caliper=` sets the largest difference in scores; observations without a match
+within it leave the average.
 
 ## 3. Covariate balance
 

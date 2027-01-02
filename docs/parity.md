@@ -4,7 +4,7 @@ verimetrics is checked against the output of Stata and R on every push,
 in CI on Python 3.10 and 3.13 and on the oldest supported dependency
 versions.
 
-**364 reference tests run in CI:** 134 against Stata and 230 against R.
+**384 reference tests run in CI:** 146 against Stata and 238 against R.
 Most quantities are compared at an absolute or relative tolerance of
 1e-6 or tighter. Where a comparison is looser, the notes say which
 quantity and why.
@@ -74,6 +74,7 @@ their `.do` files are run in Stata, so they are not counted above.
 | `did_gardner` (two-stage DiD) | none | - | `did2s` 1.2.1 | - / 2 | 1e-6 |  |
 | `rdd` | `rdrobust` | Stata run | none | 2 / - | 5e-8 to 1e-7 |  |
 | `density_test` | `rddensity` | Stata run | none | 2 / - | 1e-8 to 1e-6 |  |
+| `psm` (effect on everyone and on the treated) | `teffects psmatch` | Stata run | `Matching::Match` | 12 / 8 | 1e-9 to 1e-6 | Includes nine published Stata results with tied scores, to every printed digit. |
 | `cem` | `cem` (SSC) | Stata run | none | 5 / - | 1e-12 |  |
 | `balance` | `ttest, unequal`; `pstest`-style weights | Stata run | none | 4 / - | 1e-12 to 1e-3 | The `balance()` table rounds to 4 decimals, so it is compared at 1e-3; the p-values at 1e-12. |
 | `rosenbaum_bounds` | `rbounds` 1.1.6 | Stata run | none | 1 / - | 1e-6 |  |
@@ -94,7 +95,6 @@ their `.do` files are run in Stata, so they are not counted above.
 
 ## Not checked yet
 
-- `psm`: no Stata (`teffects psmatch`) or R (`MatchIt`) comparison yet.
 - `ols` against R `lm` / `fixest` and `logit` / `probit` against R `glm`: only the Stata side is checked.
 - `abond`, `rdd` and `density_test` against R: only the Stata side is checked.
 - `did_cs(vcov="HAC")`: a project convention with no Stata or R counterpart; it warns when used.

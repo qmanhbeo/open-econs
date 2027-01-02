@@ -156,6 +156,10 @@ ROWS: list[Row] = [
         "`rdrobust`", [STATA + "test_stata_rdd.py"]),
     Row("Causal inference", "`density_test`",
         "`rddensity`", [STATA + "test_stata_rdd_density.py"]),
+    Row("Causal inference", "`psm` (effect on everyone and on the treated)",
+        "`teffects psmatch`", [STATA + "test_stata_psm.py"],
+        "`Matching::Match`", [R + "test_r_psm.py"],
+        note="Includes nine published Stata results with tied scores, to every printed digit."),
     Row("Causal inference", "`cem`",
         "`cem` (SSC)", [STATA + "test_cem.py", STATA + "test_stata_cem_autocuts.py"]),
     Row("Causal inference", "`balance`",
@@ -203,7 +207,6 @@ ROWS: list[Row] = [
 
 # Estimators with no Stata or R reference test yet, said plainly on the page.
 NOT_CHECKED = [
-    "`psm`: no Stata (`teffects psmatch`) or R (`MatchIt`) comparison yet.",
     "`ols` against R `lm` / `fixest` and `logit` / `probit` against R `glm`: "
     "only the Stata side is checked.",
     "`abond`, `rdd` and `density_test` against R: only the Stata side is checked.",
