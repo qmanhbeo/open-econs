@@ -41,10 +41,13 @@ found this by trying specifications; the paper does not state it.
 
 ## Notes
 
-- **Not replicated: the propensity-score columns.** `vm.psm` estimates the average
-  effect for everyone, and the paper reports the effect on the treated. The
-  common-support samples also differ: 1,331 observations for PSID-1 where the
-  paper reports 1,255.
+- **Not replicated: the propensity-score columns.** With the specification we
+  believe the paper uses, `vm.psm(..., estimand="att")` gives $552 for PSID-1 where
+  the paper prints $1,691, and the common-support sample has 1,331 observations
+  where the paper reports 1,255. The difference does not seem to come from
+  verimetrics: Cameron and Trivedi, using Stata on the same data and specification,
+  [get $560](https://cameron.econ.ucdavis.edu/mmabook/mma25p2matching.txt) with the
+  same 57 controls and the same 1,331 observations.
 - **Data:** the trial and CPS-1 files from
   [scunning1975/mixtape](https://github.com/scunning1975/mixtape), and PSID-1 from
   the R package [Ecdat](https://github.com/cran/Ecdat), downloaded from pinned

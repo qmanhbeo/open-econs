@@ -24,6 +24,7 @@ control).
 | `rdrobust`           | `vm.rdd()`                  |
 | `rddensity`          | `vm.density_test()`         |
 | `teffects psmatch`   | `vm.psm()`                  |
+| `teffects psmatch, atet` | `vm.psm(estimand="att")` |
 | `teffects psmatch` (cem) | `vm.cem()`               |
 | `synth_runner`       | `vm.synth()` / `vm.placebo_space()` / `vm.placebo_time()` |
 | `dfuller` / `pperron` / `vars` / `var` | `vm.adf()` / `vm.pp()` / `vm.var()` / `vm.arima()` |

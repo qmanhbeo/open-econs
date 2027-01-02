@@ -1,4 +1,5 @@
 import warnings
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -48,9 +49,32 @@ def _find_missing_cols(formula: str, data: pd.DataFrame) -> list[str]:
     vars_needed: set[str] = {str(v) for v in f.required_variables}
     return sorted(v for v in vars_needed if data[v].isna().any())
 
+def _widen_numbers(data: pd.DataFrame) -> pd.DataFrame:
+    """Store small number types as 64-bit ones.
+
+    ``pd.read_stata`` keeps Stata's storage types, so an age arrives as
+    ``int8``.  numpy then squares it in ``int8``: ``I(age**2)`` wraps around at
+    127 and the regression is silently wrong.  Stata and R compute in double.
+    """
+    wider: dict[Any, str] = {}
+    for name, dtype in data.dtypes.items():
+        if isinstance(dtype, np.dtype):
+            if dtype.kind in "iu" and dtype.itemsize < 8:
+                wider[name] = "int64"
+            elif dtype.kind == "f" and dtype.itemsize < 8:
+                wider[name] = "float64"
+        elif str(dtype) in ("Int8", "Int16", "Int32", "UInt8", "UInt16", "UInt32"):
+            wider[name] = "Int64"
+        elif str(dtype) == "Float32":
+            wider[name] = "Float64"
+    return data.astype(wider) if wider and data.columns.is_unique else data
+
+
 def prepare_data(data: pd.DataFrame, cluster: object = None) -> pd.DataFrame:
     """Checks every estimator applies to *data* before reading the formula.
 
+    0. **Small number types are widened** to 64 bits, so that formula terms such
+       as ``I(age**2)`` cannot overflow.
     1. **Row labels must identify rows.**  ``pd.concat([before, after])``
        repeats the labels of its parts, and the estimators align the estimation
        sample with the data by label.  Data with repeated labels is renumbered
@@ -63,6 +87,7 @@ def prepare_data(data: pd.DataFrame, cluster: object = None) -> pd.DataFrame:
     """
     if not isinstance(data, pd.DataFrame):
         return data
+    data = _widen_numbers(data)
     if not data.index.is_unique:
         data = data.reset_index(drop=True)
     if cluster is None:

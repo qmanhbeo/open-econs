@@ -1,7 +1,25 @@
 # verimetrics 2.2.0
 
-Repairs `vm.abond` (Arellano-Bond GMM), adds weights to fixed-effects models, and
-replicates *Democracy Does Cause Growth*. Upgrade with `pip install -U verimetrics`.
+Fixes three sources of wrong numbers, adds the effect on the treated to `vm.psm` and
+weights to fixed-effects models, and replicates *Democracy Does Cause Growth*.
+Upgrade with `pip install -U verimetrics`.
+
+## Re-run models with squared terms on Stata data
+
+If you loaded data with `pd.read_stata` and used a term such as `I(age**2)`, the
+results may be wrong in every earlier release, without an error. Stata files store
+small whole numbers in 8 bits, and their squares overflowed. This affected any
+estimator that takes such terms. Data from CSV files was not affected.
+
+## Re-run your `psm` models
+
+- **Tied scores.** When several observations were equally near, `psm` used just one
+  of them. It now averages them all, as Stata does. With discrete covariates (age
+  in years, married or not) the change can be large. Without ties, nothing changes.
+- **`common_support=True`** gave a wrong standard error.
+- **`.balance()` and `.weights`** of the ATE described the effect on the treated.
+
+`psm` now gives every printed digit of nine published Stata results.
 
 ## Re-run your `abond` models
 
@@ -30,6 +48,8 @@ instruments.
 
 ## New
 
+- **`vm.psm(..., estimand="att")`**: the average effect on the treated, as Stata's
+  `atet`. Also `formula=` for the score and `n_neighbors=` for more matches.
 - **`vm.fe(..., weights=)`**, and `vm.iv(..., weights=)` together with fixed effects,
   as R `feols(weights=)`.
 - **`vm.abond`**: `gmm_lags=` chooses the instrument lags of each variable,
@@ -43,5 +63,5 @@ instruments.
 - `vcov="HC0"` with fixed effects: `fe` stopped with an error and `iv` returned other
   standard errors. Both now match fixest.
 
-375 tests against Stata and R output run in CI (145 Stata, 230 R). The full list of
+395 tests against Stata and R output run in CI (157 Stata, 238 R). The full list of
 changes is in the [CHANGELOG](https://github.com/qmanhbeo/verimetrics/blob/main/CHANGELOG.md).

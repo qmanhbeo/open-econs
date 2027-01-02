@@ -1,11 +1,20 @@
-"""Propensity score matching (nearest-neighbor 1:1, with replacement).
+"""Propensity-score matching (nearest neighbours, with replacement).
 
-Validated against Stata's ``teffects psmatch, ate caliper(1.0)``.
+Follows Stata's ``teffects psmatch``, including how it treats tied scores: every
+observation at the distance of the nearest match is used.  Discrete covariates
+give many ties, and picking one of them at random changes the estimate a lot.
+
+On one covariate, the score, the matches of an observation are a *contiguous
+range* of the other group sorted by score.  Every sum over matches is then a
+difference of two cumulative sums, which keeps ties cheap: with one discrete
+covariate, thousands of observations can share a match.
 """
 
 from __future__ import annotations
 
-from typing import Any
+import re
+import warnings
+from typing import Any, NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -17,12 +26,33 @@ from verimetrics._version import __version__
 from verimetrics.core.base import BaseModel
 from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.core.tidy import stata_table
-from verimetrics.errors import SpecificationError
+from verimetrics.errors import (
+    CollinearityWarning,
+    DataError,
+    NumericalWarning,
+    RowsDroppedWarning,
+    SpecificationError,
+)
+from verimetrics._internal.collinear import find_collinear
+from verimetrics._internal.errors import missing_column_error, rows_dropped_warning
 from verimetrics._internal.formula import prepare_data
+
+#: Scores closer than this are tied.  It only has to absorb rounding: Stata's
+#: published examples rule out 3e-9 and more, where distinct scores merge.
+TIE = 1e-12
+
+
+class _MatchSets(NamedTuple):
+    """Matches of each treated observation: ``controls[lo:hi]``."""
+
+    treated: np.ndarray
+    lo: np.ndarray
+    hi: np.ndarray
+    controls: np.ndarray
 
 
 class PSMResult(BaseModel):
-    """Result of a propensity-score matching estimation (ATE).
+    """Result of a propensity-score matching estimation.
 
     Immutable result with ``.tidy()`` (DataFrame of the treatment effect
     estimate), ``.summary()`` (text), and the standard ``.export()`` /
@@ -31,40 +61,40 @@ class PSMResult(BaseModel):
     Attributes
     ----------
     effect : float
-        ATE estimate.
+        Estimated average treatment effect, for *estimand*.
     se : float
         Abadie-Imbens robust standard error.
     z_stat : float
-        z-statistic for the ATE.
+        z-statistic of the effect.
     p_value : float
-        Two-sided p-value for the ATE.
+        Two-sided p-value of the effect.
     conf_int_lower, conf_int_upper : float
         95 % confidence interval bounds.
     n_treated, n_control : int
         Number of treated / control observations in the matching universe.
     n_matched : int
-        Number of matched pairs.
+        Number of observations the effect averages over: every matched
+        observation for the ATE, every matched treated one for the ATT.
     caliper : float
         Maximum absolute PS difference for a match.
     estimand : str
-        Target estimand (currently only ``"ate"``).
+        ``"ate"`` or ``"att"``.
+    max_matches : int
+        Largest number of partners one observation was matched to.  Above
+        ``n_neighbors`` when scores are tied.
     original_data : pd.DataFrame
-        Data on which matching was performed (after optional common-support
-        trimming).  Includes all columns from the original input.
+        Data on which matching was performed (after dropping missing values and
+        optional common-support trimming), with all columns of the input.
+    propensity_score : pd.Series
+        Estimated scores, indexed like ``original_data``.
     weights : pd.Series
-        Match-frequency weights indexed like ``original_data``.
-        Treated observations have weight 1; control observations have weight
-        equal to ``K(i)``, the number of times they are used as a match
-        (0 for unused controls).
+        Weights under which the difference in weighted means is the effect,
+        indexed like ``original_data``.  For the ATT: 1 for the treated, and for
+        controls the number of times they are used as a match (a control that
+        shares a match with others counts for its share).  For the ATE: one plus
+        that number, for everyone.  Unmatched observations have weight 0.
     matched : pd.Series
-        Boolean mask indexed like ``original_data`` indicating which
-        observations were included in the matched sample (treated with a
-        pair within caliper, and controls used at least once).
-    _pairs : dict[int, int]
-        Bidirectional match-pair mapping (treated -> control and
-        control -> treated), stored for downstream sensitivity analysis.
-    _outcome : str
-        Name of the outcome column used when fitting.
+        Boolean mask indexed like ``original_data``: weight above 0.
     """
 
     def __init__(
@@ -86,7 +116,9 @@ class PSMResult(BaseModel):
         weights: np.ndarray,
         matched: np.ndarray,
         outcome: str,
-        pairs: dict[int, int],
+        max_matches: int,
+        propensity_score: np.ndarray,
+        match_sets: _MatchSets,
     ) -> None:
         self.effect = effect
         self.se = se
@@ -107,7 +139,9 @@ class PSMResult(BaseModel):
         self._weights_arr = weights
         self._matched_arr = matched
         self._outcome = outcome
-        self._pairs = pairs
+        self.max_matches = max_matches
+        self._ps = propensity_score
+        self._match_sets = match_sets
         self._freeze()
 
     @property
@@ -118,6 +152,10 @@ class PSMResult(BaseModel):
         )
 
     @property
+    def propensity_score(self) -> pd.Series:
+        return pd.Series(self._ps, name="propensity_score", index=self.original_data.index)
+
+    @property
     def matched(self) -> pd.Series:
         return pd.Series(
             self._matched_arr, name="psm_matched",
@@ -126,7 +164,7 @@ class PSMResult(BaseModel):
 
     def tidy(self) -> pd.DataFrame:
         return pd.DataFrame({
-            "term": ["ATE"],
+            "term": [self.estimand.upper()],
             "estimate": [self.effect],
             "std_error": [self.se],
             "statistic": [self.z_stat],
@@ -141,7 +179,7 @@ class PSMResult(BaseModel):
             f"================================================================\n"
             f"Estimand:                    {self.estimand}\n"
             f"Caliper:                     {self.caliper}\n"
-            f"Matched pairs:               {self.n_matched}\n"
+            f"Matched observations:        {self.n_matched}\n"
             f"Treated:                     {self.n_treated}\n"
             f"Control:                     {self.n_control}\n"
             f"================================================================\n"
@@ -191,8 +229,8 @@ class PSMResult(BaseModel):
     ) -> Any:
         """Rosenbaum bounds sensitivity analysis for the matched sample.
 
-        Extracts within-pair outcome differences from the stored match
-        pairs and delegates to :func:`rosenbaum_bounds`.
+        Takes the difference between each treated observation's outcome and the
+        mean outcome of its matches, and delegates to :func:`rosenbaum_bounds`.
 
         Parameters
         ----------
@@ -211,18 +249,14 @@ class PSMResult(BaseModel):
         from verimetrics.models.causal.sensitivity import rosenbaum_bounds
 
         _outcome = outcome if outcome is not None else self._outcome
-        y = self.original_data[_outcome].values
-        t = self.original_data[self._treatment].values
-
-        diffs = [
-            float(y[i] - y[j])
-            for i, j in self._pairs.items()
-            if t[i] == 1
-        ]
+        y = self.original_data[_outcome].to_numpy(dtype=float)
+        treated, lo, hi, controls = self._match_sets
+        found = hi > lo
+        diffs = (y[treated] - _means(y[controls], lo, hi))[found].tolist()
 
         if len(diffs) < 2:
             raise RuntimeError(
-                "Fewer than 2 treated-matched pairs found. "
+                "Fewer than 2 matched treated observations. "
                 "Cannot compute Rosenbaum bounds."
             )
 
@@ -231,467 +265,404 @@ class PSMResult(BaseModel):
         )
 
 
-def _compute_propensity_scores(
-    data: pd.DataFrame,
-    treatment: str,
-    covariates: list[str],
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Estimate propensity scores via logit.
+def _sums(v: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> np.ndarray:
+    """Sum of ``v[lo:hi]`` for each range."""
+    total = np.concatenate([np.zeros((1, *v.shape[1:])), np.cumsum(v, axis=0)])
+    return np.asarray(total[hi] - total[lo])
 
-    Returns (ps, z, V_gamma) where:
-      ps   : (N,) propensity scores
-      z    : (N, p) covariate matrix including intercept
-      V_gamma : (p, p) variance-covariance matrix of logit coefficients
+
+def _means(v: np.ndarray, lo: np.ndarray, hi: np.ndarray) -> np.ndarray:
+    """Mean of ``v[lo:hi]`` for each range, 0 for an empty one."""
+    centre = float(v.mean())
+    n = hi - lo
+    return np.where(n > 0, _sums(v - centre, lo, hi) / np.maximum(n, 1) + centre, 0.0)
+
+
+def _nearest(
+    scores: np.ndarray, at: np.ndarray, m: int, caliper: float = np.inf,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Ranges of sorted *scores* that hold the *m* nearest to each of *at*.
+
+    All ties with the m-th nearest are included.  A range is empty when fewer
+    than *m* scores lie within *caliper*.
     """
-    y = data[treatment].values
-    X = data[covariates].values
-    z = np.column_stack([np.ones(len(X)), X])
-    fitted = _Logit(y, z).fit(disp=False)
-    return fitted.predict(z), z, np.array(fitted.cov_params())
+    n = len(scores)
+    m = min(m, n)
+    window = np.searchsorted(scores, at)[:, None] + np.arange(-m, m)[None, :]
+    inside = (window >= 0) & (window < n)
+    distance = np.where(
+        inside, np.abs(scores[np.clip(window, 0, n - 1)] - at[:, None]), np.inf)
+    reach = np.partition(distance, m - 1, axis=1)[:, m - 1]
+    lo = np.searchsorted(scores, at - reach - TIE, side="left")
+    hi = np.searchsorted(scores, at + reach + TIE, side="right")
+    return lo, np.where(reach <= caliper + TIE, hi, lo)
 
 
-def _enforce_common_support(
-    data: pd.DataFrame,
-    ps: np.ndarray,
-    treatment: str,
-) -> tuple[pd.DataFrame, np.ndarray]:
-    """Drop observations whose PS is outside the common support range."""
-    ps_t = ps[data[treatment] == 1]
-    ps_c = ps[data[treatment] == 0]
-    ps_min = max(ps_t.min(), ps_c.min())
-    ps_max = min(ps_t.max(), ps_c.max())
-    mask = (ps >= ps_min) & (ps <= ps_max)
-    return data.iloc[mask].copy(), ps[mask]
+def _local(
+    y: np.ndarray, z: np.ndarray, lo: np.ndarray, hi: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Variance of y, and covariances of y with each z, within each range."""
+    n = (hi - lo).astype(float)
+    free = np.maximum(n - 1.0, 1.0)
+    sy, sz = _sums(y, lo, hi), _sums(z, lo, hi)
+    var = (_sums(y * y, lo, hi) - sy**2 / n) / free
+    cov = (_sums(z * y[:, None], lo, hi) - sz * (sy / n)[:, None]) / free[:, None]
+    single = n < 2
+    return np.where(single, 0.0, var), np.where(single[:, None], 0.0, cov)
 
 
-def _nearest_neighbor_match_with_replacement(
-    ps: np.ndarray,
-    treatment: np.ndarray,
-    caliper: float,
-) -> dict[int, int]:
-    """1:1 nearest-neighbor matching *with* replacement via KDTree.
+def _times_used(lo: np.ndarray, hi: np.ndarray, size: int) -> tuple[np.ndarray, np.ndarray]:
+    """How often each position is used as a match, and the same with squares.
 
-    Returns a dict mapping each observation index to its matched observation
-    index.  Observations without a match within the caliper are not included.
+    An observation with ``n`` matches gives each ``1/n`` (``1/n**2``).
     """
-    is_treat = treatment == 1
-    treat_idx = np.where(is_treat)[0]
-    control_idx = np.where(~is_treat)[0]
-
-    tree_c = _cKDTree(ps[control_idx].reshape(-1, 1))
-    tree_t = _cKDTree(ps[treat_idx].reshape(-1, 1))
-
-    pairs: dict[int, int] = {}
-
-    for i in treat_idx:
-        d, idx = tree_c.query(ps[i].reshape(1, -1), k=1)
-        j = control_idx[idx[0]]
-        if d[0] < caliper:
-            pairs[i] = j
-
-    for i in control_idx:
-        d, idx = tree_t.query(ps[i].reshape(1, -1), k=1)
-        j = treat_idx[idx[0]]
-        if d[0] < caliper:
-            pairs[i] = j
-
-    return pairs
+    n = hi - lo
+    found = n > 0
+    share = 1.0 / n[found]
+    out = []
+    for v in (share, share**2):
+        step = np.zeros(size + 1)
+        np.add.at(step, lo[found], v)
+        np.add.at(step, hi[found], -v)
+        out.append(np.cumsum(step)[:-1])
+    return out[0], out[1]
 
 
-def _within_treatment_matching(
-    ps: np.ndarray,
-    treatment: np.ndarray,
-    n_neighbors: int,
-) -> list[np.ndarray]:
-    """Find *n_neighbors* same-treatment nearest neighbours (including self).
+def _match_on_covariates(
+    x: np.ndarray, y: np.ndarray, t: np.ndarray, m: int,
+) -> np.ndarray:
+    """Mean outcome of the *m* nearest in the other group by covariates.
 
-    Returns a list of length N, where entry *i* is an array of indices of
-    *n_neighbors* same-treatment observations with closest PS to unit *i*.
-    The unit itself is always included.
-
-    Vectorized via batched ``cKDTree.query`` (one call per treatment arm).
-    ``cKDTree`` returns neighbours sorted by distance ascending, so the
-    self-match (distance 0) is always index 0 and is dropped by the
-    ``[:, :n_neighbors]`` slice -- identical to the per-unit scalar loop.
+    Used only in the ATT's standard error.  Stata's distance here is the plain
+    Euclidean one: with its published ATET example it gives every digit, and a
+    Mahalanobis or variance-scaled distance does not.
     """
-    is_treat = treatment == 1
-    treat_idx = np.where(is_treat)[0]
-    control_idx = np.where(~is_treat)[0]
-    n = len(ps)
-
-    tt = _cKDTree(ps[treat_idx].reshape(-1, 1))
-    tc = _cKDTree(ps[control_idx].reshape(-1, 1))
-
-    out: list[np.ndarray] = [np.array([], dtype=int) for _ in range(n)]
-
-    k_t = min(n_neighbors + 1, len(treat_idx))
-    _, idx_t = tt.query(ps[treat_idx].reshape(-1, 1), k=k_t)
-    nb_t = treat_idx[idx_t[:, :n_neighbors]]
-    for row, i in enumerate(treat_idx):
-        out[i] = nb_t[row]
-
-    k_c = min(n_neighbors + 1, len(control_idx))
-    _, idx_c = tc.query(ps[control_idx].reshape(-1, 1), k=k_c)
-    nb_c = control_idx[idx_c[:, :n_neighbors]]
-    for row, i in enumerate(control_idx):
-        out[i] = nb_c[row]
+    out = np.zeros(len(y))
+    for a in (0, 1):
+        # Observations with the same covariates have the same matches.
+        ask, back = np.unique(x[t == a], axis=0, return_inverse=True)
+        have, group = np.unique(x[t != a], axis=0, return_inverse=True)
+        count = np.bincount(group.ravel()).astype(float)
+        total = np.bincount(group.ravel(), weights=y[t != a])
+        k = min(m, len(have))
+        tree = _cKDTree(have)
+        distance, index = tree.query(ask, k=k)
+        distance, index = distance.reshape(len(ask), k), index.reshape(len(ask), k)
+        enough = np.cumsum(count[index], axis=1) >= min(m, int(count.sum()))
+        reach = distance[np.arange(len(ask)), np.argmax(enough, axis=1)]
+        # Relative slack too: squared incomes put the distances near 1e10.
+        sets = tree.query_ball_point(ask, reach * (1.0 + 1e-10) + TIE)
+        out[t == a] = np.array(
+            [total[s].sum() / count[s].sum() for s in sets])[back.ravel()]
     return out
 
 
-def _compute_local_cov(
-    z: np.ndarray,
+def _estimate(
+    *,
     y: np.ndarray,
-    neighborhood: np.ndarray,
-) -> np.ndarray:
-    """Local covariance cov(z, y) over a matching neighborhood.
-
-    Returns a p×1 vector: Σ_j w_j (z_j - z̄)(y_j - ȳ) / (Σ_j w_j - 1).
-    With unit weights this simplifies to the sample covariance.
-    """
-    if len(neighborhood) < 2:
-        return np.zeros(z.shape[1])
-    z_nb = z[neighborhood]
-    y_nb = y[neighborhood]
-    z_mean = z_nb.mean(axis=0)
-    y_mean = y_nb.mean()
-    return (z_nb - z_mean).T @ (y_nb - y_mean) / (len(neighborhood) - 1)
-
-
-def _count_matches(pairs: dict[int, int], n: int) -> np.ndarray:
-    """K(i) = number of times each observation is used as an opposite-treatment match.
-
-    Parameters
-    ----------
-    pairs : dict mapping each matched observation to its partner.
-    n : total number of observations in the matching universe.
-
-    Returns
-    -------
-    np.ndarray
-        Integer array of length *n* with match-frequency counts.
-    """
-    K = np.zeros(n, dtype=int)
-    for i, j in pairs.items():
-        K[j] += 1
-    return K
-
-
-def _compute_ai_variance(
-    y: np.ndarray,
-    treatment: np.ndarray,
+    t: np.ndarray,
     ps: np.ndarray,
-    pairs: dict[int, int],
-    tau: float,
     z: np.ndarray,
     V_gamma: np.ndarray,
-    h: int = 2,
-) -> float:
-    """Abadie-Imbens (2006, 2012) variance for 1:1 PSM *with* replacement.
+    att: bool,
+    m: int,
+    h: int,
+    caliper: float,
+) -> dict[str, Any]:
+    """Effect and Abadie-Imbens variance, as in Stata's ``teffects psmatch``.
 
-    Implements the exact formulas from Stata's te.pdf pp. 318-321:
+    Formulas: Stata [CAUSAL] teffects nnmatch, *Methods and formulas*, after
+    Abadie and Imbens (2006, 2012, 2016).  With ``K`` the times an observation is
+    used as a match, ``K'`` the same with squared shares, ``xi2`` the variance of
+    the outcome among its *h* nearest in its own group, and N observations
+    (N1 treated):
 
-    Base variance (ATE):
-      σ̂²_τ = Σ_i w_i [(ŷ_{1i} - ŷ_{0i} - τ̂)² + ξ̂²_i {K²_m(i) + 2K_m(i) - K'_m(i)}] / (Σ w_i)²
+    * ATE: ``sum[(d - tau)^2 + xi2 (K^2 + 2K - K')] / N^2  -  c' V c``
+    * ATT: ``sum_treated (d - tau)^2 / N1^2 + sum_controls xi2 (K^2 - K') / N1^2
+      - c' V c + g' V g``
 
-    PS-estimation adjustment (AI 2012):
-      σ̂²_{τ,adj} = σ̂²_τ - c'_τ V̂_γ c_τ
-
-    where c_τ = (1/Σw_i) Σ_i w_i f(z'_i γ̂) [cov̂(z_i,ŷ_{i1})/p̂_i(1) + cov̂(z_i,ŷ_{i0})/p̂_i(0)]
-
-    Note: the sign of the adjustment term (-) is empirically verified against
-    Stata's ``teffects psmatch`` output across nn=2,5,10.
-
-    Parameters
-    ----------
-    z : (N, p) array of covariates used in the PS model (including intercept column).
-    V_gamma : (p, p) variance-covariance matrix of the PS model coefficients.
-    h : number of within-treatment matches for the variance computation
-        (corresponds to Stata's ``vce(robust, nn(h))``, default 2).
+    The terms in V, the covariance of the logit coefficients, account for the
+    scores being estimated.  For the ATE they always lower the variance.
     """
     n = len(y)
+    order = {a: np.flatnonzero(t == a)[np.argsort(ps[t == a], kind="stable")] for a in (0, 1)}
+    y_match = np.zeros(n)  # mean outcome of the matches
+    n_match = np.zeros(n, dtype=int)
+    used, used_sq = np.zeros(n), np.zeros(n)
+    sets: dict[int, _MatchSets] = {}
+    for a in (0, 1):
+        if att and a == 0:
+            continue
+        mine, other = np.flatnonzero(t == a), order[1 - a]
+        lo, hi = _nearest(ps[other], ps[mine], m, caliper)
+        y_match[mine] = _means(y[other], lo, hi)
+        n_match[mine] = hi - lo
+        used[other], used_sq[other] = _times_used(lo, hi, len(other))
+        sets[a] = _MatchSets(mine, lo, hi, other)
+    counted = n_match > 0
+    N = int(counted.sum())
+    if N == 0:
+        raise DataError("No matches within the caliper. Try a larger caliper.")
+    d = (2 * t - 1) * (y - y_match)
+    tau = float(d[counted].mean())
 
-    # --- K counting ---
-    K = _count_matches(pairs, n)
-    Km = K.astype(float)
+    # Neighbourhoods of h observations on the score, by group: y's local variance
+    # and its covariance with the covariates.  An observation is its own nearest.
+    yc, zc = y - y.mean(), z - z.mean(axis=0)
+    xi2 = np.zeros(n)
+    cov = {a: np.zeros_like(zc) for a in (0, 1)}
+    level = {a: np.zeros(n) for a in (0, 1)}
+    for a in (0, 1):  # outcomes of group a, near the observations of group b
+        pool = order[a]
+        for b in (0, 1):
+            at = np.flatnonzero(t == b)
+            lo, hi = _nearest(ps[pool], ps[at], h)
+            var, cov[a][at] = _local(yc[pool], zc[pool], lo, hi)
+            if a == b:
+                xi2[at] = var
+                if att:  # h neighbours besides the observation itself
+                    lo, hi = _nearest(ps[pool], ps[at], h + 1)
+                    size = np.maximum(hi - lo - 1, 1)
+                    level[a][at] = (_sums(yc[pool], lo, hi) - yc[at]) / size
+            else:
+                level[a][at] = _means(yc[pool], lo, hi)
 
-    # K'(i) = Σ_{j: i ∈ Ω(j)} 1/|Ω(j)|² — for 1:1 matching, K' = K
-    Kprime = Km.copy()
-
-    # --- ψ_i = (2T_i - 1)(Y_i - Y_{m(i)}) ---
-    keys = np.array(list(pairs.keys()))
-    js = np.array([pairs[int(k)] for k in keys])
-    psi = np.full(n, np.nan)
-    psi[keys] = (2 * treatment[keys] - 1) * (y[keys] - y[js])
-    dev = psi - tau
-
-    # --- ξ̂²_i (conditional outcome variance from within-treatment neighbors) ---
-    wt = _within_treatment_matching(ps, treatment, h)
-    max_h = max((len(w) for w in wt), default=0)
-    if max_h > 0:
-        W = np.zeros((n, max_h), dtype=int)
-        counts = np.zeros(n, dtype=int)
-        for i, w in enumerate(wt):
-            counts[i] = len(w)
-            W[i, : len(w)] = w
-        vals = y[W].astype(float)
-        valid = np.arange(max_h)[None, :] < counts[:, None]
-        vals = np.where(valid, vals, np.nan)
-        ym = np.nanmean(vals, axis=1)
-        denom = np.where(counts - 1 > 0, (counts - 1).astype(float), 1.0)
-        xi2 = np.nansum((vals - ym[:, None]) ** 2, axis=1) / denom
-        xi2 = np.where(counts >= 2, xi2, 0.0)
+    # Below, the logit density f = p(1-p) is multiplied out, so that scores of
+    # exactly 0 or 1 cause no division by zero.
+    f, p, q = ps * (1.0 - ps), ps[:, None], 1.0 - ps[:, None]
+    spread = float(((d - tau)[counted] ** 2).sum())
+    if att:
+        V = (spread + float((xi2 * (used**2 - used_sq)).sum())) / N**2
+        near_z = (2 * t - 1) * (y - _match_on_covariates(z[:, 1:], y, t, m))
+        c = (z * (f * (level[1] - level[0] - tau))[:, None]
+             + p * q * cov[1] + p**2 * cov[0]).sum(axis=0) / N
+        g = (z * (f * (near_z - tau))[:, None]).sum(axis=0) / N
+        V += float(g @ V_gamma @ g - c @ V_gamma @ c)
+        weights = np.where(t == 1, counted.astype(float), used)
     else:
-        xi2 = np.zeros(n)
-
-    # --- Base variance ---
-    V_base = np.nansum(dev ** 2 + xi2 * (Km ** 2 + 2 * Km - Kprime)) / (n ** 2)
-
-    # --- PS-estimation adjustment: c_tau (AI 2012, Stata te.pdf p. 320-321) ---
-    # For logit: f(z'_i γ) = dp/d(z'γ) = p_i(1 - p_i)
-    f_deriv = ps * (1.0 - ps)
-
-    # Need within-treatment AND opposite-treatment neighborhoods for each i
-    # Ω_h(i): h nearest opposite-treatment neighbors
-    # Ψ_h(i): h nearest same-treatment neighbors (already computed as wt)
-    ot = _opposite_treatment_matching(ps, treatment, h)
-
-    paired = np.array([i in pairs for i in range(n)])
-
-    def _padded_local_cov(nb_list: list[np.ndarray]) -> np.ndarray:
-        """Vectorized :func:`_compute_local_cov` over all units.
-
-        Builds a padded ``(n, h_max, p)`` z-tensor and ``(n, h_max)`` y-tensor,
-        masks padding to NaN, then reduces with ``nanmean``/``nansum`` -- the
-        same floating-point operations as the per-unit scalar loop, so results
-        are bit-identical (verified against the scalar path on the Stata
-        fixture for ``nn`` = 2, 5, 10).
-        """
-        maxh = max((len(w) for w in nb_list), default=0)
-        if maxh == 0:
-            return np.zeros((n, z.shape[1]))
-        W = np.zeros((n, maxh), dtype=int)
-        cnt = np.zeros(n, dtype=int)
-        for i, w in enumerate(nb_list):
-            cnt[i] = len(w)
-            W[i, : len(w)] = w
-        zn = z[W].astype(float)
-        yn = y[W].astype(float)
-        valid = np.arange(maxh)[None, :] < cnt[:, None]
-        zn = np.where(valid[:, :, None], zn, np.nan)
-        yn = np.where(valid, yn, np.nan)
-        zmean = np.nanmean(zn, axis=1)
-        ymean = np.nanmean(yn, axis=1)
-        denom = np.where(cnt - 1 > 0, (cnt - 1).astype(float), 1.0)
-        cov = np.nansum(
-            (zn - zmean[:, None, :]) * (yn - ymean[:, None])[:, :, None], axis=1
-        ) / denom[:, None]
-        return np.where(cnt[:, None] >= 2, cov, 0.0)
-
-    nb_y1_list = [wt[i] if treatment[i] == 1 else ot[i] for i in range(n)]
-    nb_y0_list = [wt[i] if treatment[i] == 0 else ot[i] for i in range(n)]
-    cov_y1 = _padded_local_cov(nb_y1_list)
-    cov_y0 = _padded_local_cov(nb_y0_list)
-
-    # c_tau_i = f(z'_i γ) * [cov(z_i,ŷ_{i1})/p_i + cov(z_i,ŷ_{i0})/(1-p_i)]
-    #         = p_i(1-p_i) * [cov_y1/p_i + cov_y0/(1-p_i)]
-    #         = (1-p_i)*cov_y1 + p_i*cov_y0
-    # Unpaired units (i not in pairs) contribute 0; guard the division there to
-    # avoid 0/0 inference by zeroing the term before scaling.
-    pi = ps.copy()
-    onem = 1.0 - pi
-    term = np.where(
-        paired[:, None],
-        cov_y1 / pi[:, None] + cov_y0 / onem[:, None],
-        0.0,
-    )
-    c_tau = np.sum(paired[:, None] * f_deriv[:, None] * term, axis=0) / n
-
-    # V_adj = c'_τ V̂_γ c_τ
-    # The PDF shows +, but empirical verification against Stata confirms - is correct
-    # (likely OCR sign error in PDF text extraction; see AI 2012 paper)
-    V_adj = c_tau @ V_gamma @ c_tau
-
-    return V_base - V_adj
+        V = (spread + float((xi2 * (used**2 + 2 * used - used_sq)).sum())) / N**2
+        c = (q * cov[1] + p * cov[0])[counted].sum(axis=0) / N
+        V -= float(c @ V_gamma @ c)
+        weights = counted + used
+    return {"tau": tau, "se": float(np.sqrt(max(V, 0.0))), "n_matched": N,
+            "max_matches": int(n_match.max()), "weights": weights, "sets": sets[1]}
 
 
-def _opposite_treatment_matching(
-    ps: np.ndarray,
-    treatment: np.ndarray,
-    n_neighbors: int,
-) -> list[np.ndarray]:
-    """Find *n_neighbors* opposite-treatment nearest neighbours for each obs.
+def _score_design(
+    data: pd.DataFrame, treatment: str, covariates: list[str] | None, formula: str | None,
+) -> pd.DataFrame:
+    """Covariates of the score model, NaN where missing, without a constant."""
+    if formula is None:
+        absent = [c for c in covariates or [] if c not in data.columns]
+        if absent:
+            raise missing_column_error(absent[0], data.columns.tolist())
+        return data[covariates].astype(float)
+    from formulaic import Formula
 
-    Returns a list of length N, where entry *i* is an array of indices of
-    *n_neighbors* opposite-treatment observations with closest PS to unit *i*.
-
-    Vectorized via batched ``cKDTree.query`` (one call per treatment arm).
-    ``cKDTree`` returns neighbours sorted by distance ascending, identical to
-    the per-unit scalar loop.
-    """
-    is_treat = treatment == 1
-    treat_idx = np.where(is_treat)[0]
-    control_idx = np.where(~is_treat)[0]
-
-    tree_t = _cKDTree(ps[treat_idx].reshape(-1, 1))
-    tree_c = _cKDTree(ps[control_idx].reshape(-1, 1))
-
-    out: list[np.ndarray] = [np.array([], dtype=int) for _ in range(len(ps))]
-
-    k_c = min(n_neighbors, len(control_idx))
-    _, idx_c = tree_c.query(ps[treat_idx].reshape(-1, 1), k=k_c)
-    nb_c = control_idx[idx_c]
-    for row, i in enumerate(treat_idx):
-        out[i] = nb_c[row]
-
-    k_t = min(n_neighbors, len(treat_idx))
-    _, idx_t = tree_t.query(ps[control_idx].reshape(-1, 1), k=k_t)
-    nb_t = treat_idx[idx_t]
-    for row, i in enumerate(control_idx):
-        out[i] = nb_t[row]
-    return out
+    if formula.count("~") != 1:
+        raise SpecificationError(
+            f"formula must read 'treatment ~ covariates', got {formula!r}.")
+    left = formula.split("~")[0].strip()
+    if left != treatment:
+        raise SpecificationError(
+            f"The left side of formula is '{left}' but treatment is '{treatment}'.")
+    X = Formula(formula).get_model_matrix(data, na_action="drop").rhs
+    X = X.drop(columns=[c for c in X.columns if c == "Intercept"])
+    return X.astype(float).reindex(data.index)
 
 
 def psm(
     data: pd.DataFrame,
     *,
-    treatment: str,
+    treatment: str | None = None,
     covariates: list[str] | None = None,
     outcome: str | None = None,
     estimand: str = "ate",
     caliper: float = 1.0,
     common_support: bool = False,
     nn: int = 2,
+    formula: str | None = None,
+    n_neighbors: int = 1,
 ) -> PSMResult:
-    """Propensity-score matching (nearest-neighbor 1:1, with replacement).
+    """Propensity-score matching (nearest neighbours, with replacement).
+
+    Follows Stata's ``teffects psmatch``.  The score is a logit of the treatment
+    on the covariates.
 
     Parameters
     ----------
     data : pd.DataFrame
-        Analysis data.
-    treatment : str
-        Name of the binary treatment column.
+        Analysis data.  Rows with a missing outcome, treatment or covariate are
+        dropped with a warning.
+    treatment : str, optional
+        Name of the treatment column, coded 0 and 1.  May be left out when
+        *formula* names it.
     covariates : list of str, optional
         Variables to include in the PS logit model.  If omitted, all numeric
         columns other than *treatment* and *outcome* are used.
     outcome : str, optional
-        Name of the outcome column.  If omitted, the first column is used.
-    estimand : {"ate"}, default "ate"
-        Target estimand.  Only ``"ate"`` is currently supported.
+        Name of the outcome column.  If omitted, the first column other than
+        *treatment* is used.
+    estimand : {"ate", "att"}, default "ate"
+        ``"ate"``: the average effect over everyone.  ``"att"``: the average
+        effect on the treated (Stata's ``atet``, also accepted), which matches
+        the treated only.
     caliper : float, default 1.0
-        Maximum absolute PS difference for a match.  Validated against
-        Stata's ``teffects psmatch, ate caliper(1.0)``; tighter calipers
-        (e.g. 0.05) have not been independently validated and may produce
-        different finite-sample behaviour.
+        Largest difference in scores for a match.  Observations without a match
+        within it are left out of the average, and the effect is then the one
+        for those that remain (Stata stops with an error instead).
     common_support : bool, default False
-        Drop observations whose PS is outside the overlapping range.
+        Drop observations whose score is outside the range both groups share.
     nn : int, default 2
-        Number of within-treatment neighbours for the robust SE computation
-        (corresponds to Stata's ``vce(robust, nn(#))``).
-
-    .. note::
-
-       **With-replacement matching.**  This implementation matches *with*
-       replacement (each control can be paired with multiple treated units),
-       matching Stata's ``teffects psmatch`` behaviour.  The original request
-       was for without-replacement matching.  ``teffects psmatch`` has no
-       without-replacement option, so with-replacement was chosen to maintain
-       direct Stata parity.  A without-replacement variant may be added in a
-       future release if demand warrants it.
+        Number of neighbours in the robust standard errors (Stata's
+        ``vce(robust, nn(#))``).  Not the number of matches: that is
+        *n_neighbors*.
+    formula : str, optional
+        The score model as a formula, instead of *covariates*:
+        ``"treat ~ age + I(age**2) + C(region)"``.
+    n_neighbors : int, default 1
+        Number of matches per observation (Stata's ``nneighbor(#)``).
 
     Returns
     -------
     PSMResult
-        Immutable result object with the ATE estimate, AI robust SE,
-        z-stat, p-value, and confidence interval.
+        Immutable result with the effect, its Abadie-Imbens robust standard
+        error, z-statistic, p-value and confidence interval.
+
+    Notes
+    -----
+    **Ties.**  When several observations are equally near, all are used and
+    averaged, as in Stata.  Matching is **with replacement**: a control can be
+    the match of several treated observations.
 
     Examples
     --------
     >>> import verimetrics as vm
-    >>> r = vm.psm(df, treatment="t", covariates=["x1", "x2"])
+    >>> r = vm.psm(df, outcome="y", treatment="t", covariates=["x1", "x2"], estimand="att")
+    >>> r = vm.psm(df, outcome="y", formula="t ~ x1 + I(x1**2) + x2", estimand="att")
     >>> r.tidy()
-    >>> r.summary()
     """
-    data = prepare_data(data)
-    if estimand not in ("ate",):
-        raise SpecificationError(f"estimand='{estimand}' is not implemented; use 'ate'")
-
+    wanted = {"ate": "ate", "att": "att", "atet": "att"}.get(str(estimand).lower())
+    if wanted is None:
+        raise SpecificationError(f"estimand={estimand!r} is not available; use 'ate' or 'att'.")
+    if formula is not None and covariates is not None:
+        raise SpecificationError("Pass either covariates= or formula=, not both.")
+    if treatment is None:
+        if formula is None:
+            raise SpecificationError("psm() needs treatment= (or formula='treatment ~ ...').")
+        treatment = formula.split("~")[0].strip()
+    for name, value in (("nn", nn), ("n_neighbors", n_neighbors)):
+        if int(value) != value or value < 1:
+            raise SpecificationError(f"{name} must be a whole number of at least 1.")
+    if nn < 2:
+        raise SpecificationError("nn must be at least 2 to estimate a variance.")
+    if not caliper > 0:
+        raise SpecificationError("caliper must be positive.")
     call = _capture_call(
         treatment=treatment, covariates=covariates, estimand=estimand,
-        caliper=caliper, common_support=common_support,
+        caliper=caliper, common_support=common_support, nn=nn, formula=formula,
+        n_neighbors=n_neighbors,
     )
 
-    _data = data.copy()
-
-    # Identify variables
+    data = prepare_data(data)
+    for column in (treatment, outcome):
+        if column is not None and column not in data.columns:
+            raise missing_column_error(column, data.columns.tolist())
     if outcome is None:
-        outcome = [c for c in _data.columns if c != treatment][0]
-    if covariates is None:
+        used = set(re.findall(r"\w+", formula)) if formula else {treatment}
+        outcome = next((c for c in data.columns if c not in used), None)
+        if outcome is None:
+            raise SpecificationError("psm() needs outcome=.")
+    if covariates is None and formula is None:
         covariates = [
-            c for c in _data.columns
-            if c not in (treatment, outcome) and np.issubdtype(_data[c].dtype, np.number)
+            c for c in data.columns
+            if c not in (treatment, outcome) and pd.api.types.is_numeric_dtype(data[c])
         ]
-    if not covariates:
+    X = _score_design(data, treatment, covariates, formula)
+    if X.shape[1] == 0:
         raise SpecificationError("At least one covariate is required for the PS model.")
 
-    # Step 1: estimate PS via logit
-    ps, z, V_gamma = _compute_propensity_scores(_data, treatment, covariates)
-
-    # Step 2: common support
-    if common_support:
-        _data, ps = _enforce_common_support(_data, ps, treatment)
-
-    y = _data[outcome].values
-    t = _data[treatment].values
-
-    # Step 3: nearest-neighbor matching (with replacement)
-    pairs = _nearest_neighbor_match_with_replacement(ps, t, caliper)
-
-    if not pairs:
-        raise RuntimeError(
-            "No matches found within the caliper. Try a larger caliper."
+    complete = (X.notna().all(axis=1) & data[[treatment, outcome]].notna().all(axis=1)).to_numpy()
+    if not complete.all():
+        if not complete.any():
+            raise DataError("Every row has a missing value.")
+        columns = [c for c in [outcome, treatment] if data[c].isna().any()]
+        columns += [c for c in X.columns if X[c].isna().any()]
+        warnings.warn(
+            rows_dropped_warning(int((~complete).sum()), len(data), columns),
+            RowsDroppedWarning, stacklevel=2,
         )
+        data, X = data.loc[complete], X.loc[complete]
+    t = data[treatment].to_numpy(dtype=float)
+    if set(np.unique(t)) != {0.0, 1.0}:
+        raise SpecificationError(
+            f"'{treatment}' must contain both 0 (control) and 1 (treated), and nothing else."
+        )
+    omitted = find_collinear(X.assign(_const=1.0)[["_const", *X.columns]])
+    if omitted:
+        warnings.warn(
+            f"psm(): collinear covariates left out of the score model: {omitted}.",
+            CollinearityWarning, stacklevel=2,
+        )
+        X = X.drop(columns=omitted)
 
-    # Step 4: compute ATE
-    n = len(y)
-    tau = np.nanmean([
-        (2 * t[i] - 1) * (y[i] - y[pairs[i]])
-        for i in range(n) if i in pairs
-    ])
+    # The logit is fitted on standardised covariates, where Newton's method is
+    # accurate also for squares and incomes, and mapped back.
+    x = X.to_numpy()
+    mean, sd = x.mean(axis=0), x.std(axis=0)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # replaced by the overlap warning below
+        fitted = _Logit(t, np.column_stack([np.ones(len(x)), (x - mean) / sd])).fit(
+            disp=False, method="newton", maxiter=100, tol=1e-12)
+    ps = np.asarray(fitted.predict())
+    # For the ATT only scores near 1 matter: treated without comparable controls.
+    hopeless = (1.0 - ps < 1e-5) | ((ps < 1e-5) & (wanted == "ate"))
+    if hopeless.any():
+        warnings.warn(
+            f"psm(): {int(hopeless.sum())} observations have a score of almost 0 or 1, so "
+            "no one comparable exists in the other group. Stata stops here. Drop a "
+            "covariate that (nearly) determines the treatment, or trim the sample "
+            "(common_support=True, caliper=).",
+            NumericalWarning, stacklevel=2,
+        )
+    back = np.diag(np.concatenate([[1.0], 1.0 / sd]))
+    back[0, 1:] = -mean / sd
+    V_gamma = back @ np.asarray(fitted.cov_params()) @ back.T
+    z = np.column_stack([np.ones(len(x)), x])
 
-    # Step 5: Abadie-Imbens (2006, 2012) variance with PS-estimation adjustment
-    V = _compute_ai_variance(y, t, ps, pairs, tau, z, V_gamma, h=nn)
-    se = np.sqrt(max(V, 0.0))
-    z = tau / se
-    p = 2 * (1 - _norm.cdf(abs(z)))
-    ci = (tau - 1.96 * se, tau + 1.96 * se)
+    if common_support:
+        low = max(ps[t == 1].min(), ps[t == 0].min())
+        high = min(ps[t == 1].max(), ps[t == 0].max())
+        keep = (ps >= low) & (ps <= high)
+        data, t, ps, z = data.loc[keep], t[keep], ps[keep], z[keep]
+        if len(np.unique(t)) < 2:
+            raise DataError("No common support: the scores of the two groups do not overlap.")
 
-    n_t = int(t.sum())
-    n_c = n - n_t
-    n_matched = len(pairs) // 2
-
-    # Build per-observation weight and match indicator
-    K = _count_matches(pairs, n)
-    weights_arr = np.where(t == 1, 1.0, K.astype(float))
-    paired_mask = np.zeros(n, dtype=bool)
-    paired_mask[list(pairs.keys())] = True
-    matched_arr = ((t == 1) & paired_mask) | (K > 0)
-
+    y = data[outcome].to_numpy(dtype=float)
+    est = _estimate(
+        y=y, t=t.astype(int), ps=ps, z=z, V_gamma=V_gamma, att=wanted == "att",
+        m=int(n_neighbors), h=int(nn), caliper=caliper,
+    )
+    tau, se = est["tau"], est["se"]
+    stat = tau / se if se > 0 else float("nan")
     return PSMResult(
-        effect=float(tau),
-        se=float(se),
-        z_stat=float(z),
-        p_value=float(p),
-        conf_int=(float(ci[0]), float(ci[1])),
-        n_treated=n_t,
-        n_control=n_c,
-        n_matched=n_matched,
+        effect=tau,
+        se=se,
+        z_stat=stat,
+        p_value=float(2 * _norm.sf(abs(stat))),
+        conf_int=(tau - 1.96 * se, tau + 1.96 * se),
+        n_treated=int(t.sum()),
+        n_control=int(len(t) - t.sum()),
+        n_matched=est["n_matched"],
         caliper=caliper,
-        estimand=estimand,
+        estimand=wanted,
         call=call,
-        original_data=_data,
+        original_data=data.copy(),
         treatment=treatment,
-        weights=weights_arr,
-        matched=matched_arr,
+        weights=est["weights"],
+        matched=est["weights"] > 0,
         outcome=outcome,
-        pairs=pairs,
+        max_matches=est["max_matches"],
+        propensity_score=ps,
+        match_sets=est["sets"],
     )
