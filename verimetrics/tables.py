@@ -158,7 +158,10 @@ class RegressionTable:
         def tex(s: str) -> str:
             for a, b in (("\\", r"\textbackslash{}"), ("&", r"\&"), ("%", r"\%"),
                          ("$", r"\$"), ("#", r"\#"), ("_", r"\_"), ("{", r"\{"),
-                         ("}", r"\}"), ("~", r"\textasciitilde{}"), ("^", r"\^{}")):
+                         ("}", r"\}"), ("~", r"\textasciitilde{}"), ("^", r"\^{}"),
+                         # Bare < and > print as ¡ and ¿ in LaTeX's default
+                         # OT1 font encoding (the star note's "p<0.1").
+                         ("<", r"\textless{}"), (">", r"\textgreater{}")):
                 s = s.replace(a, b)
             return s
 
