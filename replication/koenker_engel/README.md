@@ -7,6 +7,9 @@ households: annual income and food expenditure, in Belgian francs.
 - **Code:** [replicate.py](replicate.py)
 - **Results:** [results/tables.md](results/tables.md), and every number at full
   precision in [results/comparison.csv](results/comparison.csv)
+- **Table for a paper:** [Table 1](results/table1.tex) built with
+  `vm.etable`, in LaTeX, with standard errors where the vignette prints
+  rank-inversion intervals
 
 ```python
 vm.quantile_reg("foodexp ~ income", engel, tau=0.5).coefficients

@@ -92,8 +92,10 @@ def main():
         lines.append(f"| {name} | {record(MEDIAN, name, 'estimate', printed, value)} |")
 
     lines += ["", f"## {TABLE_1}", "", "| Quantile | (Intercept) | xx |", "|---|---|---|"]
+    table_1_fits = {}
     for tau, (p_int, p_slope) in TABLE_1_PRINTED.items():
         fit = vm.quantile_reg("foodexp ~ xx", df, tau=tau)
+        table_1_fits[f"{tau:.2f}"] = fit
         cells = [record(TABLE_1, f"tau = {tau:.2f}", "(Intercept)", p_int,
                         fit.coefficients["Intercept"]),
                  record(TABLE_1, f"tau = {tau:.2f}", "xx", p_slope, fit.coefficients["xx"])]
@@ -112,8 +114,22 @@ def main():
     results.mkdir(exist_ok=True)
     comparison.to_csv(results / "comparison.csv", index=False)
     (results / "tables.md").write_text("\n".join([*top, *lines, *notes]) + "\n", encoding="utf-8")
+    manuscript_table(table_1_fits, results)
     print(top[0].replace("**", ""))
     print(f"Saved to {results}")
+
+
+def manuscript_table(fits, results):
+    """Table 1 as a reader would put it in a paper, built with vm.etable, in
+    LaTeX, one column per quantile. It shows standard errors (Stata's default
+    i.i.d. sparsity estimate) where the vignette prints rank-inversion
+    confidence intervals, which verimetrics does not compute."""
+    table = vm.etable(fits, digits=3, stats=("nobs",),
+                      labels={"Intercept": "(Intercept)", "xx": "Income (centred)"})
+    (results / "table1.tex").write_text(
+        table.to_latex(caption="Table 1, Engel's law: quantile regressions of food "
+                               "expenditure on income", label="tab:engel1") + "\n",
+        encoding="utf-8")
 
 
 if __name__ == "__main__":
