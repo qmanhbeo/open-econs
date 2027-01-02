@@ -519,9 +519,22 @@ def rdd(
     if kernel != "triangular":
         raise SpecificationError("Only the triangular kernel is supported.")
 
+    # Like rdrobust, use only rows with the outcome, the running variable and
+    # (fuzzy) the treatment observed.
+    used = [y, running] + ([treatment] if fuzzy and treatment else [])
+    complete = data[used].notna().all(axis=1).to_numpy()
+    n_missing = int((~complete).sum())
+    if n_missing:
+        import warnings as _w
+        from verimetrics._internal.errors import rows_dropped_warning
+        from verimetrics.errors import RowsDroppedWarning
+        missing_cols = [c for c in used if data[c].isna().any()]
+        _w.warn(rows_dropped_warning(n_missing, len(data), missing_cols),
+                RowsDroppedWarning, stacklevel=2)
+        data = data.loc[complete]
     x = data[running].values.astype(float)
     y_vals = data[y].values.astype(float)
-    tr_vals = data[treatment].values.astype(float) if treatment else None
+    tr_vals = data[treatment].values.astype(float) if fuzzy and treatment else None
 
     # ── rdrobust backend (CCT bandwidth only) ───────────────────────────────
     # Once CCT is computed by rdrobust, the estimate is returned directly

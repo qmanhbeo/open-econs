@@ -87,3 +87,12 @@ triangular kernel, second derivatives from global cubics, `m2_+^2 + m2_-^2` in
 place of `(m2_+ - m2_-)^2`, no regularization and a clamp to 1%-50% of the
 range. It gave 0.1912 on Lee's data. Fixed; test `tests/r/tests/test_r_rdd_ik.py`
 (fixture `rdd_ik.R`, the steps in base R).
+
+## Missing values
+
+rdrobust drops observations with a missing outcome, running variable or (fuzzy)
+treatment. `rdd()` now does the same on both paths and says so with a
+`RowsDroppedWarning`. **Bug found:** the built-in path kept them, so a single
+missing outcome inside the bandwidth made the estimate NaN (and a missing
+running variable silently fell out of the window only by accident of NaN
+comparisons). Test `test_rdd_drops_rows_with_missing_values`.

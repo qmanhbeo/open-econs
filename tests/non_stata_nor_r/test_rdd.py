@@ -52,3 +52,29 @@ def test_rdd_invalid_args():
         vm.rdd(df, outcome="y", running="x", cutoff=0.0, fuzzy=True)  # fuzzy needs treatment
     with pytest.raises(ValueError):
         vm.rdd(df, outcome="y", running="x", cutoff=0.0, kernel="epanechnikov")
+
+
+@pytest.mark.parametrize("select", ["ik", "cct"])
+@pytest.mark.parametrize("fuzzy", [False, True])
+def test_rdd_drops_rows_with_missing_values(select, fuzzy):
+    """Rows missing the outcome, running variable or treatment are dropped.
+
+    rdrobust drops them; the built-in path used to keep them, so one missing
+    outcome near the cutoff turned the estimate into NaN.
+    """
+    df = _sim_rdd(seed=3, fuzzy=fuzzy)
+    holed = df.copy()
+    holed.loc[[4, 9, 15], "y"] = np.nan
+    holed.loc[[20, 21], "x"] = np.nan
+    holed.loc[[30], "treat"] = np.nan
+    keep = holed.dropna().index if fuzzy else holed[["y", "x"]].dropna().index
+    kw = dict(outcome="y", running="x", cutoff=0.0, bandwidth_select=select,
+              treatment="treat" if fuzzy else None, fuzzy=fuzzy)
+    with pytest.warns(vm.RowsDroppedWarning, match=f"Dropped {len(df) - len(keep)} of"):
+        got = vm.rdd(holed, **kw)
+    want = vm.rdd(df.loc[keep], **kw)
+    assert np.isfinite(got.effect)
+    assert got.effect == pytest.approx(want.effect, abs=1e-12)
+    assert got.se == pytest.approx(want.se, abs=1e-12)
+    assert got.bandwidth == pytest.approx(want.bandwidth, abs=1e-12)
+    assert (got.n_left, got.n_right) == (want.n_left, want.n_right)
