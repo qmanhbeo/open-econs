@@ -111,3 +111,17 @@ def test_aggregations_match_r(case, kind):
         for level, a, s in zip(ref[key], ref["att"], ref["se"]):
             assert abs(ev.loc[level, "att"] - a) < 1e-10
             assert abs(ev.loc[level, "se"] - s) < 1e-10
+
+
+def test_bootstrap_keeps_the_point_estimate():
+    """bootstrap=True changes the standard error, not the estimate.
+
+    Earlier versions replaced the overall ATT with the mean of the bootstrap
+    draws, so the reported effect moved with the seed.
+    """
+    kw = dict(outcome="y", entity="id", time="time", cohort="g", method="reg",
+              control_cohorts="never_treated")
+    plain = vm.did_cs(MULTI, **kw)
+    boot = vm.did_cs(MULTI, bootstrap=True, reps=30, seed=7, **kw)
+    assert boot.att == pytest.approx(plain.att, abs=1e-12)
+    assert boot.att_se != pytest.approx(plain.att_se, abs=1e-12)

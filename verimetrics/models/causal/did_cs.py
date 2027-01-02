@@ -1276,7 +1276,9 @@ def _did_cs_fit(
         boot_atts = [a for a in boot_atts_raw if a is not None]
 
         if boot_atts:
-            overall = float(np.mean(boot_atts))
+            # The bootstrap gives the standard error; the estimate stays the
+            # one from the data (earlier versions reported the mean of the
+            # bootstrap draws in its place).
             overall_se = float(np.std(boot_atts, ddof=1))
             overall_p = float(2 * (1 - _norm.cdf(abs(overall / overall_se)))) if overall_se > 0 else float("nan")
 

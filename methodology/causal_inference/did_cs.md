@@ -372,3 +372,10 @@ means over levels. verimetrics now does the same (`_aggregate_cs`). Before:
 
 `CsDiDResult.event_study` is the dynamic aggregation's per-level table. Test
 `test_aggregations_match_r`.
+
+### Bootstrap keeps the estimate
+
+With `bootstrap=True` the overall ATT was replaced by the mean of the bootstrap
+draws (on `mpdta`: -0.0392 instead of -0.0400), so the reported effect moved
+with the seed. The bootstrap now only supplies the standard error. Test
+`test_bootstrap_keeps_the_point_estimate`.
