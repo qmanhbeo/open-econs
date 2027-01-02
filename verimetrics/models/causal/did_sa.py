@@ -41,6 +41,7 @@ from verimetrics.core.base import BaseModel
 from verimetrics.models.linear.fe import _demean_two_way, _count_absorbed_dof
 from verimetrics.core.tidy import stata_table
 from verimetrics.errors import DataError
+from verimetrics._internal.formula import prepare_data
 
 
 class SaDiDResult(BaseModel):
@@ -446,6 +447,7 @@ def did_sa(
     -------
     SaDiDResult
     """
+    data = prepare_data(data, cluster)
     y = outcome
     call = _capture_call(
         y=y,

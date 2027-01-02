@@ -376,3 +376,10 @@ r2 = ctx.ols("income ~ education + age", cluster="province")
 - @camerongelbachmiller2011
 - @belsleykuhwelsch1980
 - @liangzeger1986
+
+## Weights, fit statistics and HC0-HC3 (root causes, 2027-01-02)
+
+- **Weights.** Weighted least squares is OLS on `sqrt(w) * (y, X)`. `_ols_fit` computes `root_w` once, scaled so the weights average 1 as Stata's aweights do, and every path (pyfixest, HAC, multi-way clustering) must use it. Up to 2.0.2 only the pyfixest path received the weights, so HAC and two-way clustering were silently unweighted.
+- **Fit statistics** come from one function, `_fit_statistics`. Sums of squares are weighted, and without an intercept the total sum of squares is taken around 0, as in Stata `regress, noconstant` and R `summary.lm`. A full set of dummies (`0 + C(g)`) also counts as no intercept, as in R and in Stata without `hascons`. The weighted log-likelihood is R's `logLik.lm`.
+- **HC0, HC2, HC3** are computed with `core.cov.white_cov`. pyfixest (like R `fixest`) multiplies them by `N/(N-K)`; Stata `vce(hc2)`, `vce(hc3)` and R `sandwich` do not. `did` and `event_study` never had the factor and match Stata `vce(hc2)`. With weights the leverage is that of the scaled data.
+- Checked in `tests/r/tests/test_r_ols_weights.py`.

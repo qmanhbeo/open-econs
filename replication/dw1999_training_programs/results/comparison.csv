@@ -1,0 +1,13 @@
+table,row,column,statistic,published,verimetrics,status
+Table 3: estimated effect of training on 1978 earnings ($),NSW (the randomized trial),1,coefficient,"1,794",1794.342382,match
+Table 3: estimated effect of training on 1978 earnings ($),NSW (the randomized trial),1,standard error,633,632.853392,match
+Table 3: estimated effect of training on 1978 earnings ($),NSW (the randomized trial),2,coefficient,"1,672",1672.203124,match
+Table 3: estimated effect of training on 1978 earnings ($),NSW (the randomized trial),2,standard error,638,638.396627,match
+Table 3: estimated effect of training on 1978 earnings ($),PSID-1 comparison group,1,coefficient,"-15,205",-15204.775965,match
+Table 3: estimated effect of training on 1978 earnings ($),PSID-1 comparison group,1,standard error,"1,154",1154.614346,DIFFERENT
+Table 3: estimated effect of training on 1978 earnings ($),PSID-1 comparison group,2,coefficient,731,731.363987,match
+Table 3: estimated effect of training on 1978 earnings ($),PSID-1 comparison group,2,standard error,886,885.914264,match
+Table 3: estimated effect of training on 1978 earnings ($),CPS-1 comparison group,1,coefficient,"-8,498",-8497.516148,match
+Table 3: estimated effect of training on 1978 earnings ($),CPS-1 comparison group,1,standard error,712,712.020720,match
+Table 3: estimated effect of training on 1978 earnings ($),CPS-1 comparison group,2,coefficient,972,972.082795,match
+Table 3: estimated effect of training on 1978 earnings ($),CPS-1 comparison group,2,standard error,550,549.567852,match

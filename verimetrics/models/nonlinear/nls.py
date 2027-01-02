@@ -55,6 +55,7 @@ from verimetrics.core.cov import white_cov
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.core.tidy import stata_table
 from verimetrics.errors import DataError, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 class NLSResult(BaseModel):
@@ -268,6 +269,7 @@ def nls(
     model falls back to ``least_squares``'s numerical Jacobian and the result
     records ``jacobian_method="numerical"`` (never silent).
     """
+    data = prepare_data(data, cluster)
     _cluster_eff = cluster
     vcov_token = resolve_vcov(
         vcov, estimator="nls()", cluster=cluster,

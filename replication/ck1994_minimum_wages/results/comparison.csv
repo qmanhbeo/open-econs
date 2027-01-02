@@ -1,0 +1,86 @@
+table,row,column,statistic,published,verimetrics,status
+Table 3: average full-time-equivalent employment per store,Before,1,coefficient,23.33,23.331169,match
+Table 3: average full-time-equivalent employment per store,Before,1,standard error,1.35,1.351149,match
+Table 3: average full-time-equivalent employment per store,Before,2,coefficient,20.44,20.439408,match
+Table 3: average full-time-equivalent employment per store,Before,2,standard error,0.51,0.508261,match
+Table 3: average full-time-equivalent employment per store,Before,3,coefficient,-2.89,-2.891761,match
+Table 3: average full-time-equivalent employment per store,Before,3,standard error,1.44,1.438687,match
+Table 3: average full-time-equivalent employment per store,Before,4,coefficient,19.56,19.556701,match
+Table 3: average full-time-equivalent employment per store,Before,4,standard error,0.77,0.774856,match
+Table 3: average full-time-equivalent employment per store,Before,5,coefficient,20.08,20.080657,match
+Table 3: average full-time-equivalent employment per store,Before,5,standard error,0.84,0.841274,match
+Table 3: average full-time-equivalent employment per store,Before,6,coefficient,22.25,22.250000,match
+Table 3: average full-time-equivalent employment per store,Before,6,standard error,1.14,1.135799,match
+Table 3: average full-time-equivalent employment per store,Before,7,coefficient,-2.69,-2.693299,match
+Table 3: average full-time-equivalent employment per store,Before,7,standard error,1.37,1.374251,match
+Table 3: average full-time-equivalent employment per store,Before,8,coefficient,-2.17,-2.169343,match
+Table 3: average full-time-equivalent employment per store,Before,8,standard error,1.41,1.411954,match
+Table 3: average full-time-equivalent employment per store,After,1,coefficient,21.17,21.165584,match
+Table 3: average full-time-equivalent employment per store,After,1,standard error,0.94,0.943221,match
+Table 3: average full-time-equivalent employment per store,After,2,coefficient,21.03,21.027429,match
+Table 3: average full-time-equivalent employment per store,After,2,standard error,0.52,0.520309,match
+Table 3: average full-time-equivalent employment per store,After,3,coefficient,-0.14,-0.138155,match
+Table 3: average full-time-equivalent employment per store,After,3,standard error,1.07,1.074157,match
+Table 3: average full-time-equivalent employment per store,After,4,coefficient,20.88,20.877551,match
+Table 3: average full-time-equivalent employment per store,After,4,standard error,1.01,1.005902,match
+Table 3: average full-time-equivalent employment per store,After,5,coefficient,20.96,20.955556,match
+Table 3: average full-time-equivalent employment per store,After,5,standard error,0.76,0.755608,match
+Table 3: average full-time-equivalent employment per store,After,6,coefficient,20.21,20.213768,match
+Table 3: average full-time-equivalent employment per store,After,6,standard error,1.03,1.025104,match
+Table 3: average full-time-equivalent employment per store,After,7,coefficient,0.67,0.663783,DIFFERENT
+Table 3: average full-time-equivalent employment per store,After,7,standard error,1.44,1.435902,match
+Table 3: average full-time-equivalent employment per store,After,8,coefficient,0.75,0.741787,DIFFERENT
+Table 3: average full-time-equivalent employment per store,After,8,standard error,1.27,1.272080,match
+Table 3: average full-time-equivalent employment per store,Change in means,1,coefficient,-2.16,-2.165584,DIFFERENT
+Table 3: average full-time-equivalent employment per store,Change in means,2,coefficient,0.59,0.588021,match
+Table 3: average full-time-equivalent employment per store,Change in means,3,coefficient,2.76,2.753606,DIFFERENT
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",1,coefficient,-2.28,-2.283333,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",1,standard error,1.25,1.253269,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",2,coefficient,0.47,0.466667,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",2,standard error,0.48,0.480829,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",3,coefficient,2.75,2.750000,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",3,standard error,1.34,1.337725,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",4,coefficient,1.21,1.204787,DIFFERENT
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",4,standard error,0.82,0.822490,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",5,coefficient,0.71,0.709848,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",5,standard error,0.69,0.686227,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",6,coefficient,-2.16,-2.156716,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",6,standard error,1.01,1.007321,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",7,coefficient,3.36,3.361504,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",7,standard error,1.30,1.299936,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",8,coefficient,2.87,2.866565,match
+Table 3: average full-time-equivalent employment per store,"Change, balanced sample",8,standard error,1.22,1.217285,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",1,coefficient,-2.28,-2.283333,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",1,standard error,1.25,1.253269,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",2,coefficient,0.23,0.225879,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",2,standard error,0.49,0.490979,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",3,coefficient,2.51,2.509212,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",3,standard error,1.35,1.341382,DIFFERENT
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",4,coefficient,0.90,0.897368,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",4,standard error,0.87,0.869916,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",5,coefficient,0.49,0.494030,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",5,standard error,0.69,0.692838,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",6,coefficient,-2.39,-2.389706,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",6,standard error,1.02,1.019380,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",7,coefficient,3.29,3.287074,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",7,standard error,1.34,1.339650,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",8,coefficient,2.88,2.883736,match
+Table 3: average full-time-equivalent employment per store,"Change, closed stores set to 0",8,standard error,1.23,1.230974,match
+"Table 4: change in employment, regressions",New Jersey,1,coefficient,2.33,2.325831,match
+"Table 4: change in employment, regressions",New Jersey,1,standard error,1.19,1.191596,match
+"Table 4: change in employment, regressions",New Jersey,2,coefficient,2.30,2.303860,match
+"Table 4: change in employment, regressions",New Jersey,2,standard error,1.20,1.195532,match
+"Table 4: change in employment, regressions",Initial wage gap,3,coefficient,15.65,15.652890,match
+"Table 4: change in employment, regressions",Initial wage gap,3,standard error,6.08,6.080237,match
+"Table 4: change in employment, regressions",Initial wage gap,4,coefficient,14.92,14.915674,match
+"Table 4: change in employment, regressions",Initial wage gap,4,standard error,6.21,6.205335,match
+"Table 4: change in employment, regressions",Initial wage gap,5,coefficient,11.91,11.979237,DIFFERENT
+"Table 4: change in employment, regressions",Initial wage gap,5,standard error,7.39,7.419121,DIFFERENT
+"Table 4: change in employment, regressions",Standard error of regression,1,coefficient,8.79,8.790861,match
+"Table 4: change in employment, regressions",Standard error of regression,2,coefficient,8.78,8.784658,match
+"Table 4: change in employment, regressions",Standard error of regression,3,coefficient,8.76,8.756546,match
+"Table 4: change in employment, regressions",Standard error of regression,4,coefficient,8.76,8.759209,match
+"Table 4: change in employment, regressions",Standard error of regression,5,coefficient,8.75,8.752489,match
+"Table 4: change in employment, regressions",P-value for controls,2,coefficient,0.34,0.344251,match
+"Table 4: change in employment, regressions",P-value for controls,4,coefficient,0.44,0.437360,match
+"Table 4: change in employment, regressions",P-value for controls,5,coefficient,0.40,0.404570,match

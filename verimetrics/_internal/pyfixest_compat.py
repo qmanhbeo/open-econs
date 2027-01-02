@@ -87,15 +87,16 @@ def bread(fit: Any) -> np.ndarray:
 def dropped_positions(fit: Any) -> np.ndarray:
     """Positions of rows pyfixest dropped from the data passed in.
 
-    0.60's ``fit.na_index`` lists only rows dropped for separation (and
-    singletons), as positions in the data after its own NA filtering; 0.70's
-    ``dropped_row_index`` also lists rows with missing values.  Callers pass
-    data without missing values (verimetrics drops and reports those rows
-    itself), and on such data both releases give the same positions.
+    0.60 splits them: ``fit.na_index`` has the rows dropped for separation and
+    ``fit._na_index`` the singleton groups (and rows with missing values).
+    0.70's ``dropped_row_index`` has all of them.  Callers pass data without
+    missing values (verimetrics drops and reports those rows itself), and on
+    such data both releases give the same positions.
     """
     if _new_api(fit):
         return np.array(sorted(fit.sample_info.dropped_row_index), dtype=int)
-    return np.asarray(fit.na_index).astype(int)
+    singletons = np.array(sorted(getattr(fit, "_na_index", ())), dtype=int)
+    return np.union1d(np.asarray(fit.na_index).astype(int), singletons)
 
 
 def _fitstat(fit: Any, new_name: str, old_name: str) -> float:

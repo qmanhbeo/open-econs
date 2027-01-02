@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats as _stats
 from verimetrics.errors import DataError
+from verimetrics._internal.formula import prepare_data
 
 
 def _wmean(x: np.ndarray, w: np.ndarray) -> float:
@@ -99,6 +100,7 @@ def balance(
         When ``weights`` is provided, ``SMD`` and ``Variance Ratio`` columns
         are also included.
     """
+    data = prepare_data(data)
     treatment_vals = data[treatment].unique()
     if len(treatment_vals) != 2:
         raise DataError(

@@ -43,6 +43,7 @@ from verimetrics.models.timeseries.results import (
 
 from statsmodels.tsa.ardl import ARDL, UECM, ardl_select_order as _sm_select_order
 from verimetrics.errors import SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 # PSS (2001) case -> statsmodels trend string.
@@ -96,6 +97,7 @@ def ardl_fit(
     causal : bool, default False
         If True, drop the contemporaneous regressor (lag 0).
     """
+    data = prepare_data(data)
     y = outcome
     call = _capture_call(
         y=y, exog=exog, order=order, lags=lags, trend=trend, causal=causal,
@@ -173,6 +175,7 @@ def uecm_fit(
         ``ARDL::multipliers()``); ``"statsmodels"`` returns the raw
         ``ci_params`` (opposite sign, ``y.L1`` normalized to 1.0).
     """
+    data = prepare_data(data)
     y = outcome
     call = _capture_call(
         y=y, exog=exog, order=order, lags=lags, trend=trend, causal=causal,
@@ -295,6 +298,7 @@ def ardl_select_order(
         If True, search over all lag combinations rather than only the
         symmetric grid.
     """
+    data = prepare_data(data)
     y = outcome
     call = _capture_call(
         y=y, exog=exog, maxlag=maxlag, maxorder=maxorder, trend=trend,

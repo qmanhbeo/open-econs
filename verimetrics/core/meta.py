@@ -21,6 +21,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Any
 
+from verimetrics._internal.formula import ROWS_DROPPED
+
 
 def stamp_omitted(result: Any, omitted: Sequence[str]) -> Any:
     """Record the omitted (collinear) regressors on a frozen result."""
@@ -79,7 +81,8 @@ def stamp_sample(result: Any, data: Any) -> Any:
     if nobs is None or not hasattr(data, "__len__"):
         return result
     try:
-        n_dropped = int(len(data)) - int(nobs)
+        before = int(getattr(data, "attrs", {}).get(ROWS_DROPPED, 0))
+        n_dropped = before + int(len(data)) - int(nobs)
     except (TypeError, ValueError):
         return result
     object.__setattr__(result, "n_dropped", max(n_dropped, 0))

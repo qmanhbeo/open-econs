@@ -29,6 +29,7 @@ from verimetrics._internal import errors
 from verimetrics.core.results import OrderedResult
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.errors import DataError, RowsDroppedWarning, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 def _fit_ordered(
@@ -177,12 +178,12 @@ def _fit_ordered(
     # Fitted class probabilities (in-sample).
     proba = model.predict(params, which="prob")
     fitted_probs = pd.DataFrame(
-        proba, index=X_clean.index,
+        proba, index=XX.index,
         columns=[str(c) for c in cats],
     )
     fitted_class = pd.Series(
         np.array(cats)[np.argmax(proba, axis=1)],
-        index=X_clean.index, name="predicted_class",
+        index=XX.index, name="predicted_class",
     )
 
     return stamp_omitted(OrderedResult(
@@ -341,6 +342,7 @@ def ologit(
     >>> r = vm.ologit("y ~ x1 + x2 + x3", data=df)
     >>> r.tidy(); r.cutpoints; r.predict(type="probs")
     """
+    data = prepare_data(data)
     vcov_token = resolve_vcov(
         vcov, estimator="ologit()", accepted={"iid", "HC0", "HC1", "HC2", "HC3"},
     )
@@ -384,6 +386,7 @@ def oprobit(
         Immutable result with ``.coefficients``, ``.cutpoints``, ``.tidy()``,
         ``.summary()``, ``.predict()``, and ``.margins()``.
     """
+    data = prepare_data(data)
     vcov_token = resolve_vcov(
         vcov, estimator="oprobit()", accepted={"iid", "HC0", "HC1", "HC2", "HC3"},
     )

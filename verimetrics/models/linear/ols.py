@@ -12,7 +12,8 @@ from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.core.vcov import resolve_vcov, stamp_vcov
 from verimetrics._internal.collinear import check_collinear_arg, drop_collinear
 from verimetrics.core.meta import stamp_sample, stamp_omitted
-from verimetrics.errors import DataError, RowsDroppedWarning, SpecificationError
+from verimetrics.errors import RowsDroppedWarning, SpecificationError
+from verimetrics._internal.formula import WEIGHTS, attach_weights, prepare_data
 
 
 def ols(
@@ -118,6 +119,9 @@ def ols(
     >>> result.tidy()
     >>> result.coefficients["education"]
     """
+    if weights is not None:
+        data = attach_weights(data, weights)
+    data = prepare_data(data, cluster)
     # A one-element list is one-way clustering; the multi-way path needs 2+.
     _cluster_eff = (
         cluster[0] if isinstance(cluster, (list, tuple)) and len(cluster) == 1 else cluster
@@ -216,6 +220,13 @@ def _ols_fit(
     XX, omitted = drop_collinear(XX, collinear=collinear, estimator="ols()")
     _check_collinearity(XX)
 
+    # sqrt(w), scaled so the weights average 1 as Stata's aweights do.  Every
+    # path below must use it: weighted least squares is OLS on root_w * (y, X).
+    root_w: np.ndarray | None = None
+    if weights is not None:
+        w = data.loc[XX.index, WEIGHTS].to_numpy(dtype=float)
+        root_w = np.sqrt(w / w.mean())
+
     clusters = list(cluster) if isinstance(cluster, (list, tuple)) else None
     multiway = clusters is not None and len(clusters) > 1
     use_hac = cov_type == "HAC"
@@ -238,6 +249,7 @@ def _ols_fit(
             call=call,
             rhs_formula=rhs_formula,
             stored_spec=stored_spec,
+            root_w=root_w,
         ), omitted)
 
     if multiway:
@@ -254,6 +266,7 @@ def _ols_fit(
             call=call,
             rhs_formula=rhs_formula,
             stored_spec=stored_spec,
+            root_w=root_w,
         ), omitted)
 
     return stamp_omitted(_ols_pyfixest_path(
@@ -263,7 +276,7 @@ def _ols_fit(
         data=data,
         cluster=cluster if isinstance(cluster, str) else None,
         cov_type=cov_type,
-        weights=weights,
+        root_w=root_w,
         original_n=original_n,
         dropped=dropped,
         cols_with_nas=cols_with_nas,
@@ -285,7 +298,7 @@ def _ols_pyfixest_path(
     data: pd.DataFrame,
     cluster: str | None,
     cov_type: str,
-    weights: str | np.ndarray | pd.Series | None,
+    root_w: np.ndarray | None,
     original_n: int,
     dropped: int,
     cols_with_nas: list[str],
@@ -296,6 +309,9 @@ def _ols_pyfixest_path(
 ) -> OLSResult:
     """Run OLS through pyfixest and translate to OLSResult."""
     import pyfixest as pf
+    from scipy.stats import t as t_dist
+
+    from verimetrics.core.cov import white_cov
 
     y_name = yy.columns[0] if hasattr(yy, "columns") else "y"
 
@@ -346,12 +362,10 @@ def _ols_pyfixest_path(
             work[alias.get(c, c)] = XX[c].values
         work[y_name] = yy.values.ravel()
 
-    # Merge in additional columns (cluster, weights) from data when needed.
+    # Merge in the cluster column from data when needed.
     extra_cols = []
     if isinstance(cluster, str):
         extra_cols.append(cluster)
-    if isinstance(weights, str):
-        extra_cols.append(weights)
     for c in extra_cols:
         if c not in work.columns and c in data.columns:
             work[c] = data.loc[XX.index, c].values
@@ -373,22 +387,9 @@ def _ols_pyfixest_path(
         cov_label = cov_type
 
     pf_kwargs: dict[str, Any] = {"fml": pf_fml, "data": work, "vcov": pf_vcov}
-    if weights is not None:
-        if isinstance(weights, str):
-            if weights not in data.columns:
-                raise errors.missing_column_error(weights, data.columns.tolist())
-            w_arr = work[weights].values.astype(float)
-        else:
-            w_arr = np.asarray(weights, dtype=float)
-            if len(w_arr) != original_n:
-                raise DataError(
-                    f"weights array length ({len(w_arr)}) does not match data rows ({original_n})"
-                )
-            w_arr = w_arr[XX.index]
-        if np.any(w_arr < 0):
-            raise SpecificationError("Weights must be non-negative.")
-        work["_oe_weights"] = w_arr
-        pf_kwargs["weights"] = "_oe_weights"
+    if root_w is not None:
+        work[WEIGHTS] = root_w**2
+        pf_kwargs["weights"] = WEIGHTS
 
     # pyfixest's SSC computation divides by (N - df_k), which is undefined
     # for very small datasets (N ≤ k). Fall back to statsmodels for these
@@ -447,28 +448,30 @@ def _ols_pyfixest_path(
     df_resid = max(n - k, 1)
     df_model = k - 1 if has_intercept else k
 
-    r2 = _pfc.r2(fit)
-    adj_r2 = _pfc.adj_r2(fit)
-
-    residuals = fit.resid()
-    fitted_values = fit.predict()
-    ssr = float(np.sum(residuals ** 2))
-    sst = float(np.sum((yy.values.ravel() - np.mean(yy.values.ravel())) ** 2))
-    r2_check = 1.0 - ssr / (sst + 1e-15)
-    if np.isfinite(r2_check) and 0 <= r2_check <= 1:
-        r2 = r2_check
-        adj_r2 = 1.0 - (1.0 - r2) * (n - 1) / max(df_resid, 1)
-
-    f_stat, f_pval = _compute_f_stat(fit, n, k, has_intercept=has_intercept)
-
-    llf = _compute_log_likelihood(residuals, n, k)
-    aic_val = _compute_aic(llf, k)
-    bic_val = _compute_bic(llf, k, n)
+    residuals = np.asarray(fit.resid(), dtype=float)
+    fitted_values = yy.values.ravel() - residuals
+    cov = np.asarray(_pfc.vcov(fit), dtype=float)
+    if cov_type in ("HC0", "HC2", "HC3") and not isinstance(cluster, str):
+        # pyfixest multiplies every heteroskedasticity-robust covariance by
+        # N/(N-K), as fixest does.  Only HC1 has that factor in Stata `regress`
+        # and R `sandwich`; HC2 and HC3 correct through the leverages instead.
+        # Its leverages also ignore weights.
+        scale = np.ones(n) if root_w is None else root_w
+        cov = white_cov(XX.values.astype(float) * scale[:, None], residuals * scale, cov_type)
+        se_arr = errors.se_from_vcov(cov, "ols()")
+        t_arr = coef_arr / se_arr
+        p_arr = 2.0 * t_dist.sf(np.abs(t_arr), df_resid)
+        half = t_dist.ppf(0.975, df_resid) * se_arr
+        conf_arr = np.column_stack([coef_arr - half, coef_arr + half])
+    stats = _fit_statistics(
+        yy.values.ravel(), residuals, k, has_intercept=has_intercept, root_w=root_w,
+    )
+    f_stat, f_pval = _compute_f_stat(coef_arr, cov, n, has_intercept=has_intercept)
 
     condition_number = float(np.linalg.cond(XX.values)) if XX.shape[1] > 0 else 0.0
 
     _cov = pd.DataFrame(
-        _pfc.vcov(fit),
+        cov,
         index=all_columns,
         columns=all_columns,
     )
@@ -485,14 +488,14 @@ def _ols_pyfixest_path(
         t_stats=pd.Series(t_arr, index=all_columns),
         p_values=pd.Series(p_arr, index=all_columns),
         conf_int=pd.DataFrame({"lower": conf_arr[:, 0], "upper": conf_arr[:, 1]}, index=all_columns),
-        r_squared=r2,
-        adj_r_squared=adj_r2,
+        r_squared=stats["r2"],
+        adj_r_squared=stats["adj_r2"],
         f_statistic=f_stat,
         f_p_value=f_pval,
-        rsd=float(np.sqrt(ssr / max(df_resid, 1))),
-        llf=llf,
-        aic=aic_val,
-        bic=bic_val,
+        rsd=stats["rsd"],
+        llf=stats["llf"],
+        aic=stats["aic"],
+        bic=stats["bic"],
         fitted=pd.Series(fitted_values, index=XX.index, name="fitted"),
         residuals=pd.Series(residuals, index=XX.index, name="residuals"),
         call=call,
@@ -618,6 +621,7 @@ def _ols_hac_path(
     call: dict[str, Any],
     rhs_formula: str,
     stored_spec: Any,
+    root_w: np.ndarray | None = None,
 ) -> OLSResult:
     """Run OLS HAC via statsmodels/newey_west_cov (retained from original)."""
     import statsmodels.api as sm
@@ -627,7 +631,9 @@ def _ols_hac_path(
     if lags is None:
         raise SpecificationError("Newey-West HAC requires `lags` (e.g. lags=1).")
 
-    fitted = sm.OLS(y_arr, XX.values).fit(cov_type="nonrobust")
+    scale = np.ones(len(y_arr)) if root_w is None else root_w
+    X_fit = XX.values * scale[:, None]
+    fitted = sm.OLS(y_arr * scale, X_fit).fit(cov_type="nonrobust")
     coef_arr = fitted.params
 
     from verimetrics.core.cov import newey_west_cov, _as_int_labels
@@ -635,7 +641,7 @@ def _ols_hac_path(
     time_arr = data.loc[XX.index, time].values if time else None
     cl = _as_int_labels(data.loc[XX.index, cluster].values) if isinstance(cluster, str) else None
     V = newey_west_cov(
-        XX.values, fitted.resid, max_lags=lags,
+        X_fit, fitted.resid, max_lags=lags,
         time_index=time_arr, cluster=cl,
         adjust=hac_adjust,
     )
@@ -652,15 +658,16 @@ def _ols_hac_path(
         {"lower": conf_arr[:, 0], "upper": conf_arr[:, 1]},
         index=XX.columns,
     )
-    fitted_values = pd.Series(fitted.fittedvalues, index=XX.index, name="fitted")
-    residuals = pd.Series(fitted.resid, index=XX.index, name="residuals")
+    fitted_values = pd.Series(fitted.fittedvalues / scale, index=XX.index, name="fitted")
+    residuals = pd.Series(fitted.resid / scale, index=XX.index, name="residuals")
 
     n = int(fitted.nobs)
     k = XX.shape[1]
     df_resid = max(n - k, 1)
 
-    f_stat = _safe_fvalue(fitted)
-    f_pval = _safe_f_pvalue(fitted)
+    stats = _fit_statistics(
+        y_arr, fitted.resid / scale, k, has_intercept="Intercept" in XX.columns, root_w=root_w,
+    )
 
     condition_number = float(np.linalg.cond(XX.values)) if XX.shape[1] > 0 else 0.0
 
@@ -669,21 +676,21 @@ def _ols_hac_path(
         rhs_formula=rhs_formula,
         nobs=n,
         df_resid=df_resid,
-        df_model=int(fitted.df_model),
+        df_model=k - 1 if "Intercept" in XX.columns else k,
         cov_type=cov_label,
         coefficients=pd.Series(coef_arr, index=XX.columns),
         std_errors=pd.Series(se_arr, index=XX.columns),
         t_stats=pd.Series(t_arr, index=XX.columns),
         p_values=pd.Series(p_arr, index=XX.columns),
         conf_int=conf_int,
-        r_squared=float(fitted.rsquared),
-        adj_r_squared=float(fitted.rsquared_adj),
-        f_statistic=f_stat,
-        f_p_value=f_pval,
-        rsd=float(np.sqrt(fitted.mse_resid)),
-        llf=_safe_llf(fitted),
-        aic=_safe_aic(fitted),
-        bic=_safe_bic(fitted),
+        r_squared=stats["r2"],
+        adj_r_squared=stats["adj_r2"],
+        f_statistic=stats["f"],
+        f_p_value=stats["f_p"],
+        rsd=stats["rsd"],
+        llf=stats["llf"],
+        aic=stats["aic"],
+        bic=stats["bic"],
         fitted=fitted_values,
         residuals=residuals,
         call=call,
@@ -713,6 +720,7 @@ def _ols_multiway_cluster_path(
     call: dict[str, Any],
     rhs_formula: str,
     stored_spec: Any,
+    root_w: np.ndarray | None = None,
 ) -> OLSResult:
     """Run OLS with multi-way clustering via Cameron-Gelbach-Miller (2011)."""
     import statsmodels.api as sm
@@ -720,11 +728,13 @@ def _ols_multiway_cluster_path(
 
     y_arr = yy.values.ravel()
 
-    fitted = sm.OLS(y_arr, XX.values).fit(cov_type="nonrobust")
+    scale = np.ones(len(y_arr)) if root_w is None else root_w
+    X_fit = XX.values * scale[:, None]
+    fitted = sm.OLS(y_arr * scale, X_fit).fit(cov_type="nonrobust")
     coef_arr = fitted.params
 
     groups = [_as_int_labels(data.loc[XX.index, c].values) for c in clusters]
-    V = multiway_cluster_cov(XX.values, fitted.resid, groups)
+    V = multiway_cluster_cov(X_fit, fitted.resid, groups)
     se_arr = errors.se_from_vcov(V, "ols()")
     cov_label = "cluster(" + ", ".join(clusters) + ")"
     t_arr = np.where(se_arr > 0, coef_arr / se_arr, np.nan)
@@ -738,15 +748,16 @@ def _ols_multiway_cluster_path(
         {"lower": conf_arr[:, 0], "upper": conf_arr[:, 1]},
         index=XX.columns,
     )
-    fitted_values = pd.Series(fitted.fittedvalues, index=XX.index, name="fitted")
-    residuals = pd.Series(fitted.resid, index=XX.index, name="residuals")
+    fitted_values = pd.Series(fitted.fittedvalues / scale, index=XX.index, name="fitted")
+    residuals = pd.Series(fitted.resid / scale, index=XX.index, name="residuals")
 
     n = int(fitted.nobs)
     k = XX.shape[1]
     df_resid = max(n - k, 1)
 
-    f_stat = _safe_fvalue(fitted)
-    f_pval = _safe_f_pvalue(fitted)
+    stats = _fit_statistics(
+        y_arr, fitted.resid / scale, k, has_intercept="Intercept" in XX.columns, root_w=root_w,
+    )
 
     condition_number = float(np.linalg.cond(XX.values)) if XX.shape[1] > 0 else 0.0
 
@@ -755,21 +766,21 @@ def _ols_multiway_cluster_path(
         rhs_formula=rhs_formula,
         nobs=n,
         df_resid=df_resid,
-        df_model=int(fitted.df_model),
+        df_model=k - 1 if "Intercept" in XX.columns else k,
         cov_type=cov_label,
         coefficients=pd.Series(coef_arr, index=XX.columns),
         std_errors=pd.Series(se_arr, index=XX.columns),
         t_stats=pd.Series(t_arr, index=XX.columns),
         p_values=pd.Series(p_arr, index=XX.columns),
         conf_int=conf_int,
-        r_squared=float(fitted.rsquared),
-        adj_r_squared=float(fitted.rsquared_adj),
-        f_statistic=f_stat,
-        f_p_value=f_pval,
-        rsd=float(np.sqrt(fitted.mse_resid)),
-        llf=_safe_llf(fitted),
-        aic=_safe_aic(fitted),
-        bic=_safe_bic(fitted),
+        r_squared=stats["r2"],
+        adj_r_squared=stats["adj_r2"],
+        f_statistic=stats["f"],
+        f_p_value=stats["f_p"],
+        rsd=stats["rsd"],
+        llf=stats["llf"],
+        aic=stats["aic"],
+        bic=stats["bic"],
         fitted=fitted_values,
         residuals=residuals,
         call=call,
@@ -786,10 +797,62 @@ def _ols_multiway_cluster_path(
     return result
 
 
-def _compute_f_stat(
-    fit: Any,
-    n: int,
+def _fit_statistics(
+    y: np.ndarray,
+    resid: np.ndarray,
     k: int,
+    *,
+    has_intercept: bool,
+    root_w: np.ndarray | None = None,
+) -> dict[str, float]:
+    """R-squared, root MSE, F, log-likelihood, AIC and BIC of a linear fit.
+
+    *y* and *resid* are on the original scale; *root_w* is the square root of
+    weights that average 1.  As in Stata ``regress`` and R ``summary.lm``:
+
+    - with weights, sums of squares and the mean of y are weighted;
+    - without an intercept, total sum of squares is taken around 0, not around
+      the mean, so R-squared cannot be negative;
+    - ``f`` is the classical F test of all slopes (of every coefficient when
+      there is no intercept).
+
+    The weighted log-likelihood follows R ``logLik.lm``.
+    """
+    from scipy.stats import f as f_dist
+
+    n = len(y)
+    w = np.ones(n) if root_w is None else root_w**2
+    ssr = float(np.sum(w * resid**2))
+    center = float(np.average(y, weights=w)) if has_intercept else 0.0
+    sst = float(np.sum(w * (y - center) ** 2))
+    df_resid = max(n - k, 1)
+    q = k - int(has_intercept)
+    r2 = 1.0 - ssr / sst if sst > 0 else float("nan")
+    f = f_p = float("nan")
+    if q > 0 and ssr > 0:
+        f = (sst - ssr) / q / (ssr / df_resid)
+        f_p = float(f_dist.sf(f, q, df_resid))
+    llf = (
+        0.5 * (float(np.sum(np.log(w))) - n * (np.log(2 * np.pi) + 1 + np.log(ssr / n)))
+        if ssr > 0 else float("nan")
+    )
+    return {
+        "r2": r2,
+        "adj_r2": 1.0 - (1.0 - r2) * (n - int(has_intercept)) / df_resid,
+        "f": f,
+        "f_p": f_p,
+        "rsd": float(np.sqrt(ssr / df_resid)),
+        "llf": float(llf),
+        "aic": _compute_aic(llf, k),
+        "bic": _compute_bic(llf, k, n),
+    }
+
+
+def _compute_f_stat(
+    b: np.ndarray,
+    V: np.ndarray,
+    n: int,
+    *,
     has_intercept: bool,
 ) -> tuple[float, float]:
     """Compute Wald F-statistic and its p-value using the model's VCE.
@@ -817,11 +880,9 @@ def _compute_f_stat(
     try:
         from scipy.stats import f as _f_dist
 
-        b = fit.coef().values
-        V = _pfc.vcov(fit)
         k_total = len(b)
 
-        if k_total <= 1:
+        if k_total <= int(has_intercept):
             return float("nan"), float("nan")
 
         # R selects slope coefficients: skip index 0 (intercept) if present.
@@ -845,19 +906,6 @@ def _compute_f_stat(
         return float(f_stat), f_pval
     except Exception:
         return float("nan"), float("nan")
-
-
-def _compute_log_likelihood(residuals: np.ndarray, n: int, k: int) -> float:
-    """Compute log-likelihood for OLS from residuals."""
-    try:
-        ssr = float(np.sum(residuals ** 2))
-        sigma2 = ssr / n
-        if sigma2 <= 0:
-            return float("nan")
-        llf = -n / 2.0 * (np.log(2 * np.pi) + np.log(sigma2) + 1)
-        return float(llf)
-    except Exception:
-        return float("nan")
 
 
 def _compute_aic(llf: float, k: int) -> float:

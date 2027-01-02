@@ -1,0 +1,61 @@
+table,row,column,statistic,published,verimetrics,status
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,1,coefficient,-0.746,-0.746030,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,1,standard error,0.068,0.068039,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,2,coefficient,-0.610,-0.610435,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,2,standard error,0.094,0.094031,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,3,coefficient,-0.538,-0.537642,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,3,standard error,0.091,0.090905,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,4,coefficient,-0.508,-0.507971,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,4,standard error,0.081,0.081162,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,5,coefficient,-0.562,-0.562462,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,5,standard error,0.096,0.096260,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,6,coefficient,-0.596,-0.596360,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Imports from China per worker,6,standard error,0.099,0.098774,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment in manufacturing,2,coefficient,-0.035,-0.035478,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment in manufacturing,2,standard error,0.022,0.021796,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment in manufacturing,3,coefficient,-0.052,-0.052147,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment in manufacturing,3,standard error,0.020,0.020062,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment in manufacturing,4,coefficient,-0.061,-0.061327,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment in manufacturing,4,standard error,0.017,0.016966,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment in manufacturing,5,coefficient,-0.056,-0.056296,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment in manufacturing,5,standard error,0.016,0.016428,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment in manufacturing,6,coefficient,-0.040,-0.040219,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment in manufacturing,6,standard error,0.013,0.013142,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% college-educated,4,coefficient,-0.008,-0.008222,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% college-educated,4,standard error,0.016,0.016464,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% college-educated,6,coefficient,0.013,0.013140,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% college-educated,6,standard error,0.012,0.012196,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% foreign-born,4,coefficient,-0.007,-0.007106,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% foreign-born,4,standard error,0.008,0.007843,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% foreign-born,6,coefficient,0.030,0.030378,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% foreign-born,6,standard error,0.011,0.010842,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment among women,4,coefficient,-0.054,-0.054137,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment among women,4,standard error,0.025,0.024784,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment among women,6,coefficient,-0.006,-0.005860,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% employment among women,6,standard error,0.024,0.024468,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% in routine occupations,5,coefficient,-0.230,-0.230129,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% in routine occupations,5,standard error,0.063,0.062581,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% in routine occupations,6,coefficient,-0.245,-0.244890,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",% in routine occupations,6,standard error,0.064,0.063747,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Offshorability index,5,coefficient,0.244,0.244016,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Offshorability index,5,standard error,0.252,0.251966,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Offshorability index,6,coefficient,-0.059,-0.059031,match
+"Table 3, panel I: 2SLS, change in manufacturing employment share",Offshorability index,6,standard error,0.237,0.236974,match
+"Table 3, panel II: first stage",Chinese exports to other countries,1,coefficient,0.792,0.791647,match
+"Table 3, panel II: first stage",Chinese exports to other countries,1,standard error,0.079,0.078748,match
+"Table 3, panel II: first stage",Chinese exports to other countries,2,coefficient,0.664,0.663699,match
+"Table 3, panel II: first stage",Chinese exports to other countries,2,standard error,0.086,0.086423,match
+"Table 3, panel II: first stage",Chinese exports to other countries,3,coefficient,0.652,0.651780,match
+"Table 3, panel II: first stage",Chinese exports to other countries,3,standard error,0.090,0.090384,match
+"Table 3, panel II: first stage",Chinese exports to other countries,4,coefficient,0.635,0.634553,match
+"Table 3, panel II: first stage",Chinese exports to other countries,4,standard error,0.090,0.089647,match
+"Table 3, panel II: first stage",Chinese exports to other countries,5,coefficient,0.638,0.638030,match
+"Table 3, panel II: first stage",Chinese exports to other countries,5,standard error,0.087,0.086616,match
+"Table 3, panel II: first stage",Chinese exports to other countries,6,coefficient,0.631,0.631041,match
+"Table 3, panel II: first stage",Chinese exports to other countries,6,standard error,0.087,0.087007,match
+"Table 3, panel II: first stage",R-squared,1,coefficient,0.54,0.543587,match
+"Table 3, panel II: first stage",R-squared,2,coefficient,0.57,0.572860,match
+"Table 3, panel II: first stage",R-squared,3,coefficient,0.58,0.578895,match
+"Table 3, panel II: first stage",R-squared,4,coefficient,0.58,0.584614,match
+"Table 3, panel II: first stage",R-squared,5,coefficient,0.58,0.583316,match
+"Table 3, panel II: first stage",R-squared,6,coefficient,0.58,0.584847,match

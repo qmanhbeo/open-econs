@@ -31,6 +31,7 @@ from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.core.base import BaseModel
 from verimetrics.core.tidy import stata_table
 from verimetrics.errors import DataError
+from verimetrics._internal.formula import prepare_data
 
 
 class GardnerResult(BaseModel):
@@ -256,6 +257,7 @@ def did_gardner(
     Gardner, John. 2022. "Two-Stage Differences in Differences."
     arXiv:2207.05943. Working paper.
     """
+    data = prepare_data(data, cluster)
     y = outcome
     call = _capture_call(
         y=y,

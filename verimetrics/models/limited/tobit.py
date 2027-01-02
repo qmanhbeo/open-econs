@@ -36,6 +36,7 @@ from verimetrics._internal import errors
 from verimetrics.core.results import TobitResult
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.errors import RowsDroppedWarning, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 def tobit(
@@ -96,6 +97,7 @@ def tobit(
     >>> r.predict(type="ystar")      # E[y* | x] (latent)
     >>> r.predict(type="pr_gt0")     # P(y > 0 | x)
     """
+    data = prepare_data(data, cluster)
     _cluster_eff = cluster
     vcov_token = resolve_vcov(
         vcov, estimator="tobit()", cluster=cluster,
@@ -193,7 +195,7 @@ def _tobit_fit(
         for c in cluster_cols:
             if c not in data.columns:
                 raise errors.missing_column_error(c, data.columns.tolist())
-        cluster_data = data[cluster_cols].reset_index(drop=True)
+        cluster_data = data.loc[yy.index, cluster_cols].reset_index(drop=True)
     else:
         cluster_data = None
 
@@ -296,9 +298,9 @@ def _tobit_fit(
     # P(y > left) = 1 - Phi_L  (probability of being uncensored on the left)
     pr_gt0 = 1.0 - Phi_L
 
-    fitted_ystar = pd.Series(xb, index=X.index, name="fitted_ystar")
-    fitted_y = pd.Series(e_y, index=X.index, name="fitted_y")
-    fitted_pr = pd.Series(pr_gt0, index=X.index, name="pr_gt0")
+    fitted_ystar = pd.Series(xb, index=yy.index, name="fitted_ystar")
+    fitted_y = pd.Series(e_y, index=yy.index, name="fitted_y")
+    fitted_pr = pd.Series(pr_gt0, index=yy.index, name="pr_gt0")
 
     df_model = k
     df_resid = n - k - 1

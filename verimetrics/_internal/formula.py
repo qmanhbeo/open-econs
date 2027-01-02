@@ -1,8 +1,9 @@
 import warnings
 
+import numpy as np
 import pandas as pd
 from formulaic import Formula
-from verimetrics.errors import RowsDroppedWarning
+from verimetrics.errors import DataError, RowsDroppedWarning, SpecificationError
 
 from verimetrics._internal.errors import (
     empty_data_error,
@@ -46,3 +47,84 @@ def _find_missing_cols(formula: str, data: pd.DataFrame) -> list[str]:
     f = Formula(formula)
     vars_needed: set[str] = {str(v) for v in f.required_variables}
     return sorted(v for v in vars_needed if data[v].isna().any())
+
+def prepare_data(data: pd.DataFrame, cluster: object = None) -> pd.DataFrame:
+    """Checks every estimator applies to *data* before reading the formula.
+
+    1. **Row labels must identify rows.**  ``pd.concat([before, after])``
+       repeats the labels of its parts, and the estimators align the estimation
+       sample with the data by label.  Data with repeated labels is renumbered
+       0..N-1; residuals and fitted values then carry the row number.
+    2. **Rows with a missing cluster identifier are dropped**, with a warning,
+       as Stata's ``vce(cluster)`` does (``markout`` on the cluster variable).
+       Their number is kept in ``attrs`` so ``n_dropped`` counts them.
+
+    The caller's frame is never modified.
+    """
+    if not isinstance(data, pd.DataFrame):
+        return data
+    if not data.index.is_unique:
+        data = data.reset_index(drop=True)
+    if cluster is None:
+        return data
+    names = [cluster] if isinstance(cluster, str) else cluster
+    if not isinstance(names, (list, tuple)):
+        return data
+    cols = [c for c in names if isinstance(c, str) and c in data.columns]
+    missing = data[cols].isna().any(axis=1).to_numpy()
+    k = int(missing.sum())
+    if k == 0 or k == len(data):
+        return data
+    warnings.warn(
+        rows_dropped_warning(k, len(data), [c for c in cols if data[c].isna().any()]),
+        RowsDroppedWarning,
+        stacklevel=3,
+    )
+    data = data.loc[~missing]
+    data.attrs = {**data.attrs, ROWS_DROPPED: k + int(data.attrs.get(ROWS_DROPPED, 0))}
+    return data
+
+
+#: ``DataFrame.attrs`` key for rows removed before the formula is evaluated.
+ROWS_DROPPED = "_verimetrics_rows_dropped"
+
+
+#: Column that carries the weights from the public function to the fit.
+WEIGHTS = "_verimetrics_weights"
+
+
+def attach_weights(
+    data: pd.DataFrame, weights: str | np.ndarray | pd.Series,
+) -> pd.DataFrame:
+    """Validate analytic *weights* and store them as a column of *data*.
+
+    Rows with a zero or missing weight are dropped with a warning, as in Stata.
+    """
+    if isinstance(weights, str):
+        if weights not in data.columns:
+            raise missing_column_error(weights, data.columns.tolist())
+        values = pd.to_numeric(data[weights]).to_numpy(dtype=float, na_value=np.nan)
+        name = weights
+    else:
+        values = np.asarray(weights, dtype=float).ravel()
+        name = "weights"
+        if len(values) != len(data):
+            raise SpecificationError(
+                f"weights array length ({len(values)}) does not match data rows ({len(data)})"
+            )
+    if np.any(values < 0) or np.any(np.isinf(values)):
+        raise SpecificationError("Weights must be finite and non-negative.")
+    keep = values > 0  # False for missing too
+    if not keep.any():
+        raise DataError("Every weight is zero or missing.")
+    out = data.assign(**{WEIGHTS: values})
+    if not keep.all():
+        warnings.warn(
+            f"Dropped {int((~keep).sum())} of {len(data)} rows with a zero or "
+            f"missing weight in '{name}'.",
+            RowsDroppedWarning,
+            stacklevel=3,
+        )
+        out = out.loc[keep]
+        out.attrs = {**data.attrs, ROWS_DROPPED: int((~keep).sum())}
+    return out

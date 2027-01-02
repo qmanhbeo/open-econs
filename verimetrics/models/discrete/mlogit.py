@@ -13,6 +13,7 @@ from verimetrics.core.meta import stamp_sample, stamp_omitted
 from verimetrics.core.results import MultinomialResult
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.errors import DataError, RowsDroppedWarning, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 def mlogit(
@@ -78,6 +79,7 @@ def mlogit(
     >>> r.margins()[2]          # AMEs for outcome 2
     >>> r.predict()             # (n, K) probability DataFrame
     """
+    data = prepare_data(data, cluster)
     _cluster_eff = cluster
     vcov_token = resolve_vcov(
         vcov, estimator="mlogit()", cluster=cluster,
@@ -144,6 +146,8 @@ def _mlogit_fit(
     y_aligned = y_full.loc[XX.index]
     valid = y_aligned.notna().to_numpy()
     XX = XX.loc[valid]
+    # Labels of the estimation sample, for everything aligned with `data` later.
+    sample_index = XX.index
     y_series = y_aligned.loc[valid].reset_index(drop=True)
     XX = XX.reset_index(drop=True)
 
@@ -187,7 +191,7 @@ def _mlogit_fit(
     if cluster is not None:
         if cluster not in data.columns:
             raise errors.cluster_column_error(cluster, data.columns.tolist())
-        cluster_arr = data[cluster].loc[XX.index].loc[valid].to_numpy()
+        cluster_arr = data.loc[sample_index, cluster].to_numpy()
 
     if XX.shape[0] < XX.shape[1]:
         raise errors.too_few_observations_error(*XX.shape)
@@ -234,7 +238,7 @@ def _mlogit_fit(
     proba = fitted.predict(XX.values)
     fitted_df = pd.DataFrame(
         proba,
-        index=XX.index,
+        index=sample_index,
         columns=[str(c) for c in ordered],
     )
 

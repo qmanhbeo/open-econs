@@ -45,6 +45,7 @@ from verimetrics._internal import errors
 from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.core.results import SynthResult
 from verimetrics.errors import DataError, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 def synth(
@@ -119,6 +120,7 @@ def synth(
     closely with R; ``V`` itself may differ slightly due to nonconvex optimizer
     paths and is reported honestly rather than forced to match.
     """
+    data = prepare_data(data)
     if not isinstance(data, pd.DataFrame):
         raise TypeError("data must be a pandas DataFrame.")
 

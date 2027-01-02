@@ -1,5 +1,44 @@
 # Changelog
 
+## [Unreleased]
+
+Fixes found by replicating Card and Krueger (1994) and Autor, Dorn and Hanson
+(2013). **Several change results without an error having been shown before.**
+
+### Fixed: wrong results
+
+- **`ols` ignored `weights=` with `vcov="HAC"` and with two-way clustering.**
+  Coefficients and standard errors were the unweighted ones.
+- **`ols` reported wrong fit statistics** with weights or without an intercept:
+  R-squared, adjusted R-squared, root MSE, log-likelihood, AIC and BIC.
+  R-squared without an intercept could be negative. They now follow Stata
+  `regress` and R `summary.lm`. Coefficients were not affected.
+- **`ols` standard errors with `vcov="HC0"`, `"HC2"` and `"HC3"`** carried an
+  extra N/(N-K) factor that Stata `vce(hc2)`, R `sandwich` and `did` do not
+  have, and with weights used the wrong leverages. The default, HC1, was right.
+- **`mlogit(cluster=)` with missing data** gave rows another row's cluster.
+- **Rows with a missing cluster identifier** were kept as if they had one by
+  `mlogit`, `tobit`, `gmm`, `did` and others, and crashed `ols`, `fe` and `iv`.
+  Every estimator now drops them with a warning, as Stata does.
+
+### Fixed: crashes and labels
+
+- **Repeated row labels**, as `pd.concat([before, after])` makes, crashed most
+  estimators when data was missing or clusters were used.
+- `tobit(cluster=)` crashed when data was missing.
+- `poisson` crashed with pyfixest 0.60 when a fixed-effect group had a single
+  observation.
+- `ols` crashed when a weight was zero. Zero and missing weights are now dropped
+  with a warning, as in Stata.
+- Fitted values of `tobit`, `ologit`, `oprobit`, `mlogit`, `nbreg` and
+  `robust_reg` are labelled with the data's row labels, not 0, 1, 2, ...
+
+### Added
+
+- **`iv(weights=)`**: weighted 2SLS, as Stata `ivregress 2sls [aw=w]` and R
+  `ivreg(weights=)`. Not available together with fixed effects yet.
+- **Three more [paper replications](replication/README.md).**
+
 ## [2.0.2] - 2027-01-02
 
 Fixes wrong results in `iv` and `gmm`. **If you use either, upgrade and
