@@ -423,9 +423,9 @@ def _newton_polish(
             up[j] += h
             dn[j] -= h
             hess[:, j] = (grad(up) - grad(dn)) / (2 * h)
-        hess = 0.5 * (hess + hess.T)
+        sym = 0.5 * (hess + hess.T)
         try:
-            step = np.linalg.solve(hess, g)
+            step = np.linalg.solve(sym, g)
         except np.linalg.LinAlgError:
             break
         t = 1.0
