@@ -202,17 +202,43 @@ def write_results(published, estimates, notes):
     print(f"Saved to {results}")
 
 
+def manuscript_tables(within_fits, gmm_fits):
+    """Table 2 as a reader would put it in a paper, built with vm.etable, in
+    LaTeX: the within columns and the GMM columns in one file each (their lag
+    terms have different names, so etable cannot share rows between them).
+    etable shows coefficients and standard statistics only, so the long-run
+    effects and tests of the printed table are not in these files."""
+    words = ("first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth")
+    labels = {"dem": "Democracy",
+              **{f"L{k}": f"Log GDP, {w} lag" for k, w in enumerate(words, start=1)},
+              **{f"L{k}.y": f"Log GDP, {w} lag" for k, w in enumerate(words, start=1)}}
+    results = Path(__file__).resolve().parent / "results"
+    for name, fits, lag_term, title in (
+            ("within", within_fits, "L{k}", "within estimates, columns (1)-(4)"),
+            ("gmm", gmm_fits, "L{k}.y", "Arellano-Bond GMM, columns (5)-(8)")):
+        keep = ["dem", *[lag_term.format(k=k) for k in range(1, 5)]]
+        table = vm.etable(fits, names=[f"({c})" for c in (range(1, 5) if name == "within"
+                                                           else range(5, 9))],
+                          keep=keep, labels=labels, digits=3, stats=("nobs", "vcov"))
+        (results / f"table2_{name}.tex").write_text(
+            table.to_latex(caption=f"Table 2, effect of democracy on GDP per capita: {title}",
+                           label=f"tab:anrr2_{name}") + "\n", encoding="utf-8")
+
+
 def main():
     df = load_data()
     estimates = {}
+    within_fits, gmm_fits = [], []
     for i, p in enumerate(LAGS, start=1):
         fit, lags, countries = within(df, p)
+        within_fits.append(fit)
         # Joint tests as Stata's test does them: F after the within estimator ...
         cells = {**column(fit, lags, lambda w: f_dist.sf(w / 4, 4, countries - 1)),
                  "Countries": (countries,)}
         estimates.update({(TABLE_2, row, i): cell for row, cell in cells.items()})
 
         fit, lags = arellano_bond(df, p)
+        gmm_fits.append(fit)
         # ... and chi-squared after GMM.
         cells = {**column(fit, lags, lambda w: chi2.sf(w, 4)), "Countries": (fit.n_entities,),
                  "AR(2) test, p-value": (fit.ar2_pvalue,)}
@@ -224,6 +250,7 @@ def main():
         "correlation within countries. Standard errors of the long-run effect, the effect "
         "after 25 years and persistence use the delta method."]
     write_results(PUBLISHED, estimates, notes)
+    manuscript_tables(within_fits, gmm_fits)
 
 
 if __name__ == "__main__":
