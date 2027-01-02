@@ -23,6 +23,8 @@ from __future__ import annotations
 
 import warnings
 
+from typing import Any
+
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
@@ -239,7 +241,7 @@ def _tobit_fit(
         neg_loglik, fit1.x, method="L-BFGS-B",
         options={"gtol": 1e-12, "ftol": 1e-14, "maxiter": 10000},
     )
-    params = polished.x
+    params = _newton_polish(y.values, Xv, polished.x, left_lim, right_lim, neg_loglik)
     beta = params[:k]
     lsig = params[k]
     sigma = float(np.exp(lsig))
@@ -382,6 +384,62 @@ def _inv_mills(z: np.ndarray) -> np.ndarray:
     cdf = norm.cdf(z)
     denom = np.clip(1.0 - cdf, 1e-300, None)
     return pdf / denom
+
+
+def _newton_polish(
+    y: np.ndarray,
+    Xv: np.ndarray,
+    params: np.ndarray,
+    left_lim: float,
+    right_lim: float,
+    neg_loglik: Any,
+) -> np.ndarray:
+    """Newton steps from the quasi-Newton solution, with the analytic score.
+
+    The quasi-Newton passes use finite-difference gradients, which are only
+    accurate to about 1e-8 of the log-likelihood; along a flat direction
+    (an intercept next to large regressors) they stop 1e-5 or more away from
+    the maximum. Newton steps with the exact score (and a Hessian from
+    differencing that score) land on it. Works on ``(beta, sigma)``;
+    *params* and the return value are ``(beta, log sigma)``.
+    """
+    k = Xv.shape[1]
+    p = np.concatenate([params[:k], [np.exp(params[k])]])
+
+    def grad(q: np.ndarray) -> np.ndarray:
+        return _tobit_scores(y, Xv, q[:k], float(q[k]), left_lim, right_lim).sum(axis=0)
+
+    def nll(q: np.ndarray) -> float:
+        return float(neg_loglik(np.concatenate([q[:k], [np.log(q[k])]])))
+
+    f = nll(p)
+    for _ in range(100):
+        g = grad(p)
+        m = len(p)
+        hess = np.empty((m, m))
+        for j in range(m):
+            h = 1e-6 * max(1.0, abs(p[j]))
+            up, dn = p.copy(), p.copy()
+            up[j] += h
+            dn[j] -= h
+            hess[:, j] = (grad(up) - grad(dn)) / (2 * h)
+        hess = 0.5 * (hess + hess.T)
+        try:
+            step = np.linalg.solve(hess, g)
+        except np.linalg.LinAlgError:
+            break
+        t = 1.0
+        while t > 1e-8:
+            cand = p - t * step
+            if cand[k] > 0 and nll(cand) <= f + 1e-12 * max(1.0, abs(f)):
+                break
+            t /= 2
+        else:
+            break
+        p, f = cand, nll(cand)
+        if np.max(np.abs(t * step) / (1.0 + np.abs(p))) < 1e-12:
+            break
+    return np.concatenate([p[:k], [np.log(p[k])]])
 
 
 def _oim_cov(
