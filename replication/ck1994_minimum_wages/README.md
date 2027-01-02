@@ -6,6 +6,8 @@ Jersey and Pennsylvania*, American Economic Review 84(4), 772-793.
 - **Code:** [replicate.py](replicate.py)
 - **Results:** [results/tables.md](results/tables.md), and every number at full
   precision in [results/comparison.csv](results/comparison.csv)
+- **Table for a paper:** [Table 4](results/table4.tex) built with `vm.etable`,
+  in LaTeX. Table 3 is a table of means, which `etable` does not make.
 
 The difference-in-differences:
 
