@@ -319,3 +319,25 @@ print(result.summary())
 - Roodman, D. (2009). How to Do xtabond2: An Introduction to Difference and System GMM in Stata. *Stata Journal*, 9(1), 86–136.
 - Stock, J. H., & Yogo, M. (2005). Testing for Weak Instruments in Linear IV Regression. In D. W. K. Andrews & J. H. Stock (Eds.), *Identification and Inference for Econometric Models: Essays in Honor of Thomas J. Rothenberg* (pp. 80–108). Cambridge University Press.
 - Windmeijer, F. (2005). A Finite Sample Correction for the Variance of Linear Efficient Two-Step GMM Estimators. *Journal of Econometrics*, 126(1), 25–51.
+
+## Several treated cohorts (multi-cohort review, January 2027)
+
+Every did_cs parity fixture (R and Stata) has one treated cohort and
+never-treated controls, so each ATT(g,t) cell holds every unit. Replicating
+the did package's `mpdta` example (three cohorts) showed that most of what
+depends on several cohorts was wrong. Reference for the fixes: R `did`
+(bcallaway11/did, commit 9ead26b, `R/att_gt.R`, `R/compute.aggte.R`),
+transcribed in base R in `tests/r/generate-fixtures/did_cs_multi.R`.
+
+### Cell standard errors: the N / N_cell factor
+
+R's `att_gt` turns each cell's influence function (normalized by the cell's
+`N_cell` units) into a full-sample one by multiplying it by `N / N_cell` for the
+cell's units and setting it to 0 for the others; then
+`SE = sqrt(mean(IF^2) / N) = sqrt(sum(IF_cell^2)) / N_cell`, the cell's own
+standard error. verimetrics filled 0 outside the cell without the factor and
+centred on the sample mean, which adds a term and shrinks the rest whenever
+`N_cell < N`. With clusters other than the unit, R sums the influence function
+within clusters (`getSE`); the dripw cells ignored `cluster=`. Fixed
+(`_full_sample_rif`, `_if_se`); test
+`test_dripw_cell_se_does_not_depend_on_other_cohorts`.

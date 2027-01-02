@@ -399,6 +399,42 @@ def _first_treat_period(treat: pd.Series, time: pd.Series, entity: pd.Series) ->
     return out.reindex(entity.values)
 
 
+def _full_sample_rif(
+    if_cell: np.ndarray, cell_ids: np.ndarray, att: float, all_entities: np.ndarray,
+) -> pd.Series:
+    """Full-sample RIF of one ATT(g,t) cell, as R ``did::att_gt`` builds it.
+
+    ``if_cell`` is the influence function on the cell's own units (mean zero,
+    normalized by the cell size ``N_cell``).  R rescales it to the whole sample
+    of ``N`` units: ``IF_i * N / N_cell`` for the cell's units and 0 for every
+    other unit, so that ``SE = sqrt(mean(IF**2) / N)`` equals the cell's own
+    ``sqrt(sum(IF_cell**2)) / N_cell``.  The stored RIF adds the ATT back, so
+    ``RIF - ATT`` is that influence function and ``mean(RIF) = ATT``.
+
+    Earlier versions filled 0 outside the cell without the ``N / N_cell``
+    factor and centred on the sample mean, which is right only when the cell
+    holds every unit (one treated cohort, never-treated controls, as in the
+    parity fixtures); with several cohorts the standard errors were off.
+    """
+    n_full = len(all_entities)
+    f = pd.Series(np.asarray(if_cell, dtype=float) * (n_full / len(cell_ids)),
+                  index=cell_ids)
+    return f.reindex(all_entities).fillna(0.0) + att
+
+
+def _if_se(f: np.ndarray, cluster_of: np.ndarray | None = None) -> float:
+    """R ``did:::getSE``: ``sqrt(mean(f**2) / N)``, or with clusters other than
+    the unit ``sqrt(sum_c (sum_{i in c} f_i)**2) / N``."""
+    f = np.asarray(f, dtype=float)
+    n = len(f)
+    if cluster_of is None:
+        v = float(np.mean(f ** 2) / n)
+    else:
+        sums = pd.Series(f).groupby(np.asarray(cluster_of)).sum().to_numpy()
+        v = float(np.sum(sums ** 2) / n ** 2)
+    return float(np.sqrt(v)) if v > 0 else float("nan")
+
+
 def _cell_dripw(
     sub: pd.DataFrame,
     y: str,
@@ -411,6 +447,7 @@ def _cell_dripw(
     covariates: list[str],
     cluster: str,
     all_entities: np.ndarray,
+    cluster_of: np.ndarray | None = None,
 ) -> dict:
     """CS2021 doubly-robust ATT(g,t) for one cell (Sant'Anna & Zhao 2020 / DRDID ``drdid_panel``).
 
@@ -425,10 +462,10 @@ def _cell_dripw(
 
         RIF_i = att_inf_func_i + ATT(g,t)
 
-    and the cluster-robust standard error uses the full-sample influence
-    function, ``V = sum_i (RIF_i - mean(RIF))² / N²`` with ``N`` the
-    full-sample entity count.  See the ``ROADMAP`` changelog for the full
-    formula and the ``DRDID`` (Sant'Anna & Zhao 2020) reference.
+    The standard error uses the full-sample influence function of R ``did``'s
+    ``att_gt``: the cell's influence function times ``N / N_cell`` for the
+    cell's units and 0 for the others (see :func:`_full_sample_rif`).  See the
+    ``DRDID`` (Sant'Anna & Zhao 2020) reference.
     """
     import statsmodels.api as sm
 
@@ -508,16 +545,8 @@ def _cell_dripw(
     inf_control = (inf_cont_1 + inf_cont_2 - inf_cont_3) / mw_cont
 
     att_inf_func = inf_treat - inf_control
-    # csdid stores the SHIFTED RIF so that mean(RIF) = ATT
-    rif_shifted = att_inf_func + dr_att
-    rif_series = pd.Series(rif_shifted, index=entity_ids)
-
-    # ---------- cluster-robust SE via full-sample influence function ----------
-    n_full = len(all_entities)
-    rif_full = rif_series.reindex(all_entities).fillna(0.0)
-    rif_c = rif_full - rif_full.mean()
-    V = float(np.sum(rif_c ** 2) / (n_full ** 2))
-    se = float(np.sqrt(V)) if V > 0 else float("nan")
+    rif_series = _full_sample_rif(att_inf_func, entity_ids, dr_att, all_entities)
+    se = _if_se(rif_series.to_numpy() - dr_att, cluster_of)
     p_val = float(2 * (1 - _norm.cdf(abs(dr_att / se)))) if (se > 0 and np.isfinite(se)) else float("nan")
 
     return {
@@ -951,6 +980,11 @@ def _did_cs_fit(
     all_times = np.sort(df[time].unique())
     cohorts = sorted(s for s in df["__g"].unique() if np.isfinite(s))
     all_entities = df[entity].unique()
+    # Clusters other than the unit: one cluster per unit, in all_entities order.
+    cluster_of = None
+    if cluster != entity:
+        cluster_of = (df.groupby(entity)[cluster].first().reindex(all_entities)
+                      .astype("category").cat.codes.to_numpy())
 
     rows = []
     import statsmodels.api as sm
@@ -977,7 +1011,8 @@ def _did_cs_fit(
 
             if method == "dripw" and covariates:
                 res = _cell_dripw(sub, y, entity, time, treatment,
-                                  gco, t, pre, covariates, cluster, all_entities)
+                                  gco, t, pre, covariates, cluster, all_entities,
+                                  cluster_of)
                 rows.append(res)
             else:
                 # method == "reg": 2x2 OLS interaction (backward compatible)
