@@ -704,17 +704,17 @@ def did_sa(
     ci_lower = beta - t_crit * se_all
     ci_upper = beta + t_crit * se_all
 
-    # ── R-squared (fixest convention: SST over ALL observations) ────────
-    sst_all = float(np.sum((y_arr - np.mean(y_arr)) ** 2, dtype=float))
-    # R² = 1 - sigma2 * (n - nparams) / (SST_all / (n - 1))
-    #    = 1 - SSR * (n - 1) / (SST_all * (n - nparams))
-    r_squared = (
-        1.0 - sigma2 * (n - nparams) / (sst_all / max(n - 1, 1))
-        if sst_all > 0 else 0.0
-    )
+    # ── R-squared (fixest r2(): 1 - SSR/SST on the estimation sample) ────
+    # SSR from the demeaned fit equals the SSR of the model with the fixed
+    # effects as dummies. Earlier versions divided by SST/(n-1), the
+    # variance, instead of SST, and took SST over every row of the data.
+    y_est = y_arr[keep_mask]
+    sst = float(np.sum((y_est - np.mean(y_est)) ** 2))
+    ssr = float(np.sum(residuals ** 2))
+    r_squared = 1.0 - ssr / sst if sst > 0 else 0.0
     adj_r_squared = (
         1.0 - (1.0 - r_squared) * (n - 1) / max(n - nparams, 1)
-        if sst_all > 0 else 0.0
+        if sst > 0 else 0.0
     )
 
     # ── Build coefficient series (post-collinearity, non-collinear set) ─

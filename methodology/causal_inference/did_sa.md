@@ -285,6 +285,18 @@ agrees only when no later cell survives, as in the parity fixture. On fixest's
 `base_stagg` it gave -5.19 where fixest prints -1.1337 (0.1948). Test
 `test_att_averages_every_post_cell`.
 
+## R-squared
+
+fixest's `r2(est, "r2")` is `1 - SSR/SST` on the estimation sample, and `ar2`
+adjusts it with every parameter counted, fixed effects included. verimetrics
+computed `1 - SSR / (SST/(n-1))` with SST over every row of the data, so the
+reported R-squared was far off (-84.6 on fixest's `base_stagg`, where fixest
+prints an adjusted R-squared of 0.888). The parity fixture `did_sa.R` builds
+its `r_squared` with the same formula instead of calling `r2()`, which is why
+the error went unnoticed; that assertion is replaced by
+`test_r_squared_is_fixest_r2` (base-R `lm()` with the effects as dummies),
+and `did_sa.R` should use `r2(est, "r2")` when it is next run with fixest.
+
 ## Limitations
 
 1. **No Stata parity anchor**: The estimator is validated only against R

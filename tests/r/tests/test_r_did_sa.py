@@ -66,10 +66,14 @@ def test_att_and_fit_stats(res):
     # never-treated (NA cohort) observations.
     assert res.nobs == 150
     assert R["N"] == 75
+    # R["r_squared"] is not fixest's r2(): did_sa.R computes
+    # 1 - sigma2 * (N - nparams) / (TSS / (N - 1)) over every row, the same
+    # wrong formula verimetrics used. R-squared is checked against lm() in
+    # tests/non_stata_nor_r/test_did_sa_refs.py::test_r_squared_is_fixest_r2;
+    # fix did_sa.R to r2(est, "r2") when the fixture is next regenerated.
     npt.assert_allclose(
-        [res.att, res.att_se, res.att_t_stat, res.att_p_value, res.r_squared,
-         res.sigma2],
-        [R["att"], R["se"], R["t_stat"], R["p_value"], R["r_squared"], R["sigma2"]],
+        [res.att, res.att_se, res.att_t_stat, res.att_p_value, res.sigma2],
+        [R["att"], R["se"], R["t_stat"], R["p_value"], R["sigma2"]],
         rtol=RTOL,
     )
 

@@ -13,6 +13,7 @@
 #   - relative period -1: no dummy (reference).
 # aggregate(agg = "att"): the coefficients with relative period >= 0,
 # weighted by the number of observations in each cell; SE sqrt(w' V w).
+# R-squared and adjusted R-squared as fixest's r2(), from lm()'s summary.
 #
 # argv[1] = input csv  (tests/r/fixtures/inputs/did_sa_refs_input.csv)
 # argv[2] = output json (tests/r/fixtures/expected/did_sa_refs.json)
@@ -54,6 +55,11 @@ out <- list(
   coef = unname(b),
   se = unname(sqrt(diag(V))),
   att = sum(w * b),
-  att_se = sqrt(drop(t(w) %*% V %*% w))
+  att_se = sqrt(drop(t(w) %*% V %*% w)),
+  # fixest r2(est, "r2") and "ar2": 1 - SSR/SST on the estimation sample,
+  # and the adjustment with every parameter counted (fixed effects included),
+  # which is lm()'s with the effects as dummies.
+  r2 = summary(fit)$r.squared,
+  adj_r2 = summary(fit)$adj.r.squared
 )
 write_json(out, args[2], digits = NA, auto_unbox = TRUE, pretty = TRUE)

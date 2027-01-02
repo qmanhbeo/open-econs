@@ -61,3 +61,17 @@ def test_att_averages_every_post_cell():
     r = _fit()
     assert abs(r.att - ref["att"]) < 1e-8
     assert abs(r.att_se - ref["att_se"]) < 1e-8
+
+
+@pytest.mark.r
+def test_r_squared_is_fixest_r2():
+    """R-squared is 1 - SSR/SST on the estimation sample (fixest ``r2()``).
+
+    Earlier versions divided SSR by the variance of the outcome instead of
+    its total sum of squares, over every row of the data: -84.6 on fixest's
+    ``base_stagg``, where fixest prints an adjusted R-squared of 0.888.
+    """
+    ref = _ref()
+    r = _fit()
+    assert abs(r.r_squared - ref["r2"]) < 1e-8
+    assert abs(r.adj_r_squared - ref["adj_r2"]) < 1e-8
