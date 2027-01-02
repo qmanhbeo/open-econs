@@ -98,6 +98,13 @@ number is compared with the printed one, and the results are in the repository.
 | [Acemoglu, Johnson & Robinson (2001), *Colonial Origins*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/ajr2001_colonial_origins/README.md) | 2SLS | 110 of 112 (8 after the paper's coarser rounding) |
 | [Card & Krueger (1994), *Minimum Wages and Employment*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/ck1994_minimum_wages/README.md) | Difference-in-differences | 77 of 85 |
 | [Dehejia & Wahba (1999), *Training Programs*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/dw1999_training_programs/README.md) | OLS (partial) | 11 of 12 |
+| [Lee (2008), *Randomized Experiments from Non-random Selection in U.S. House Elections*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/lee2008_house_elections/README.md) | Regression discontinuity | 55 of 55 |
+| [Callaway & Sant'Anna (2021), *Difference-in-Differences with Multiple Time Periods*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/cs2021_minimum_wage/README.md) | Staggered difference-in-differences | 16 of 16 |
+| [Sun & Abraham (2021), *Estimating Dynamic Treatment Effects in Event Studies*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/sa2021_fixest_staggered/README.md) | Staggered event study | 40 of 40 |
+| [Zeileis, Kleiber & Jackman (2008), *Regression Models for Count Data in R*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/zkj2008_doctor_visits/README.md) | Poisson, negative binomial | 59 of 60 |
+| [Henningsen, *Estimating Censored Regression Models in R*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/henningsen_censreg_affairs/README.md) | Tobit | 32 of 32 |
+| [Christensen (2019), *Cumulative Link Models for Ordinal Regression*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/christensen2019_wine/README.md) | Ordered logit | 24 of 24 |
+| [Koenker, *Quantile Regression in R: A Vignette*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/koenker_engel/README.md) | Quantile regression | 12 of 12 |
 
 [All replications](https://github.com/qmanhbeo/verimetrics/blob/main/replication/README.md), with what does not match and why.
 

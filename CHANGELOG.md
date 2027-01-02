@@ -2,8 +2,7 @@
 
 ## [Unreleased]
 
-Found by replicating Angrist and Krueger (1991), Angrist and Lavy (1999) and
-Roodman (2009).
+Found by replicating ten more papers and package examples.
 
 ### Fixed: wrong results
 
@@ -17,6 +16,30 @@ Roodman (2009).
   were right, but joint tests built on `.vcov()` were not.
 - **`iv(...).vcov()` with HC0, HC2 or HC3** returned another matrix than the one behind
   the reported standard errors, up to 2% apart in our example.
+- **`did_cs`** (Callaway and Sant'Anna), now checked against R's `did` with several
+  treated cohorts:
+  - Standard errors of single cells and all aggregates were wrong with more than one
+    cohort or with extra clustering.
+  - Overall effects weighted cohorts or cells equally instead of by size (-0.043 where R
+    gives -0.031 on the package's own example).
+  - `bootstrap=True` replaced the estimate by the mean of the draws.
+  - Cohorts whose preceding period is missing were skipped silently.
+- **`did_sa`** (Sun and Abraham): never-treated units coded with a year outside the data,
+  such as 10000, were not used as controls; the overall effect covered only the first
+  period after treatment; R-squared was wrong.
+- **`rdd`**, on the path that does not use `rdrobust`: standard errors with repeated
+  running values, and in fuzzy designs (0.257 instead of 0.170 in our example);
+  observations exactly at the bandwidth were counted; `bandwidth_select="ik"` was not the
+  Imbens-Kalyanaraman bandwidth. Missing values gave NaN and now drop the row.
+- `density_test` counted missing running values as above the cutoff.
+- **`poisson(vcov="iid")`** returned robust standard errors. Weighted robust errors were
+  too small.
+- **`nbreg`** could return a fit short of the maximum on a few thousand rows, and ignored
+  the weights in its standard errors.
+- **`ologit` and `oprobit`**: `.vcov()` with `vcov="iid"` gave the cutpoints on another
+  scale.
+- `tobit`, `ologit`, `oprobit` and `poisson` now converge fully; estimates could be off
+  in the fifth digit.
 
 ### Fixed: crashes
 
@@ -32,6 +55,10 @@ Roodman (2009).
   row and one column per observation for HC0, HC2 and HC3, and took several
   pseudo-inverses of the instruments. `gmm` also scanned the whole sample once per row.
   330,000 rows with 180 instruments now take half a minute.
+
+- `event_study` refuses an omitted period that is not in the data. It used to hold out
+  the first one instead.
+- `etable` escapes `<` and `>` in LaTeX, and draws no stray rule.
 
 ### Changed
 
@@ -59,6 +86,11 @@ Roodman (2009).
 - **A replication of Roodman (2009), *How to Do xtabond2***: 146 of 147 numbers.
 - **A [replication](replication/README.md) of *Using Maimonides' Rule***: 524 of 564
   numbers in Tables II to VI match.
+- **Replications of seven more**, 238 of 239 numbers: Lee (2008), Callaway and Sant'Anna
+  (2021), Sun and Abraham (2021), Zeileis, Kleiber and Jackman (2008), and the worked
+  examples of Henningsen (tobit), Christensen (ordered logit) and Koenker (quantile
+  regression).
+- Most replications also save their tables as LaTeX, built with `vm.etable`.
 
 ## [2.2.0] - 2027-01-02
 
