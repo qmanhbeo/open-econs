@@ -158,7 +158,11 @@ class CsDiDResult(BaseModel):
         summary_text: str,
         call: dict[str, Any],
         cov_type: str = "cluster",
+        units: dict[str, Any] | None = None,
     ) -> None:
+        # Every unit's cohort (0 = never treated) and cluster, in the order of
+        # the RIFs: what R's aggte needs for the weights and their influence.
+        self._units = units
         self.att_group_time = att_group_time
         self.event_study = event_study
         self.att = att
@@ -220,10 +224,12 @@ class CsDiDResult(BaseModel):
         * ``type="calendar"`` — calendar-time ATTs.  The overall ATT averages
           across all post-treatment time periods.
 
-        Per-level ATTs are weighted by the number of treated units (``n_treat``)
-        within each level.  Standard errors use the influence-function
-        aggregation when per-entity RIFs are available (``method="dripw"``),
-        falling back to the weighted-average-of-variances formula otherwise.
+        Cells are weighted by their cohort's share of units, and standard errors
+        come from the aggregated influence function with the term for the
+        estimated weights, as R ``did::aggte`` computes them (analytic, no
+        bootstrap).  Only when some cell has no influence function (a
+        ``method="reg"`` cell in which a unit lacks one of the two periods) do
+        the standard errors fall back to averaging cell variances.
 
         No Stata anchor exists for ``aggte()`` — Stata's ``csdid`` does not
         implement dynamic/group/calendar aggregation.  The sole parity anchor
@@ -253,6 +259,18 @@ class CsDiDResult(BaseModel):
         gt = self.att_group_time.copy()
         if gt.empty:
             raise DataError("No group-time ATTs available for aggregation.")
+
+        if self._units is not None and "rif" in gt.columns and all(
+                isinstance(r, pd.Series) for r in gt["rif"]):
+            att, se, att_by, weights = _aggregate_cs(
+                gt, self._units["G"], self._units["cluster_of"], type)
+            p = float(2 * (1 - _norm.cdf(abs(att / se)))) if se > 0 else float("nan")
+            return AggteResult(att=att, se=se, p_value=p, type=type, att_by=att_by,
+                               overall_weights=weights, method=self.method,
+                               call=self.call)
+        # Below: cells without an influence function (a reg cell with a unit
+        # missing one of its periods).  Point estimates follow R; standard
+        # errors are approximations.
 
         group_col = {"dynamic": "lead", "group": "cohort", "calendar": "time"}[type]
 
@@ -326,6 +344,13 @@ class CsDiDResult(BaseModel):
                 raise DataError("No positive event times found for dynamic aggregation.")
             overall_att = float(pos["att"].mean())
             overall_weights = {f"e={int(r[group_col])}": 1.0 / len(pos) for _, r in pos.iterrows()}
+        elif type == "group" and self._units is not None:
+            # R weights cohorts by their share of units (pgg), not equally.
+            share = np.array([float(np.mean(self._units["G"] == g)) for g in att_by[group_col]])
+            share = share / share.sum()
+            overall_att = float(att_by["att"].to_numpy() @ share)
+            overall_weights = {f"{group_col}={int(g)}": float(w)
+                               for g, w in zip(att_by[group_col], share)}
         else:
             overall_att = float(att_by["att"].mean())
             overall_weights = {f"{group_col}={int(r[group_col])}": 1.0 / len(att_by) for _, r in att_by.iterrows()}
@@ -479,6 +504,77 @@ def _cell_reg_panel(
         "att": att, "se": se, "p_value": p,
         "n_treat": n_treat, "n_control": n_ctrl, "rif": rif,
     }
+
+
+def _wif(cell_groups: np.ndarray, pg: np.ndarray, G_units: np.ndarray) -> np.ndarray:
+    """R ``did:::wif``: influence of estimating the aggregation weights.
+
+    ``pg[k]`` is the share of units in the cohort of the k-th selected cell,
+    ``G_units`` every unit's cohort (0 for never treated).  Returns the
+    ``N x K`` matrix ``if1 - if2`` of R/compute.aggte.R.
+    """
+    centered = (G_units[:, None] == np.asarray(cell_groups)[None, :]).astype(float) - pg[None, :]
+    spg = float(np.sum(pg))
+    if1 = centered / spg
+    if2 = centered.sum(axis=1)[:, None] * (pg / spg ** 2)[None, :]
+    return if1 - if2
+
+
+def _aggregate_cs(
+    gt: pd.DataFrame, G_units: np.ndarray, cluster_of: np.ndarray | None, type: str,
+) -> tuple[float, float, pd.DataFrame, dict[str, float]]:
+    """Callaway-Sant'Anna aggregation exactly as R ``did::aggte`` (analytic SE).
+
+    ``gt`` holds the post-treatment cells with their full-sample RIF
+    (``RIF - ATT`` is R's influence function).  Weights are cohort shares
+    ``pg = P(G = g)`` over all units; ``simple``, the levels of ``dynamic`` and
+    ``calendar`` and the overall ``group`` estimate add the influence of
+    estimating those weights (``_wif``).  Returns ``(att, se, by_level,
+    overall_weights)``.
+    """
+    att = gt["att"].to_numpy(dtype=float)
+    cohort = gt["cohort"].to_numpy()
+    inf = np.column_stack([r.to_numpy(dtype=float) - a for r, a in zip(gt["rif"], att)])
+    shares = {g: float(np.mean(G_units == g)) for g in np.unique(cohort)}
+    pg = np.array([shares[g] for g in cohort])
+
+    def agg(which: np.ndarray, with_wif: bool) -> tuple[float, np.ndarray]:
+        w = pg[which] / pg[which].sum()
+        f = inf[:, which] @ w
+        if with_wif:
+            f = f + _wif(cohort[which], pg[which], G_units) @ att[which]
+        return float(att[which] @ w), f
+
+    if type == "simple":
+        a, f = agg(np.arange(len(att)), True)
+        weights = {f"g={int(g)},t={int(t)}": float(w) for g, t, w in
+                   zip(cohort, gt["time"], pg / pg.sum())}
+        return a, _if_se(f, cluster_of), pd.DataFrame(), weights
+
+    col = {"dynamic": "lead", "group": "cohort", "calendar": "time"}[type]
+    key = gt[col].to_numpy()
+    levels, level_att, level_inf = [], [], []
+    for val in np.unique(key):
+        which = np.flatnonzero(key == val)
+        a, f = agg(which, with_wif=(type != "group"))
+        levels.append({col: int(val), "att": a, "se": _if_se(f, cluster_of)})
+        level_att.append(a)
+        level_inf.append(f)
+    by = pd.DataFrame(levels)
+    la, li = np.array(level_att), np.column_stack(level_inf)
+    if type == "group":
+        gp = np.array([shares[v] for v in by["cohort"]])
+        w = gp / gp.sum()
+        overall_f = li @ w + _wif(by["cohort"].to_numpy(), gp, G_units) @ la
+        overall = float(la @ w)
+        weights = {f"cohort={int(v)}": float(x) for v, x in zip(by["cohort"], w)}
+    else:
+        keep = by[col].to_numpy() >= 0
+        overall = float(la[keep].mean())
+        overall_f = li[:, keep].mean(axis=1)
+        weights = {f"{col}={int(v)}": 1.0 / keep.sum() for v in by[col][keep]}
+    by["p_value"] = 2 * (1 - _norm.cdf(np.abs(by["att"] / by["se"].replace(0, np.nan))))
+    return overall, _if_se(overall_f, cluster_of), by, weights
 
 
 def _cell_dripw(
@@ -1099,29 +1195,27 @@ def _did_cs_fit(
 
     gt = gt.sort_values(["cohort", "time"]).reset_index(drop=True)
 
-    # ---- Aggregated ATT / SE from the full-sample influence function ----
-    # Combine each post-treatment cell's per-entity RIF with equal weight
-    # (1/K across the K cells) and take the cluster-robust SE of the
-    # aggregated RIF, V = sum_i (agg_rif_i - mean)² / N² (N = full-sample
-    # entity count).  This reproduces csdid's full-sample IF rescaling.
+    # ---- Overall ATT: R did::aggte(type="simple") ----
+    # Every unit's cohort (0 = never treated), in the order of the RIFs.
+    G_units = (df.groupby(entity)["__g"].first().reindex(all_entities)
+               .replace(np.inf, 0).to_numpy(dtype=float))
+    units = {"G": G_units, "cluster_of": cluster_of}
     K = len(gt)
     rif_matrix = pd.DataFrame(index=all_entities)
     for i, row in gt.iterrows():
         cell_rif = row.get("rif")
-        if cell_rif is None:
-            continue
-        rif_matrix[i] = cell_rif.reindex(all_entities).fillna(0.0)
-    if K > 0 and not rif_matrix.empty:
-        w_eq = np.ones(K) / K
-        agg_rif = rif_matrix.mul(w_eq, axis=1).sum(axis=1)
-        overall = float(agg_rif.mean())
-        agg_c = agg_rif - agg_rif.mean()
-        overall_se = float(np.sqrt(np.sum(agg_c ** 2) / (len(all_entities) ** 2)))
+        if isinstance(cell_rif, pd.Series):
+            rif_matrix[i] = cell_rif.reindex(all_entities).fillna(0.0)
+    has_all_rifs = K > 0 and rif_matrix.shape[1] == K
+    if has_all_rifs:
+        overall, overall_se, _, _ = _aggregate_cs(gt, G_units, cluster_of, "simple")
     else:
-        # Fallback (e.g. method="reg" cells carry no per-entity RIF): use the
-        # weighted average of per-cell cluster SEs, consistent with prior behaviour.
-        overall = float(np.average(gt["att"], weights=gt["n_treat"]))
-        overall_se = float(np.sqrt(np.average(gt["se"] ** 2, weights=gt["n_treat"])))
+        # Some cell has no RIF (a reg cell with a unit missing one of its two
+        # periods): the point estimate still weights cells by cohort share, as
+        # R does; the SE averages cell variances (an approximation).
+        share = gt["cohort"].map(lambda g: float(np.mean(G_units == g))).to_numpy()
+        overall = float(np.average(gt["att"], weights=share))
+        overall_se = float(np.sqrt(np.average(gt["se"] ** 2, weights=share)))
     overall_p = float(2 * (1 - _norm.cdf(abs(overall / overall_se)))) if overall_se > 0 else float("nan")
 
     if cov_type == "HAC":
@@ -1129,16 +1223,21 @@ def _did_cs_fit(
         overall_se = _staggered_hac_se(gt, rif_matrix, all_entities, overall_se, lags)
         overall_p = float(2 * (1 - _norm.cdf(abs(overall / overall_se)))) if overall_se > 0 else float("nan")
 
-    ev = (
-        gt.groupby("lead")
-        .apply(lambda d: pd.Series({
-            "att": np.average(d["att"], weights=d["n_treat"]),
-            "se": np.sqrt(np.average(d["se"] ** 2, weights=d["n_treat"])),
-            "n_cohort_periods": len(d),
-        }))
-        .reset_index()
-    )
-    ev["p_value"] = 2 * (1 - _norm.cdf(np.abs(ev["att"] / ev["se"].replace(0, np.nan))))
+    if has_all_rifs:
+        _, _, ev, _ = _aggregate_cs(gt, G_units, cluster_of, "dynamic")
+        ev.insert(3, "n_cohort_periods",
+                  ev["lead"].map(gt.groupby("lead").size()).astype(float))
+    else:
+        ev = (
+            gt.groupby("lead")
+            .apply(lambda d: pd.Series({
+                "att": np.average(d["att"], weights=d["n_treat"]),
+                "se": np.sqrt(np.average(d["se"] ** 2, weights=d["n_treat"])),
+                "n_cohort_periods": len(d),
+            }))
+            .reset_index()
+        )
+        ev["p_value"] = 2 * (1 - _norm.cdf(np.abs(ev["att"] / ev["se"].replace(0, np.nan))))
     ev = ev.sort_values("lead").reset_index(drop=True)
 
     if bootstrap and bootstrap_reps > 0:
@@ -1192,6 +1291,7 @@ def _did_cs_fit(
         n_obs=int(len(df)),
         control_cohorts=control_cohorts,
         method=method,
+        units=units,
         summary_text="",
         call=call,
         cov_type=cov_type,

@@ -77,3 +77,37 @@ def test_reg_cells_match_r(case):
         row = gt.loc[(cell["g"], cell["t"])]
         assert abs(row["att"] - cell["att"]) < 1e-10
         assert abs(row["se"] - cell["se"]) < 1e-10
+
+
+@pytest.mark.r
+@pytest.mark.parametrize("case", list(CASES))
+@pytest.mark.parametrize("kind", ["simple", "dynamic", "group", "calendar"])
+def test_aggregations_match_r(case, kind):
+    """R did::aggte: overall and per-level ATT and analytic SE.
+
+    Earlier versions averaged cohorts equally for the overall group ATT, took
+    equal weights across cells for the dripw overall ATT, and got the
+    standard errors of aggregates by averaging cell variances, which ignores
+    that cells share control units and that the weights are estimated.
+    """
+    ref = _ref()[case][kind]
+    r = vm.did_cs(MULTI, outcome="y", entity="id", time="time", cohort="g",
+                  method="reg", **CASES[case])
+    if kind == "simple":
+        assert abs(r.att - ref["att"]) < 1e-10
+        assert abs(r.att_se - ref["se"]) < 1e-10
+        return
+    agg = r.aggte(type=kind)
+    assert abs(agg.att - ref["overall_att"]) < 1e-10
+    assert abs(agg.se - ref["overall_se"]) < 1e-10
+    key = {"dynamic": "e", "group": "g", "calendar": "t"}[kind]
+    col = {"dynamic": "lead", "group": "cohort", "calendar": "time"}[kind]
+    by = agg.att_by.set_index(col)
+    for level, a, s in zip(ref[key], ref["att"], ref["se"]):
+        assert abs(by.loc[level, "att"] - a) < 1e-10
+        assert abs(by.loc[level, "se"] - s) < 1e-10
+    if kind == "dynamic":
+        ev = r.event_study.set_index("lead")
+        for level, a, s in zip(ref[key], ref["att"], ref["se"]):
+            assert abs(ev.loc[level, "att"] - a) < 1e-10
+            assert abs(ev.loc[level, "se"] - s) < 1e-10

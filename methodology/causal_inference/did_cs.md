@@ -353,3 +353,22 @@ cell: 0.02334 against R's 0.02325), and kept no RIF, so every aggregate fell
 back to averaging cell variances. Balanced cells now use R's influence
 function (`_cell_reg_panel`); a cell where some unit lacks one of the two
 periods keeps the stacked regression. Test `test_reg_cells_match_r`.
+
+### Aggregation: cohort-share weights and the estimated-weight term
+
+R's `aggte` weights each cell by its cohort's share of units, `pg = P(G = g)`,
+and adds to the aggregated influence function the influence of estimating those
+weights (`wif()`), for `simple`, for each level of `dynamic` and `calendar`, and
+for the overall `group` estimate; overall `dynamic` and `calendar` are plain
+means over levels. verimetrics now does the same (`_aggregate_cs`). Before:
+
+- the overall `group` ATT averaged cohorts equally: -0.0429 on `mpdta` instead
+  of the README's -0.031;
+- the overall ATT of `method="dripw"` weighted cells equally;
+- every aggregated standard error averaged cell variances, which ignores that
+  cells share control units and that the weights are estimated: `mpdta`
+  overall group SE 0.0225 instead of R's analytic 0.0124, event time 0 0.0177
+  instead of 0.0118.
+
+`CsDiDResult.event_study` is the dynamic aggregation's per-level table. Test
+`test_aggregations_match_r`.
