@@ -128,15 +128,33 @@ def lee_table(df):
     fits[6] = ("residual", "")
     fits[7] = ("first_difference", f"demwinprev + {exp}")
     fits[8] = ("demshareprev", f"demwinprev + {exp}")
-    estimates = {}
+    estimates, models = {}, []
     for col, (y, covariates) in fits.items():
         rhs = f"D + {poly}" + (f" + {covariates}" if covariates else "")
         fit = vm.ols(f"{y} ~ {rhs}", data=data)
         assert fit.nobs == 6558
+        models.append(fit)
         for row, term in ROW_TERM.items():
             if term in fit.coefficients.index:
                 estimates[TABLE_II, row, col] = (fit.coefficients[term],)
+    manuscript_table_ii(models)
     return estimates
+
+
+def manuscript_table_ii(models):
+    """Lee's Table II as a reader would put it in a paper, built with
+    vm.etable, in LaTeX. The standard errors are verimetrics' default (HC1):
+    Lee's are clustered by state, district and decade, which the public data
+    cannot reproduce. Imbens-Kalyanaraman's Table 1 lists estimators, not
+    regressions, so etable has no version of it."""
+    table = vm.etable(models, keep=list(ROW_TERM.values()), digits=3, stats=("nobs", "vcov"),
+                      labels={term: row for row, term in ROW_TERM.items()})
+    results = Path(__file__).resolve().parent / "results"
+    results.mkdir(exist_ok=True)
+    (results / "table2.tex").write_text(
+        table.to_latex(caption="Lee (2008), Table II: effect of winning an election on "
+                               "subsequent party electoral success",
+                       label="tab:lee2") + "\n", encoding="utf-8")
 
 
 def label(procedure, h):

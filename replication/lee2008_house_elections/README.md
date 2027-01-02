@@ -8,6 +8,8 @@ working paper CWP05/10 (2010), whose Table 1 uses Lee's data.
 - **Code:** [replicate.py](replicate.py)
 - **Results:** [results/tables.md](results/tables.md), and every number at full
   precision in [results/comparison.csv](results/comparison.csv)
+- **Table for a paper:** Lee's [Table II](results/table2.tex) built with
+  `vm.etable`, in LaTeX, with HC1 standard errors (see Notes).
 
 A party that barely wins a House seat gets about 8 points more of the vote next
 time than one that barely loses:
