@@ -564,13 +564,25 @@ def _fit_nb_pooled(*, y: np.ndarray, X: np.ndarray, dispersion: str,
         _neg_ll_joint, x0, args=(y, X, dispersion, wts, off),
         method="BFGS", options={"gtol": 1e-10, "maxiter": 5000},
     )
-    if not res.success or not np.all(np.isfinite(res.x)):
-        res = minimize(_neg_ll_joint, np.concatenate([np.zeros(k), [0.0]]),
-                       args=(y, X, dispersion, wts, off),
-                       method="Nelder-Mead",
-                       options={"xatol": 1e-12, "fatol": 1e-12})
-    beta = res.x[:k]
-    alpha = float(np.exp(res.x[k]))
+    # BFGS often stops with "precision loss" at the optimum (the tolerance is
+    # tight for a log-likelihood in the tens of thousands).  That flag does not
+    # make its point worse than any other: keep every finite candidate and take
+    # the one with the highest likelihood.  (Replacing BFGS's point by an
+    # unconverged Nelder-Mead run, as earlier versions did, returned a fit far
+    # from the MLE on the NMES 1988 doctor-visit data.)
+    candidates = [res.x] if np.all(np.isfinite(res.x)) else []
+    if not res.success or not candidates:
+        nm = minimize(_neg_ll_joint, candidates[0] if candidates else x0,
+                      args=(y, X, dispersion, wts, off),
+                      method="Nelder-Mead",
+                      options={"xatol": 1e-12, "fatol": 1e-12,
+                               "maxiter": 200 * (k + 1) ** 2})
+        if np.all(np.isfinite(nm.x)):
+            candidates.append(nm.x)
+    best = min(candidates, key=lambda c: _neg_ll_joint(c, y, X, dispersion, wts, off))
+    beta, alpha = _polish_nb_pooled(y=y, X=X, dispersion=dispersion, wts=wts,
+                                    off=off, beta=best[:k].copy(),
+                                    alpha=float(np.exp(best[k])))
     eta = X @ beta + off
     mu = np.exp(eta)
     ll = _nb_loglik(y, mu, alpha, dispersion, wts)
@@ -578,6 +590,48 @@ def _fit_nb_pooled(*, y: np.ndarray, X: np.ndarray, dispersion: str,
                          alpha, dispersion, wts)
     return {"beta": beta, "fe_effects": [], "alpha": alpha,
             "loglik": ll, "ll_null": ll_null}
+
+
+def _polish_nb_pooled(*, y: np.ndarray, X: np.ndarray, dispersion: str,
+                      wts: np.ndarray, off: np.ndarray, beta: np.ndarray,
+                      alpha: float, max_iter: int = 200,
+                      tol: float = 1e-12) -> tuple[np.ndarray, float]:
+    """Finish the pooled MLE as R ``MASS::glm.nb`` does.
+
+    Alternates the likelihood-maximizing ``alpha`` given the means with IRLS
+    for ``beta`` given ``alpha`` (weights ``mu**2 / Var``), from the point the
+    joint optimizer reached.  A step is kept only if the log-likelihood does not
+    fall, so the result is never worse than the starting point.
+    """
+    def _ll(b: np.ndarray, a: float) -> float:
+        return _nb_loglik(y, np.exp(X @ b + off), a, dispersion, wts)
+
+    ll = _ll(beta, alpha)
+    for _ in range(max_iter):
+        mu = np.clip(np.exp(X @ beta + off), 1e-300, None)
+        a_new = _profile_alpha(y, mu, dispersion, wts, alpha)
+        b_new = beta
+        for _ in range(50):
+            eta = X @ b_new + off
+            m = np.clip(np.exp(eta), 1e-300, None)
+            V = np.clip(_nb_var(m, a_new, dispersion), 1e-300, None)
+            W = (m ** 2) / V * wts
+            z = eta - off + (y - m) / m
+            sw = np.sqrt(W)
+            step = np.linalg.lstsq(X * sw[:, None], z * sw, rcond=None)[0]
+            if np.max(np.abs(step - b_new)) <= tol * (1.0 + np.max(np.abs(b_new))):
+                b_new = step
+                break
+            b_new = step
+        ll_new = _ll(b_new, a_new)
+        if not np.isfinite(ll_new) or ll_new < ll - 1e-9 * abs(ll):
+            break
+        done = (np.max(np.abs(b_new - beta)) <= tol * (1.0 + np.max(np.abs(beta)))
+                and abs(a_new - alpha) <= tol * (1.0 + alpha))
+        beta, alpha, ll = b_new, a_new, ll_new
+        if done:
+            break
+    return beta, alpha
 
 
 def _fit_nb_fe(*, y: np.ndarray, X: np.ndarray, fe_groups: list[np.ndarray],

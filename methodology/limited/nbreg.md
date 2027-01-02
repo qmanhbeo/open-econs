@@ -196,3 +196,22 @@ glm.nb(y ~ x1 + x2, data = df)                   # pooled NB2
 - Bergé, L. (2018). `fixest::fenegbin` (R).
 - Venables, W.N. & Ripley, B.D. (2002). *Modern Applied Statistics with S*
   (`MASS::glm.nb`).
+
+## Pooled fit: BFGS "precision loss" is not a failure
+
+**Bug found (NMES 1988 doctor visits, Zeileis, Kleiber and Jackman 2008).** The
+pooled fit runs BFGS on the joint likelihood with `gtol=1e-10`. On samples of a
+few thousand rows the log-likelihood is large (about -12,000) and BFGS stops
+with "Desired error not necessarily achieved due to precision loss" *at* the
+optimum. The code took that as failure and replaced BFGS's point by a
+Nelder-Mead run from zero, which exhausted its evaluations far from the MLE, and
+returned that, with no warning. On the NMES data (4,406 rows) NB2 gave
+log-likelihood -12242.4 and `hosp` 0.287 instead of glm.nb's -12170.6 and 0.218;
+on six simulated samples of the same size every fit was wrong.
+
+Now every finite candidate is kept and the best likelihood wins, and the winner
+is polished the way `MASS::glm.nb` fits: alternate the likelihood-maximizing
+`alpha` given the means with IRLS for `beta` given `alpha`, keeping a step only
+if the likelihood does not fall. Test
+`tests/non_stata_nor_r/test_nbreg_r_reference.py` (R fixture `nbreg_pooled.R`,
+4,400 rows).
