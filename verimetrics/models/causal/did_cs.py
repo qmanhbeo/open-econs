@@ -14,6 +14,7 @@ from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.core.vcov import resolve_vcov, stamp_vcov
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.errors import ConventionWarning, DataError, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 # Below which the bootstrap permutation loop is run sequentially.  Each
 # bootstrap replication recomputes the full ATT (a DR-IPW or OLS 2x2 per
@@ -830,6 +831,7 @@ def did_cs(
     estimator that the ``did`` package does not implement and that differs from
     the influence-function aggregation above.
     """
+    data = prepare_data(data, cluster)
     # Cluster on the entity unless another cluster is named (Callaway-Sant'Anna).
     if (treatment is None) == (cohort is None):
         raise SpecificationError("did_cs(): give exactly one of treatment= or cohort=.")

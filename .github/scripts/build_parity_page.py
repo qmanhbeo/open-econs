@@ -50,6 +50,7 @@ ROWS: list[Row] = [
     # Linear models
     Row("Linear models", "`ols` (iid, robust, cluster, HAC)",
         "`regress`, `newey`", [STATA + "test_stata_ols.py"],
+        "`lm` + `sandwich`", [R + "test_r_ols_weights.py"],
         note="The F statistic is compared at 1e-4."),
     Row("Linear models", "OLS diagnostics (White, Breusch-Godfrey, Cook's distance, DFBETAS, leverage, Ljung-Box)",
         "`estat imtest`, `estat bgodfrey`, `predict`, `wntestq`", [STATA + "test_stata_diagnostics.py"],
@@ -65,7 +66,7 @@ ROWS: list[Row] = [
         note="Also checked against statsmodels `cov_nw_groupsum`."),
     Row("Linear models", "`iv` (2SLS, fixed-effects IV)",
         "`ivregress 2sls`, `xtivreg, fe`", [STATA + "test_stata_iv.py", STATA + "test_stata_published_iv.py"],
-        "`AER::ivreg` + `sandwich`, `fixest::feols`", [R + "test_r_iv_singletons.py", R + "test_r_iv.py", R + "test_r_iv_formula.py", R + "test_r_iv_first_stage.py"],
+        "`AER::ivreg` + `sandwich`, `fixest::feols`", [R + "test_r_iv_singletons.py", R + "test_r_iv.py", R + "test_r_iv_formula.py", R + "test_r_iv_first_stage.py", R + "test_r_iv_weights.py"],
         stata_how="Stata run; Stata manual ([R] ivregress postestimation, [XT] xtivreg)",
         note="The first-stage F and Cragg-Donald statistic reproduce every digit "
              "printed in the manual. That example's data (1980 US Census, 50 "

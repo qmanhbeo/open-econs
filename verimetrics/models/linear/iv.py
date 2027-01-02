@@ -22,6 +22,7 @@ import warnings as _warnings
 from verimetrics.core.tidy import stata_table
 from verimetrics._internal.collinear import find_collinear
 from verimetrics.errors import CollinearityError, ConventionWarning, DataError, RowsDroppedWarning, SpecificationError
+from verimetrics._internal.formula import WEIGHTS, attach_weights, prepare_data
 
 # One-time footgun warnings (rule 18): fired at most once per process so they
 # inform without nagging.
@@ -168,6 +169,7 @@ def iv(
     *,
     vcov: str | None = None,
     cluster: str | list[str] | None = None,
+    weights: str | np.ndarray | pd.Series | None = None,
     lags: int | None = None,
     time: str | None = None,
     hac_adjust: bool = False,
@@ -207,6 +209,12 @@ def iv(
         column name (e.g. ``cluster="firm"``).  Multi-way clustering is
         supported (pass a list of column names).
         Takes precedence over *vcov*.
+    weights : str or array-like, optional
+        Analytic weights for weighted 2SLS: a column name, or one value per row
+        of *data*.  Same as Stata ``ivregress 2sls ... [aw=w]`` and R
+        ``ivreg(weights = w)``.  Rows with a zero or missing weight are
+        dropped.  Not available with fixed effects yet; add them to the formula
+        as ``C(entity)`` instead.
     lags : int, optional
         Number of lags for Newey-West HAC (required when ``vcov="HAC"``).
     time : str, optional
@@ -290,6 +298,9 @@ def iv(
     >>> r.first_stage()
     >>> r.cragg_donald_stat
     """
+    if weights is not None:
+        data = attach_weights(data, weights)
+    data = prepare_data(data, cluster)
     _cluster_eff = cluster
     vcov_token = resolve_vcov(
         vcov, estimator="iv()", cluster=cluster, robust="robust",
@@ -302,6 +313,7 @@ def iv(
         data=data,
         cov_type=_internal_cov,
         cluster=_cluster_eff,
+        weights=weights,
         lags=lags,
         time=time,
         hac_adjust=hac_adjust,
@@ -319,6 +331,7 @@ def _iv_fit(
     data: pd.DataFrame,
     cov_type: str = "robust",
     cluster: str | list[str] | None = None,
+    weights: str | np.ndarray | pd.Series | None = None,
     lags: int | None = None,
     time: str | None = None,
     hac_adjust: bool = False,
@@ -329,7 +342,9 @@ def _iv_fit(
     fe_robust: str = "xtivreg",
 ) -> IVResult:
     call = _capture_call(
-        formula=formula, cov_type=cov_type, cluster=cluster, lags=lags,
+        formula=formula, cov_type=cov_type, cluster=cluster,
+        weights=weights if weights is None or isinstance(weights, str) else "<array>",
+        lags=lags,
         time=time, hac_adjust=hac_adjust, debiased=debiased,
         entity=entity, time_fe=time_fe, fixed_effects=fixed_effects,
         fe_robust=fe_robust,
@@ -354,6 +369,11 @@ def _iv_fit(
     has_fe = (entity is not None or time_fe is not None or fixed_effects is not None)
     if cov_type in ("HC2", "HC3") and has_fe:
         raise VcovTypeNotSupportedError(cov_type)
+    if weights is not None and has_fe:
+        raise SpecificationError(
+            "iv(): weights= is not available with fixed effects yet. Put the "
+            "fixed effects in the formula instead, e.g. 'y ~ w + C(firm) | x ~ z'."
+        )
 
     # Validate fe_robust convention toggle
     if fe_robust not in ("xtivreg", "hetero"):
@@ -402,6 +422,16 @@ def _iv_fit(
             data = data.sort_values(time)
 
     parsed = _parse_iv_formula(formula, data)
+    root_w: np.ndarray | None = None
+    if weights is not None:
+        # Weighted 2SLS is 2SLS on data multiplied by sqrt(w), constant included.
+        # Weights are scaled to mean 1, as Stata's aweights, so the root MSE is
+        # on the scale of y.
+        w = data.loc[parsed["index"], WEIGHTS].to_numpy(dtype=float)
+        root_w = np.sqrt(w / w.mean())
+        parsed["y"] = parsed["y"] * root_w
+        parsed["X"] = parsed["X"] * root_w[:, None]
+        parsed["instr_matrix"] = parsed["instr_matrix"] * root_w[:, None]
     endog_vars = parsed["endog_vars"]
     exog_idx = parsed["exog_idx"]
     exog_vars_in_formula = [parsed["coef_names"][i] for i in exog_idx
@@ -440,6 +470,7 @@ def _iv_fit(
             fe_parts=fe_parts,
             exog_vars=exog_vars_in_formula,
             endog_vars=endog_vars,
+            root_w=root_w,
             call=call,
         )
 
@@ -699,6 +730,7 @@ def _iv_linearmodels_path(
     fe_parts: list[str],
     endog_vars: list[str],
     exog_vars: list[str],
+    root_w: np.ndarray | None = None,
     call: dict[str, Any],
 ) -> IVResult:
     """Fallback path using linearmodels for nonrobust/HC0/HC2/HC3 and cluster.
@@ -860,6 +892,9 @@ def _iv_linearmodels_path(
         hansen_p = float("nan")
 
     df_resid_adj = max(int(fitted.df_resid), 1)
+    if root_w is not None:  # back to the scale of y
+        fitted_arr = np.asarray(fitted_arr).ravel() / root_w
+        residuals_arr = np.asarray(residuals_arr).ravel() / root_w
 
     return IVResult(
         formula=formula,

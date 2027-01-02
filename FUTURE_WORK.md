@@ -797,3 +797,13 @@ or run the `.do` from the repo root).
 `hansen_j_stat` is always Sargan's statistic, which assumes iid errors, also
 when `vcov` is robust or clustered. Stata's `ivreg2` reports Hansen's J in that
 case. Either compute J with the requested covariance or rename the attribute.
+
+## Gaps found by the paper replications (open)
+
+- `iv(vcov="HC0", entity=..., fe_robust="hetero")` returns HC1 errors: pyfixest's
+  `hetero` is HC1. `fe(vcov="HC0")` raises a pyfixest error instead of saying it
+  is not available.
+- `iv(weights=)` is not available with fixed effects.
+- `psm` estimates the ATE only; Dehejia and Wahba (1999) needs the ATT, and a
+  formula for the score.
+- `ols` leverage and influence measures ignore weights.

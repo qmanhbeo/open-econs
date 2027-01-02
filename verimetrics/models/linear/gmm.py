@@ -34,6 +34,7 @@ from verimetrics.models._gmm_core import estimate_gmm as _estimate_gmm
 from verimetrics.models.linear.iv import _parse_iv_formula
 from verimetrics.core.tidy import stata_table
 from verimetrics.errors import SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 class GMMResult(BaseModel):
@@ -280,6 +281,7 @@ def gmm(
         NOT apply the correction (confirmed via gmm.ado source).  See
         GMM-WC in ``FUTURE_WORK.md``.
     """
+    data = prepare_data(data, cluster)
     _cluster_eff = cluster
     vcov_token = resolve_vcov(
         vcov, estimator="gmm()", cluster=cluster, robust="robust",

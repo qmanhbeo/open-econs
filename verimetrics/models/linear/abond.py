@@ -9,6 +9,7 @@ from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.core.vcov import resolve_vcov, stamp_vcov
 from verimetrics.models._gmm_core import estimate_gmm as _estimate_gmm
 from verimetrics.errors import DataError, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 def _build_noncollapsed_gmm_block(
@@ -280,6 +281,7 @@ def abond(
     see the `repository
     <https://github.com/droodman/xtabond2/blob/master/xtabond2.ado>`_.
     """
+    data = prepare_data(data)
     vcov_token = resolve_vcov(
         vcov, estimator="abond()", robust="robust", accepted={"iid", "robust"},
     )

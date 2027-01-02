@@ -50,6 +50,7 @@ from verimetrics.core.base import BaseModel
 from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.core.results import SynthResult
 from verimetrics.errors import DataError
+from verimetrics._internal.formula import prepare_data
 
 
 def _adh_permutation_p_value(ratios: pd.Series, treated_ratio: float) -> float:
@@ -375,6 +376,7 @@ def placebo_space(
     -------
     PlaceboSpaceResult
     """
+    data = prepare_data(data)
     if not isinstance(data, pd.DataFrame):
         raise TypeError("data must be a pandas DataFrame.")
 
@@ -519,6 +521,7 @@ def placebo_time(
     it raises ``TypeError`` (rejected explicitly before any ``synth`` call, so
     the space-only parameter is never silently reinterpreted as a solver kwarg).
     """
+    data = prepare_data(data)
     if not isinstance(data, pd.DataFrame):
         raise TypeError("data must be a pandas DataFrame.")
 

@@ -12,6 +12,7 @@ from verimetrics._internal import errors
 from verimetrics._internal.formula import parse_formula
 from verimetrics.core.results import OaxacaResult
 from verimetrics.errors import DataError, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 _REFERENCE_ALIASES = {
@@ -139,6 +140,7 @@ def oaxaca(
     >>> result = vm.oaxaca("income ~ education + age + female", data=df, by="female")
     >>> result.tidy()
     """
+    data = prepare_data(data)
     bootstrap_n = reps
     if by not in data.columns:
         raise errors.missing_column_error(by, data.columns.tolist())

@@ -24,6 +24,7 @@ from verimetrics.core.base import BaseModel
 from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.core.vcov import resolve_vcov, stamp_vcov
 from verimetrics.errors import SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 _Z975 = float(_norm.ppf(0.975))
 
@@ -407,6 +408,7 @@ def rdd(
     -------
     RDResult
     """
+    data = prepare_data(data)
     y = outcome
     vcov_token = resolve_vcov(
         vcov, estimator="rdd()", robust="nn", accepted={"nn", "HC0"},
@@ -811,6 +813,7 @@ def density_test(
     -------
     DensityTestResult
     """
+    data = prepare_data(data)
     call = _capture_call(
         running=running, cutoff=cutoff, backend=backend, h=h,
         kernel=kernel, mass_points=mass_points, p=p, q=q,

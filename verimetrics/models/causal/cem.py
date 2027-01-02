@@ -24,6 +24,7 @@ from verimetrics._version import __version__
 from verimetrics.core.base import BaseModel
 from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.errors import SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 def _sturges_breaks(x: np.ndarray) -> np.ndarray:
@@ -449,6 +450,7 @@ def cem(
     variable-sized treated/control counts (no paired structure), so
     cluster-robust SEs are not standard practice here.
     """
+    data = prepare_data(data)
     call = _capture_call(
         treatment=treatment, covariates=covariates, cutpoints=cutpoints,
         autocuts=autocuts,

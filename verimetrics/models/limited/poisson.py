@@ -16,6 +16,7 @@ from verimetrics._internal import errors
 from verimetrics._internal import pyfixest_compat as _pfc
 from verimetrics.core.results import CountResult
 from verimetrics.errors import RowsDroppedWarning, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 def poisson(
@@ -102,6 +103,7 @@ def poisson(
     >>> r_stata = vm.poisson("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
     ...                      cluster="firm", vcov_backend="stata")
     """
+    data = prepare_data(data, cluster)
     _cluster_eff = cluster
     if (
         cluster is None and entity is not None

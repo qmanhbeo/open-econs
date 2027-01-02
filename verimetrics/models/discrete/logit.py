@@ -11,6 +11,7 @@ from verimetrics.core.meta import stamp_sample, stamp_omitted
 from verimetrics.core.results import BinaryResult
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.errors import RowsDroppedWarning
+from verimetrics._internal.formula import prepare_data
 
 
 def logit(
@@ -51,6 +52,7 @@ def logit(
     >>> r.tidy()
     >>> r.margins()
     """
+    data = prepare_data(data)
     vcov_token = resolve_vcov(
         vcov, estimator="logit()", accepted={"iid", "HC0", "HC1"},
     )

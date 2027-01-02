@@ -561,3 +561,7 @@ Reference: R `AER::ivreg` + `sandwich` (`vcovHC`/`estfun.ivreg`/`bread.ivreg`/`h
 Entities observed once are kept (`fixef_rm="none"` in pyfixest, which drops them by default). They do not affect the coefficients, but they count in N, the number of groups and the number of clusters. Stata `xtivreg, fe` keeps them: the `nlswork` example in [XT] xtivreg reports a minimum of 1 observation per group, N = 19,007 and 14,869 residual degrees of freedom. `fe` keeps them too. R `fixest` 0.14.2 drops them by default and keeps them with `fixef.rm = "none"`, which is the setting used for the R fixture.
 
 Residuals and fitted values are labelled by position, so no row may be dropped between parsing and fitting. Up to 2.0.1 pyfixest dropped the singletons and every later row was given another row's residual.
+
+## Weights
+
+`weights=` fits 2SLS on `sqrt(w) * (y, X, Z)`, constant included, with weights scaled to average 1. Residuals and fitted values are returned on the original scale. Checked against `AER::ivreg(weights=)` in `tests/r/tests/test_r_iv_weights.py`, and by hand on 2027-01-02 against Stata `ivregress 2sls [aw=], cluster()` output recorded in the tests of the R package `ShiftShareSE` (Autor, Dorn and Hanson 2013: -0.7460301 (0.0680391) and -0.5963601 (0.0987739), all digits equal). With fixed effects it raises an error.

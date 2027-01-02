@@ -17,6 +17,7 @@ from verimetrics.core.meta import stamp_sample, stamp_omitted
 from verimetrics.core.results import OLSResult
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.errors import RowsDroppedWarning, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 def fe(
@@ -143,6 +144,7 @@ def fe(
     >>> # 3-way fixed effects
     >>> r = vm.fe("y ~ x1", data=df, fixed_effects=["firm", "year", "industry"])
     """
+    data = prepare_data(data, cluster)
     _cluster_eff = cluster
     if (
         cluster is None and entity is not None

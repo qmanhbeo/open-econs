@@ -18,6 +18,7 @@ from verimetrics.core.base import BaseModel
 from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.core.tidy import stata_table
 from verimetrics.errors import SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 class PSMResult(BaseModel):
@@ -610,6 +611,7 @@ def psm(
     >>> r.tidy()
     >>> r.summary()
     """
+    data = prepare_data(data)
     if estimand not in ("ate",):
         raise SpecificationError(f"estimand='{estimand}' is not implemented; use 'ate'")
 

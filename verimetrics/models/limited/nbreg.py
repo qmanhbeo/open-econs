@@ -44,6 +44,7 @@ from verimetrics._internal import errors
 from verimetrics.core.results import NegBinResult
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.errors import RowsDroppedWarning, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 def nbreg(
@@ -125,6 +126,7 @@ def nbreg(
     >>> r = vm.nbreg("y ~ x1 + x2", data=df, fixed_effects=["firm", "year"],
     ...              cluster="firm")                              # NB2 with FE
     """
+    data = prepare_data(data, cluster)
     _cluster_eff = cluster
     vcov_token = resolve_vcov(
         vcov, estimator="nbreg()", cluster=cluster,
@@ -210,7 +212,9 @@ def _nbreg_fit(
 
     used_cols = list(dict.fromkeys(needed))
     original_n = len(data)
-    work = data[used_cols].dropna().reset_index(drop=True)
+    work = data[used_cols].dropna()
+    sample_index = work.index
+    work = work.reset_index(drop=True)
     dropped = original_n - len(work)
     if dropped > 0:
         import warnings as _w
@@ -294,7 +298,7 @@ def _nbreg_fit(
     deviance = float(_nb_deviance(y, mu, alpha, dispersion))
     pseudo_r2 = float(1.0 - llf / res["ll_null"])
 
-    fitted = pd.Series(mu, index=work.index, name="fitted_mean")
+    fitted = pd.Series(mu, index=sample_index, name="fitted_mean")
 
     cov_label = (
         (f"cluster({cluster})" if isinstance(cluster, str)

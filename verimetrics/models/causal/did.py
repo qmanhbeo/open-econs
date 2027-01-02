@@ -15,6 +15,7 @@ from verimetrics.core.base import BaseModel
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.core.tidy import stata_table
 from verimetrics.errors import DataError, RowsDroppedWarning, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 class DiDResult(BaseModel):
@@ -183,6 +184,7 @@ def did(
     DiDResult
         Immutable result with ``.tidy()``, ``.summary()``, ``.export()``.
     """
+    data = prepare_data(data, cluster)
     _cluster_eff = cluster
     vcov_token = resolve_vcov(
         vcov, estimator="did()", cluster=cluster,
@@ -550,6 +552,7 @@ def event_study(
         Immutable result; ``.tidy()`` shows each relative-period coefficient,
         ``.plot()`` renders the event-study path if matplotlib is available.
     """
+    data = prepare_data(data, cluster)
     _cluster_eff = cluster
     vcov_token = resolve_vcov(
         vcov, estimator="event_study()", cluster=cluster,

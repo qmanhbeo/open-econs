@@ -3,6 +3,7 @@ from typing import Any
 
 import pandas as pd
 
+from verimetrics._internal.formula import prepare_data
 from verimetrics._version import __version__
 from verimetrics.core.panel_results import (
     FirstDifferenceResult,
@@ -63,7 +64,7 @@ class PanelContext:
         entity: str | None = None,
         time: str | None = None,
     ) -> None:
-        self._data = data
+        self._data = prepare_data(data)
         self._entity = entity
         self._time = time
 

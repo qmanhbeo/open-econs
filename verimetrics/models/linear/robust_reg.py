@@ -44,6 +44,7 @@ from verimetrics.core.call_capture import capture_call as _capture_call
 from verimetrics.core.convention import resolve_convention
 from verimetrics.core.tidy import stata_table
 from verimetrics.errors import SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 def _psi_bisquare(u: np.ndarray, c: float = 4.685) -> np.ndarray:
@@ -524,6 +525,7 @@ def robust_reg(
     >>> r_rlm = vm.robust_reg("y ~ x1 + x2", data=df, convention="r")  # R rlm parity
     >>> r.tidy(); r.summary()
     """
+    data = prepare_data(data)
     _conv = resolve_convention(convention, estimator="robust_reg()")
     parity = {"stata": "stata", "r": "rlm"}[_conv]
     call = _capture_call(
@@ -627,7 +629,7 @@ def robust_reg(
     # index using the `touse` mask (dropped obs -> NaN), matching Stata's e(b)
     # which reports missing for excluded observations.
     touse = fit.get("touse", np.ones(len(y), dtype=bool))
-    full_idx = range(len(y))
+    full_idx = matrices.rhs.index if hasattr(matrices, "rhs") else range(len(y))
     fitted = pd.Series(np.nan, index=full_idx, name="fitted")
     residuals = pd.Series(np.nan, index=full_idx, name="residuals")
     weights_series = pd.Series(np.nan, index=full_idx, name="weights")

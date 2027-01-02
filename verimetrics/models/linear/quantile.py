@@ -34,6 +34,7 @@ from verimetrics._internal.collinear import check_collinear_arg, drop_collinear
 from verimetrics.core.meta import stamp_sample, stamp_omitted
 from verimetrics.core.tidy import stata_table
 from verimetrics.errors import RowsDroppedWarning, SpecificationError
+from verimetrics._internal.formula import prepare_data
 
 
 def quantile_reg(
@@ -121,6 +122,7 @@ def quantile_reg(
     >>> r_q25 = vm.quantile_reg("y ~ x1 + x2", data=df, tau=0.25)
     >>> r_bs = vm.quantile_reg("y ~ x1 + x2", data=df, method="bsqreg", seed=1)
     """
+    data = prepare_data(data)
     vcov_token = resolve_vcov(
         vcov, estimator="quantile_reg()", accepted={"iid"}, robust=None,
     )
