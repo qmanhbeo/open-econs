@@ -84,7 +84,7 @@ def download(url, sha256):
 def estimate(df):
     """722 commuting zones, two periods; population weights, clustered by state."""
     options = {"data": df, "weights": "weights", "cluster": "statefip"}
-    out = {}
+    out, fits = {}, {"iv": [], "first": []}
     for col, controls in enumerate(CONTROLS, start=1):
         iv = vm.iv(f"d_sh_empl_mfg ~ {controls} | shock ~ IV", **options)
         for var, row in ROWS.items():
@@ -95,8 +95,25 @@ def estimate(df):
         out[FIRST_PANEL, "Chinese exports to other countries", col] = (
             first.coefficients["IV"], first.std_errors["IV"])
         out[FIRST_PANEL, "R-squared", col] = (first.r_squared,)
+        fits["iv"].append(iv)
+        fits["first"].append(first)
     assert iv.nobs == 1444
-    return out
+    return out, fits
+
+
+def manuscript_tables(fits):
+    """Table 3 as a reader would put it in a paper, built with vm.etable, in
+    LaTeX, one file per panel."""
+    results = Path(__file__).resolve().parent / "results"
+    panels = (("panel_1", fits["iv"], list(ROWS), ("nobs", "vcov"),
+               "Table 3, panel I: 2SLS, change in manufacturing employment share"),
+              ("panel_2", fits["first"], ["IV"], ("nobs", "r2", "vcov"),
+               "Table 3, panel II: first stage, imports from China per worker"))
+    labels = {**ROWS, "IV": "Chinese exports to other countries"}
+    for name, models, keep, stats, caption in panels:
+        table = vm.etable(models, keep=keep, labels=labels, digits=3, stats=stats)
+        (results / f"table3_{name}.tex").write_text(
+            table.to_latex(caption=caption, label=f"tab:adh3_{name}") + "\n", encoding="utf-8")
 
 
 def check(value, printed):
@@ -153,7 +170,9 @@ def main():
     notes = ["Columns (3)-(6) include Census division dummies, and all columns a dummy for "
              "2000-2007. 1,444 observations. Weighted by start-of-period population share; "
              "standard errors clustered by state in panel I, robust in panel II (see the README)."]
-    write_results(PUBLISHED, estimate(df), notes)
+    estimates, fits = estimate(df)
+    write_results(PUBLISHED, estimates, notes)
+    manuscript_tables(fits)
 
 
 if __name__ == "__main__":
