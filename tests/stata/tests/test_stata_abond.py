@@ -38,9 +38,11 @@ SYS_FLAVORS = [f for f in DIFF_FLAVORS if f[1]]
 
 
 def _fit(df_panel, collapse, step, robust, system=False):
+    # The fixture's gmm(L.y, lag(2 4)) is y from t-3 to t-5.
+    extra = {"system": True} if system else {"gmm_lags": {"y": (3, 5)}}
     return vm.abond("y ~ x + z", data=df_panel, entity="entity", time="time",
                     step=step, lags=1, exogenous=["x", "z"], collapse=collapse,
-                    vcov="robust" if robust else "iid", system=system)
+                    vcov="robust" if robust else "iid", **extra)
 
 
 @pytest.mark.parametrize(("sfx", "collapse", "step", "robust"), DIFF_FLAVORS,

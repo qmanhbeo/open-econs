@@ -127,7 +127,7 @@ fixture tests for the supported specifications, tolerances, and known difference
 | OLS / WLS | `reg`, `newey` | `lm` | ✓ robust, cluster, HC0–HC3, HAC |
 | Fixed effects (2-way) | `xtreg y x i.year, fe` | `plm` | See the tutorial for the specification and covariance options |
 | IV / 2SLS | `ivregress 2sls` | `AER::ivreg` | ✓ robust, cluster, HC0–HC3 (HAC = R-reference) |
-| Arellano-Bond (difference and collapsed system GMM) | `xtabond2` | — | Difference GMM includes Windmeijer SE checks; collapsed system GMM checks coefficients and AR statistics |
+| Arellano-Bond (difference and collapsed system GMM) | `xtabond2` | — | Difference GMM includes Windmeijer SE checks; one collapsed system-GMM design, every reported number |
 | Poisson (PPML) | `ppmlhdfe` | `fixest::fepois` | ✓ cluster **and** non-clustered robust (CGZ) |
 | Tobit (censored) | `tobit` | `AER::tobit` | ✓ OIM, robust, cluster |
 | Ordered logit / probit | `ologit` / `oprobit` | `MASS::polr` | ✓ OIM **and** robust (HC1) |

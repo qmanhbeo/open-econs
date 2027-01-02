@@ -65,10 +65,10 @@ def _gmm_lag_ranges(
 ) -> dict[str, tuple[int, int]]:
     """Lag range of each GMM-style instrument, counted from period t.
 
-    Without ``gmm_lags`` the ranges are those of ``gmm(L.y x, lag(2 .))`` with
-    one lag of ``y``: ``y`` from ``t-3`` and the other regressors from ``t-2``.
+    Without ``gmm_lags`` every variable starts at ``t-2``: for ``y`` the moments
+    of Arellano and Bond (1991), for the others those of an endogenous regressor.
     """
-    ranges = {y_name: (lags + 2, lags + deepest)}
+    ranges = {y_name: (2, deepest)}
     ranges.update({c: (2, deepest) for c in gmm_cols})
     for name, spec in (gmm_lags or {}).items():
         if name not in ranges:
@@ -699,8 +699,8 @@ def abond(
     lags : int, default 1
         Number of own lags of the dependent variable to include.
     max_iv_lag : int, optional
-        Maximum lag depth used as instruments (defaults to the longest
-        available lag in the data).  Lower values reduce instrument
+        Deepest lag used as a GMM-style instrument, counted from period ``t``
+        (defaults to the longest available lag in the data).  Lower values reduce instrument
         proliferation for long panels.
     step : {"one-step", "two-step"}, default "two-step"
         GMM step.
@@ -708,8 +708,9 @@ def abond(
         Regressors that are *strictly* exogenous (analogous to Stata's
         ``iv()``).  These are instrumented with their own current-period
         differenced values rather than deeper lags.  If ``None``, all
-        regressors are treated as predetermined (instrumented with deeper
-        lags).  A categorical term such as ``"C(year)"`` stands for all its
+        regressors are treated as endogenous (instrumented with their levels
+        from ``t-2`` back; for a predetermined regressor ``gmm_lags`` can add
+        ``t-1``).  A categorical term such as ``"C(year)"`` stands for all its
         dummies.
     collapse : bool, default True
         If True, use collapsed instruments (Roodman 2009): one instrument
@@ -733,11 +734,9 @@ def abond(
         period ``t``: ``{"y": (2, None), "x": (1, None)}`` uses ``y`` from
         ``t-2`` back and ``x`` from ``t-1`` back, as
         ``gmmstyle(y, laglimits(2 .)) gmmstyle(x, laglimits(1 .))`` does in
-        ``xtabond2``.  A variable left out keeps the default: ``x`` from
-        ``t-2`` and ``y`` from ``t-lags-2``, which for one lag is
-        ``gmm(L.y, lag(2 .))``, i.e. ``y_{t-3}``.  The moments of Arellano and
-        Bond (1991) also include ``y_{t-2}``: ask for it with
-        ``{"y": (2, None)}``.
+        ``xtabond2``.  A variable left out keeps the default, ``t-2`` and back.
+        Note that ``xtabond2``'s ``gmm(L.y, lag(a b))`` counts from ``L.y``:
+        it is ``{"y": (a + 1, b + 1)}`` here.
     small : bool, default True
         Apply the finite-sample corrections of ``xtabond2``'s ``small`` option.
         ``False`` gives ``xtabond2``'s own default, without them.

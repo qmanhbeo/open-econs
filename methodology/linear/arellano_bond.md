@@ -208,10 +208,10 @@ wherever *it* is observed, even in a period where another variable is missing.
 
 | Variable | Default range | Stata equivalent |
 |---|---|---|
-| `y` | `t - lags - 2` and back | with `lags=1`: `gmm(L.y, lag(2 .))`, i.e. from `y_{t-3}` |
+| `y` | `t - 2` and back | `gmm(y, lag(2 .))`, the same as `gmm(L.y, lag(1 .))` |
 | non-exogenous regressors | `t - 2` and back | `gmm(x, lag(2 .))` |
 
-`max_iv_lag` bounds the default ranges (`y` to `t - lags - max_iv_lag`). `gmm_lags`
+`max_iv_lag` is the deepest lag in the default ranges. `gmm_lags`
 sets a range by variable, counted from period $t$:
 
 ```python
@@ -221,9 +221,12 @@ vm.abond("y ~ x", data=df, entity="id", time="t", collapse=False,
          gmm_lags={"y": (2, None), "x": (1, None)})
 ```
 
-**The default leaves out $y_{i,t-2}$**, which is a valid instrument and usually the
-strongest one. It follows the `gmm(L.y, lag(2 4))` call of the Stata fixture. The
-estimates are consistent but less precise than they could be.
+**Until 2.2 the default for `y` started at `t - lags - 2`**, which left out $y_{i,t-2}$,
+a valid instrument and usually the strongest one. In 150 simulated panels (N=120,
+T=8, lag coefficient 0.6) that gave a mean of 0.51 (sd 0.25); starting at `t - 2`
+gives 0.59 (sd 0.08). `gmm_lags={"y": (lags + 2, None)}` restores the old default.
+
+**`gmm(L.y, lag(a b))` counts from `L.y`**: it is `gmm_lags={"y": (a + 1, b + 1)}`.
 
 `n_instruments` is the number of linearly independent instruments, and the Hansen
 degrees of freedom are that number minus the number of coefficients.
@@ -338,7 +341,7 @@ vm.abond("y ~ x1 + x2", data=df, entity="id", time="year")
 The lagged dependent variable(s) are added automatically based on the `lags` parameter (default 1). The right-hand side lists all additional regressors.
 
 Regressors are partitioned into:
-- **GMM-endogenous** (default): all regressors not listed in `exogenous`. Instrumented with deeper lags (predetermined).
+- **GMM-endogenous** (default): all regressors not listed in `exogenous`. Instrumented with their levels from `t-2` back.
 - **Strictly exogenous**: regressors listed in `exogenous=[...]`. Instrumented with current differenced values.
 
 ### Result Object
@@ -450,8 +453,8 @@ a row full of missing values give the same result.
 
 | verimetrics | Stata | Notes |
 |------------|-------|-------|
-| `vm.abond("y ~ x", data=df, entity="id", time="t")` | `xtabond2 y L.y x, gmm(L.y x, lag(2 .) collapse) noleveleq twostep robust small` | The defaults |
-| `vm.abond("y ~ x", ..., exogenous=["x"], collapse=False)` | `xtabond2 y L.y x, gmm(L.y, lag(2 .)) iv(x) noleveleq twostep robust small` | x strictly exogenous, full instrument set |
+| `vm.abond("y ~ x", data=df, entity="id", time="t")` | `xtabond2 y L.y x, gmm(y x, lag(2 .) collapse) noleveleq twostep robust small` | The defaults |
+| `vm.abond("y ~ x", ..., exogenous=["x"], collapse=False)` | `xtabond2 y L.y x, gmm(y, lag(2 .)) iv(x) noleveleq twostep robust small` | x strictly exogenous, full instrument set |
 | `vm.abond("y ~ x + C(year)", ..., step="one-step", exogenous=["C(year)"], collapse=False, small=False, gmm_lags={"y": (2, None), "x": (1, None)})` | `xtabond2 y L.y x yy*, gmmstyle(y, laglimits(2 .)) gmmstyle(x, laglimits(1 .)) ivstyle(yy*) noleveleq robust` | Arellano and Bond's moments, year effects |
 | `vm.abond("y ~ x + z", data=df, system=True, collapse=True, ...)` | `xtabond2 y L.y x z, gmm(L.y, lag(2 4) collapse) iv(x z, eq(diff)) gmm(L.y, lag(1 1) collapse) iv(x z, eq(level)) ...` | Blundell-Bond system GMM (diff + level eq) |
 
@@ -588,9 +591,8 @@ print(f"sig2 = {result.sig2:.6f}")
   ≤1e-6 in `tests/stata/tests/test_stata_abond.py` (40 tests, green). Fixture
   `tests/stata/generate-fixtures/abond.do` + `tests/stata/fixtures/expected/abond.dta`
   (input `tests/stata/fixtures/inputs/df_panel.csv`, 30 entities × 5 periods).
-  Stata uses `gmm(L.y, lag(2 4)) iv(x z) nolevel`, i.e. GMM instruments at
-  lag depths 2–4; OE's `collapse=True` default with `max_iv_lag=4` reproduces
-  this.
+  Stata uses `gmm(L.y, lag(2 4)) iv(x z) nolevel`, i.e. `y` from
+  `t-3` to `t-5`, which the tests request with `gmm_lags={"y": (3, 5)}`.
 - **R (`plm::pgmm`) — DEFERRED (accepted-incomplete).** R parity is
   intentionally NOT covered. `plm::pgmm` is broken on BOTH installed R versions
   (R 4.6.1 and R 4.5.2; plm 2.6.3/2.6.4/2.6.7 all tested): it errors inside plm

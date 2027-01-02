@@ -213,8 +213,7 @@ def iv(
         Analytic weights for weighted 2SLS: a column name, or one value per row
         of *data*.  Same as Stata ``ivregress 2sls ... [aw=w]`` and R
         ``ivreg(weights = w)``.  Rows with a zero or missing weight are
-        dropped.  Not available with fixed effects yet; add them to the formula
-        as ``C(entity)`` instead.
+        dropped.  With fixed effects, as R ``feols(weights = ~w)``.
     lags : int, optional
         Number of lags for Newey-West HAC (required when ``vcov="HAC"``).
     time : str, optional
@@ -369,11 +368,6 @@ def _iv_fit(
     has_fe = (entity is not None or time_fe is not None or fixed_effects is not None)
     if cov_type in ("HC2", "HC3") and has_fe:
         raise VcovTypeNotSupportedError(cov_type)
-    if weights is not None and has_fe:
-        raise SpecificationError(
-            "iv(): weights= is not available with fixed effects yet. Put the "
-            "fixed effects in the formula instead, e.g. 'y ~ w + C(firm) | x ~ z'."
-        )
 
     # Validate fe_robust convention toggle
     if fe_robust not in ("xtivreg", "hetero"):
@@ -423,7 +417,7 @@ def _iv_fit(
 
     parsed = _parse_iv_formula(formula, data)
     root_w: np.ndarray | None = None
-    if weights is not None:
+    if weights is not None and not has_fe:
         # Weighted 2SLS is 2SLS on data multiplied by sqrt(w), constant included.
         # Weights are scaled to mean 1, as Stata's aweights, so the root MSE is
         # on the scale of y.
@@ -577,11 +571,20 @@ def _iv_pyfixest_path(
         cov_label = cov_type
 
     original_data = parsed["original_data"]
+    w = np.ones(len(y_arr))
+    weighted = original_data is not None and WEIGHTS in original_data.columns
+    if weighted:
+        w = original_data.loc[data_index, WEIGHTS].to_numpy(dtype=float)
+        w = w / w.mean()  # as Stata's aweights
+    pf_weights = {"weights": WEIGHTS} if weighted else {}
     work = pd.DataFrame(
         np.column_stack([y_arr, X_full, instr_matrix]),
         columns=[y_name, *x_names, *instr_col_names],
         index=data_index,
     )
+
+    if weighted:
+        work[WEIGHTS] = w
 
     # Add FE, cluster, and time columns from the original data
     if original_data is not None:
@@ -609,7 +612,11 @@ def _iv_pyfixest_path(
     # by default).  They leave the coefficients unchanged but count in N, the
     # groups and the clusters, and every row keeps its own residual: residuals
     # are labelled by position below, so no row may be dropped here.
-    fit = pf.feols(pf_fml, data=work, vcov=pf_vcov, fixef_rm="none")
+    fit = pf.feols(
+        pf_fml, data=work, vcov=pf_vcov, fixef_rm="none", **pf_weights,
+        # HC0 is HC1 without the N/(N-K) factor.
+        ssc=pf.ssc(k_adj=cluster is not None or cov_type != "HC0"),
+    )
 
     # Apply HAC post-hoc if needed
     # NOTE: pyfixest's NW already applies N/(N-K) internally (matching
@@ -666,7 +673,7 @@ def _iv_pyfixest_path(
     cragg_donald = float("nan")
     if fs_f_stats:
         iid_fit = fit if pf_vcov == "iid" else pf.feols(
-            pf_fml, data=work, vcov="iid", fixef_rm="none",
+            pf_fml, data=work, vcov="iid", fixef_rm="none", **pf_weights,
         )
         cragg_donald = _pfc.first_stage_f(iid_fit)
 
@@ -687,7 +694,7 @@ def _iv_pyfixest_path(
     )
 
     # RSd
-    ssr = float(np.sum(residuals_arr ** 2))
+    ssr = float(np.sum(w * residuals_arr ** 2))
     rsd = float(np.sqrt(ssr / max(df_resid_adj, 1)))
 
     result = IVResult(
@@ -1012,11 +1019,15 @@ def _fe_overid_test(
     fml = f"_vm_e ~ {' + '.join([*regressors, *instruments])} | {' + '.join(fe_parts)}"
     with _warnings.catch_warnings():
         _warnings.filterwarnings("ignore", message=r".*collinear.*")
-        aux = pf.feols(fml, data=work.assign(_vm_e=residuals), vcov="iid", fixef_rm="none")
+        aux = pf.feols(
+            fml, data=work.assign(_vm_e=residuals), vcov="iid", fixef_rm="none",
+            weights=WEIGHTS if WEIGHTS in work.columns else None,
+        )
+    w = work[WEIGHTS].to_numpy() if WEIGHTS in work.columns else np.ones(len(residuals))
     df = len(set(aux.coef().index) & set(instruments)) - n_endog
     if df <= 0:
         return 0.0, 1.0
-    r2 = 1.0 - float(np.sum(aux.resid() ** 2)) / float(np.sum(residuals**2))
+    r2 = 1.0 - float(np.sum(w * aux.resid() ** 2)) / float(np.sum(w * residuals**2))
     stat = len(residuals) * r2
     return stat, float(chi2.sf(stat, df))
 

@@ -51,7 +51,7 @@ def test_abond_recovery_dimensions_and_wrappers():
     assert list(r2.coefficients.index) == ["L1.y", "L2.y", "x"]
     assert r2.n_entities == 120
     assert r2.n_obs == 120 * (8 - 3)  # 5 differenced equations per entity
-    assert r2.n_instruments == 10  # collapsed: y from t-4 to t-7, x from t-2 to t-7
+    assert r2.n_instruments == 12  # collapsed: y and x, each from t-2 to t-7
     assert r2.hansen_j_dof == r2.n_instruments - 3
     assert r2.ar1_pvalue <= 0.05
     assert r2.ar2_pvalue > 0.05
@@ -176,7 +176,7 @@ def test_abond_unbalanced_panel_with_gaps(lags, collapse):
 def test_abond_default_lags_match_by_hand():
     df = _gappy_panel()
     for lags in (1, 2):
-        n, n_z, b, se = _by_hand(df, lags, True, y_from=lags + 2, x_from=2)
+        n, n_z, b, se = _by_hand(df, lags, True, y_from=2, x_from=2)
         r = vm.abond("y ~ x", data=df, entity="entity", time="time", lags=lags,
                      step="one-step", small=False)
         assert (r.n_obs, r.n_instruments) == (n, n_z)

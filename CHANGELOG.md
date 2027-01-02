@@ -1,11 +1,20 @@
 # Changelog
 
-## [Unreleased]
+## [2.2.0] - 2027-01-02
 
 Fixes to `abond`, found by replicating Acemoglu, Naidu, Restrepo and Robinson
-(2019). **Results change for panels with gaps or missing values, and for
-regressors not listed in `exogenous=`.** Difference GMM on a complete panel with
-every regressor in `exogenous=` keeps its coefficients and standard errors.
+(2019), and weights for fixed-effects models. **Results of `abond` change, because
+of a better default and because of the fixes below.**
+
+### Changed
+
+- **`abond` now uses the second lag of `y` as an instrument by default**, as
+  Arellano and Bond (1991) do. It used to start one lag later, or more with
+  `lags > 1`, and lost much precision: in simulated panels the estimates of the
+  lag coefficient were three times as spread out. To get the old instruments with
+  one lag, pass `gmm_lags={"y": (3, None)}`.
+- `max_iv_lag` of `abond` is the deepest lag of `y` counted from the current
+  period, not from `lags` periods back.
 
 ### Fixed: wrong results
 
@@ -32,15 +41,20 @@ every regressor in `exogenous=` keeps its coefficients and standard errors.
 - `abond(collapse=False)` stopped with an `AssertionError` on most unbalanced
   panels.
 
+- `fe(vcov="HC0")` stopped with a pyfixest error, and `iv(vcov="HC0")` with
+  fixed effects returned other standard errors than HC0. Both now match fixest.
+
 ### Added
 
+- **`fe(weights=)`, and `iv(weights=)` together with fixed effects**, as R
+  `feols(weights=)` and Stata `[aw=]`.
 - `abond(gmm_lags=)` to choose the instrument lags of each variable, as
   `gmmstyle(, laglimits())`; `small=False` for `xtabond2`'s default errors;
   `collinear=`; `exogenous=["C(year)"]` for a whole set of dummies; and
   `.vcov()` and `.omitted` on the result.
 - A name in `exogenous=` that is not a regressor, and repeated periods within an
   entity, now raise an error.
-- `PanelContext.abond` passes on every option of `abond`.
+- `PanelContext.abond` and `PanelContext.fe` pass on every option.
 - **A [replication](replication/README.md) of *Democracy Does Cause Growth***: 130
   of 130 numbers in the first eight columns of Table 2.
 

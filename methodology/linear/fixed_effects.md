@@ -162,7 +162,7 @@ The `vm.fe()` top-level function matches the library-level HC2 default. The cont
 | Absorbed df set | Entity + time − 1 | `reghdfe` counts all absorbed FE levels | `fixest` counts all absorbed FE levels |
 | Within R² for two-way | SST uses entity-only demeaned y (Stata's `e(r2_w)`) | `xtreg` reports `r2_w` | `plm` reports within R² on two-way-demeaned data |
 | Multi-way FE absorption | Entity + time only (two-way max) | `reghdfe` absorbs arbitrary high-d FEs | `fixest::feols` absorbs arbitrary high-d FEs |
-| Weights | Not supported | `xtreg, fe` supports `[aw=pw]` | `plm` supports weights |
+| Weights | `weights=` (analytic; not with HAC) | `xtreg, fe` supports `[aw=pw]` | `plm` supports weights |
 | Intercept in formula | Must not be included (absorbed by FE) | Absorbed automatically | Explicitly excluded |
 | First-difference | Separate `diff()` method | `xtreg, fd` | `plm(model="fd")` |
 
@@ -412,7 +412,7 @@ result = vm.fe("income ~ education + age", data=df, entity="province", time="yea
 
 1. **No multi-way clustering**: The `cluster` parameter accepts a single column name only. For multi-way clustered errors, use `vm.ols()` with explicit `cluster=["a", "b", ...]` on the demeaned data manually, or use `reghdfe`.
 2. **No high-dimensional FE absorption**: Only entity + time (two-way) are supported. Absorbing three or more high-dimensional fixed effects (e.g. `reghdfe` with `absorb(firm#year)` or `fixest::feols` with `| id + t + id^t`) is not implemented.
-3. **No weights**: Weighted least squares within FE is not supported.
+3. **No weights with HAC errors.** Otherwise `weights=` matches `fixest::feols(weights=)` (`tests/r/tests/test_r_fe_weights.py`): weighted demeaning, weights scaled to average 1, a weighted within R-squared. `vcov="HC0"` is HC1 without its N/(N-K) factor, as fixest's `ssc(K.adj = FALSE)`.
 4. **No instrumental variables within FE**: For endogenous regressors with fixed effects, use `vm.iv()` with manually created demeaned variables, or use a panel IV estimator.
 5. **No random coefficients**: The FE model imposes `β` constant across entities and time.
 6. **No automatic first-difference**: For FD estimation, use `PanelContext.diff()`.
