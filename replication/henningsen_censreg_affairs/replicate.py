@@ -153,8 +153,21 @@ def main():
     results.mkdir(exist_ok=True)
     comparison.to_csv(results / "comparison.csv", index=False)
     (results / "tables.md").write_text("\n".join([*top, *lines, *notes]) + "\n", encoding="utf-8")
+    manuscript_table(est, minus, results)
     print(top[0].replace("**", ""))
     print(f"Saved to {results}")
+
+
+def manuscript_table(est, minus, results):
+    """The two tobit fits as a reader would put them in a paper, built with
+    vm.etable, in LaTeX. etable shows what tidy() lists, the regressors, so
+    sigma (or log sigma) has no row in this file."""
+    table = vm.etable({"Affairs, left-censored": est, "Minus affairs, right-censored": minus},
+                      digits=3, stats=("nobs", "ll", "vcov"),
+                      labels={"Intercept": "(Intercept)"})
+    (results / "tobit.tex").write_text(
+        table.to_latex(caption="Tobit models of the number of extramarital affairs",
+                       label="tab:affairs") + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
