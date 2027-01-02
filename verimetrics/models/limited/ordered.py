@@ -133,21 +133,27 @@ def _fit_ordered(
         _nll, start_params, method="L-BFGS-B",
         options={"gtol": 1e-12, "ftol": 1e-14, "maxiter": 10000},
     )
-    params = polished.x
+    p_exog = X_clean.shape[1]
+    # 3) Newton steps on the exact score, in (β, cumulative cutpoints). The
+    #    L-BFGS-B pass differences the log-likelihood for its gradient and
+    #    stops up to ~2e-5 short along flat directions (see methodology).
+    nat = _newton_polish(model, polished.x, p_exog)
+    params = _nat_to_sm(nat, p_exog)
 
     # Cutpoints in Stata convention (cumulative thresholds, increasing).
-    thr = model.transform_threshold_params(params)[1:-1]
+    thr = nat[p_exog:]
     coef_names = list(X_clean.columns)
     cut_names = [f"cut{j + 1}" for j in range(len(thr))]
     all_names = coef_names + cut_names
 
-    # Covariance: OIM from -hessian, or HC sandwich from EXACT analytical
-    # observation scores (Stata's exact OIM-robust bread, see methodology).
-    bread = np.linalg.inv(-model.hessian(params))
+    # Covariance: OIM = inverse of minus the Hessian in (β, cutpoints), the
+    # Hessian from differencing the exact score; HC sandwiches use it as the
+    # bread with the same scores as the meat (Stata's vce(robust)).
+    bread = np.linalg.inv(-_nat_hessian(model, nat, p_exog))
     if cov_type == "nonrobust":
         cov = bread
     else:
-        cov = _sandwich_cov(model, params, bread, cov_type, cats)
+        cov = _sandwich_cov(model, nat, p_exog, bread, cov_type)
 
     coef_arr = params[: len(coef_names)]
     se_arr = np.sqrt(np.diag(cov))
@@ -213,84 +219,107 @@ def _fit_ordered(
     ), omitted)
 
 
-def _sandwich_cov(
-    model: Any, params: np.ndarray, bread: np.ndarray, cov_type: str, cats: list
-) -> np.ndarray:
-    """HC0/HC1/HC2/HC3 robust covariance from EXACT analytical observation scores.
+def _nat_to_sm(nat: np.ndarray, p_exog: int) -> np.ndarray:
+    """(β, cut1..cutJ-1) -> statsmodels' (β, cut1, log(cut2-cut1), ...)."""
+    cuts = nat[p_exog:]
+    return np.concatenate([nat[:p_exog], cuts[:1], np.log(np.diff(cuts))])
 
-    Stata ``ologit/oProbit, vce(robust)`` uses the OIM bread ``inv(-H)`` together
-    with the outer-product-of-gradients meat ``Σ g_i g_i'`` evaluated at the exact
-    (analytical) score vector over the full parameter vector ``(β, cut1..)`` in
-    Stata's cumulative-cutpoint parameterization, with the small-sample factor
-    ``n/(n-1)``. The numerical-score bread previously used here diverged from
-    Stata by ~4e-4 (FUTURE_WORK.md / methodology/limited/ordered.md, open gap 4).
+
+def _nat_scores(model: Any, nat: np.ndarray, p_exog: int) -> np.ndarray:
+    """Exact per-observation scores in (β, cumulative cutpoints).
+
+    ``P(Y = j) = F(cut_j - x'b) - F(cut_{j-1} - x'b)`` with ``cut_0 = -inf``
+    and ``cut_J = +inf``.
     """
-    n = int(model.nobs)
-    k_exog = model.exog.shape[1]
-    p_exog = k_exog
-    J = len(cats)                       # number of ordered categories
-    n_thr = J - 1                       # number of free cutpoints
-    k_nat = p_exog + n_thr              # total params (β + cumulative cutpoints)
+    X = np.asarray(model.exog, dtype=float)
+    codes = np.asarray(model.endog, dtype=int)          # 0..J-1
+    beta, cuts = nat[:p_exog], nat[p_exog:]
+    n_thr = len(cuts)
+    xb = X @ beta
+    bounds = np.concatenate([[-np.inf], cuts, [np.inf]])
+    up = bounds[codes + 1] - xb
+    lo = bounds[codes] - xb
+    f_up = np.where(np.isfinite(up), model.pdf(np.where(np.isfinite(up), up, 0.0)), 0.0)
+    f_lo = np.where(np.isfinite(lo), model.pdf(np.where(np.isfinite(lo), lo, 0.0)), 0.0)
+    prob = model.prob(lo, up)
+    s_beta = X * ((f_lo - f_up) / prob)[:, None]
+    s_thr = np.zeros((len(xb), n_thr))
+    rows = np.arange(len(xb))
+    has_up = codes < n_thr                                # cut_{j} is a free cutpoint
+    s_thr[rows[has_up], codes[has_up]] += f_up[has_up] / prob[has_up]
+    has_lo = codes > 0
+    s_thr[rows[has_lo], codes[has_lo] - 1] -= f_lo[has_lo] / prob[has_lo]
+    return np.hstack([s_beta, s_thr])
 
-    # --- exact analytical observation scores in Stata's natural parameterization
-    #     params_nat = (β_1..β_p, cut1..cut_{J-1}) with cutpoints cumulative.
-    pdf = model.pdf
-    # natural cumulative cutpoints
-    nat = np.asarray(model.transform_threshold_params(params), dtype=float)
-    thr = nat[1:-1]                     # cut1..cut_{J-1}
-    xb = model.exog @ params[:p_exog]
-    codes = np.asarray(model.endog, dtype=int)   # 0..J-1
-    P = np.asarray(model.predict(params, which="prob"), dtype=float)  # n x J
 
-    a = thr[None, :] - xb[:, None]      # a[i, m] = cut_{m+1} - x_i'β
-    f = pdf(a)                          # latent PDF at the bounds
-    S_beta = np.zeros((n, p_exog))
-    S_thr = np.zeros((n, n_thr))
-    for i in range(n):
-        j = int(codes[i]) + 1           # actual category, 1-indexed
-        Pj = P[i, j - 1]
-        fa_low = f[i, j - 2] if j - 2 >= 0 else 0.0       # f(cut_{j-1} - xβ)
-        fa_up = f[i, j - 1] if j - 1 < n_thr else 0.0     # f(cut_j - xβ)
-        S_beta[i] = model.exog[i] * (fa_low - fa_up) / Pj
-        for m in range(1, J):
-            val = 0.0
-            if m == j:
-                val += f[i, m - 1]
-            if m == j - 1:
-                val -= f[i, m - 1]
-            S_thr[i, m - 1] = val / Pj
-    S_nat = np.hstack([S_beta, S_thr])  # n x k_nat
+def _nat_hessian(model: Any, nat: np.ndarray, p_exog: int) -> np.ndarray:
+    """Hessian of the log-likelihood: central differences of the exact score."""
+    m = len(nat)
+    hess = np.empty((m, m))
+    for j in range(m):
+        h = 1e-6 * max(1.0, abs(nat[j]))
+        a, b = nat.copy(), nat.copy()
+        a[j] += h
+        b[j] -= h
+        hess[:, j] = (_nat_scores(model, a, p_exog).sum(axis=0)
+                      - _nat_scores(model, b, p_exog).sum(axis=0)) / (2 * h)
+    return 0.5 * (hess + hess.T)
 
-    # Jacobian nat <- sm (statsmodels incremental-exponential threshold params):
-    #   sm = (β, tau_1, delta_2..delta_{J-1});  nat cut_m = tau_1 + Σ_{r=2..m} exp(delta_r)
-    Jmat = np.zeros((k_nat, k_nat))
-    Jmat[:p_exog, :p_exog] = np.eye(p_exog)
-    deltas = params[p_exog + 1:]        # delta_2..delta_{J-1}
-    for mm in range(1, J):              # nat cutpoint index m (1..J-1)
-        Jmat[p_exog + (mm - 1), p_exog] = 1.0
-        for r in range(2, J):
-            if mm >= r:
-                Jmat[p_exog + (mm - 1), p_exog + (r - 1)] = np.exp(deltas[r - 2])
-    # bread in the natural (Stata) parameterization
-    bread_nat = Jmat @ bread @ Jmat.T
 
-    # --- weights
+def _newton_polish(model: Any, sm_params: np.ndarray, p_exog: int) -> np.ndarray:
+    """Newton steps from statsmodels parameters; returns (β, cutpoints)."""
+    nat = np.asarray(model.transform_threshold_params(sm_params), dtype=float)[1:-1]
+    nat = np.concatenate([sm_params[:p_exog], nat])
+
+    def nll(v: np.ndarray) -> float:
+        if np.any(np.diff(v[p_exog:]) <= 0):
+            return np.inf
+        return float(-model.loglike(_nat_to_sm(v, p_exog)))
+
+    f = nll(nat)
+    for _ in range(100):
+        g = _nat_scores(model, nat, p_exog).sum(axis=0)
+        try:
+            step = np.linalg.solve(_nat_hessian(model, nat, p_exog), g)
+        except np.linalg.LinAlgError:
+            break
+        t = 1.0
+        while t > 1e-8:
+            cand = nat - t * step
+            f_cand = nll(cand)
+            if f_cand <= f + 1e-12 * max(1.0, abs(f)):
+                break
+            t /= 2
+        else:
+            break
+        nat, f = cand, f_cand
+        if np.max(np.abs(t * step) / (1.0 + np.abs(nat))) < 1e-12:
+            break
+    return nat
+
+
+def _sandwich_cov(
+    model: Any, nat: np.ndarray, p_exog: int, bread: np.ndarray, cov_type: str
+) -> np.ndarray:
+    """HC0/HC1/HC2/HC3 robust covariance from the exact observation scores.
+
+    Stata ``ologit/oprobit, vce(robust)`` uses the OIM bread ``inv(-H)`` with
+    the outer product of the exact scores over ``(β, cut1..)`` as the meat,
+    and the small-sample factor ``n/(n-1)`` (HC1).
+    """
+    S = _nat_scores(model, nat, p_exog)
+    n = S.shape[0]
     if cov_type == "HC0":
         w = np.ones(n)
     elif cov_type == "HC1":
-        # Stata vce(robust) small-sample normalization: n/(n-1)
         w = np.full(n, n / (n - 1))
     elif cov_type in ("HC2", "HC3"):
-        h = np.einsum("ni,ij,jn->n", S_nat, bread_nat, S_nat.T)
-        if cov_type == "HC2":
-            w = 1.0 / (1.0 - h)
-        else:
-            w = 1.0 / (1.0 - h) ** 2
+        h = np.einsum("ni,ij,nj->n", S, bread, S)
+        w = 1.0 / (1.0 - h) if cov_type == "HC2" else 1.0 / (1.0 - h) ** 2
     else:  # pragma: no cover - guarded by validate_cov_type
         raise SpecificationError(f"Unsupported cov_type for sandwich: {cov_type}")
-
-    meat = (S_nat * w[:, None]).T @ S_nat
-    return bread_nat @ meat @ bread_nat
+    meat = (S * w[:, None]).T @ S
+    return bread @ meat @ bread
 
 
 def _stats_norm_sf(x: np.ndarray) -> np.ndarray:

@@ -1,0 +1,25 @@
+table,row,statistic,published,verimetrics,status
+"summary(fm1): rating ~ temp + contact, logit link",tempwarm,estimate,2.5031,2.503102,match
+"summary(fm1): rating ~ temp + contact, logit link",tempwarm,standard error,0.5287,0.528680,match
+"summary(fm1): rating ~ temp + contact, logit link",contactyes,estimate,1.5278,1.527798,match
+"summary(fm1): rating ~ temp + contact, logit link",contactyes,standard error,0.4766,0.476623,match
+"summary(fm1): rating ~ temp + contact, logit link",1|2,estimate,-1.3444,-1.344383,match
+"summary(fm1): rating ~ temp + contact, logit link",1|2,standard error,0.5171,0.517102,match
+"summary(fm1): rating ~ temp + contact, logit link",2|3,estimate,1.2508,1.250809,match
+"summary(fm1): rating ~ temp + contact, logit link",2|3,standard error,0.4379,0.437880,match
+"summary(fm1): rating ~ temp + contact, logit link",3|4,estimate,3.4669,3.466887,match
+"summary(fm1): rating ~ temp + contact, logit link",3|4,standard error,0.5978,0.597760,match
+"summary(fm1): rating ~ temp + contact, logit link",4|5,estimate,5.0064,5.006404,match
+"summary(fm1): rating ~ temp + contact, logit link",4|5,standard error,0.7309,0.730906,match
+"Fit statistics and tests, Section 4.1",fm1 log-likelihood,value,-86.492,-86.491923,match
+"Fit statistics and tests, Section 4.1",fm1 AIC,value,184.98,184.983847,match
+"Fit statistics and tests, Section 4.1",fm2 (temp only) log-likelihood,value,-92.013,-92.013426,match
+"Fit statistics and tests, Section 4.1",fm2 AIC,value,194.03,194.026851,match
+"Fit statistics and tests, Section 4.1",contact-only model AIC,value,209.91,209.911822,match
+"Fit statistics and tests, Section 4.1",fm0 (thresholds only) AIC,value,215.44,215.438152,match
+"Fit statistics and tests, Section 4.1","anova(fm2, fm1) LR statistic",value,11.043,11.043004,match
+"Fit statistics and tests, Section 4.1",drop1: LR statistic for temp,value,26.928,26.927975,match
+"Fit statistics and tests, Section 4.1",add1: LR statistic for temp,value,23.4113,23.411301,match
+"Fit statistics and tests, Section 4.1",add1: LR statistic for contact,value,7.5263,7.526331,match
+"Fit statistics and tests, Section 4.1","Type III Wald chi-square, temp",value,22.417,22.416674,match
+"Fit statistics and tests, Section 4.1","Type III Wald chi-square, contact",value,10.275,10.275013,match
