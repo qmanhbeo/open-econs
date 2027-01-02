@@ -17,7 +17,7 @@ from verimetrics.core.meta import stamp_sample, stamp_omitted
 from verimetrics.core.results import OLSResult
 from verimetrics.core.cov_type import validate_cov_type
 from verimetrics.errors import RowsDroppedWarning, SpecificationError
-from verimetrics._internal.formula import WEIGHTS, attach_weights, prepare_data
+from verimetrics._internal.formula import WEIGHTS, attach_weights, group_columns, prepare_data
 
 
 def fe(
@@ -150,7 +150,7 @@ def fe(
     >>> # 3-way fixed effects
     >>> r = vm.fe("y ~ x1", data=df, fixed_effects=["firm", "year", "industry"])
     """
-    data = prepare_data(data, cluster)
+    data = prepare_data(data, group_columns(cluster, entity, time, fixed_effects))
     weights_label = weights if weights is None or isinstance(weights, str) else "<array>"
     if weights is not None:
         data = attach_weights(data, weights)
@@ -278,7 +278,6 @@ def _fe_fit(
         if time is not None:
             fe_parts.append(time)
 
-    fe_formula_suffix = " + ".join(fe_parts)
 
     # ---- HAC path: retain the original statsmodels implementation ----
     # (pyfixest does not support HAC with absorbed FE)
@@ -324,7 +323,6 @@ def _fe_fit(
     # ---- pyfixest path: nonrobust / HC0 / HC1 / cluster ----
     return _fe_pyfixest_path(
         formula=formula,
-        fe_formula_suffix=fe_formula_suffix,
         data=data,
         XX=XX,
         yy=yy,
@@ -343,7 +341,6 @@ def _fe_fit(
 def _fe_pyfixest_path(
     *,
     formula: str,
-    fe_formula_suffix: str,
     data: pd.DataFrame,
     XX: pd.DataFrame,
     yy: pd.Series,
@@ -360,29 +357,22 @@ def _fe_pyfixest_path(
     """Run the FE estimation through pyfixest and translate to OLSResult."""
     import pyfixest as pf
 
-    y_name = yy.columns[0] if hasattr(yy, "columns") else "y"
-    # Build the working dataframe with the LHS and RHS columns plus FE/cluster.
-    needed_cols = list(XX.columns)
-    if fixed_effects is not None:
-        needed_cols.extend(fixed_effects)
-    else:
-        if entity is not None:
-            needed_cols.append(entity)
-        if time is not None:
-            needed_cols.append(time)
-    if isinstance(cluster, str):
-        needed_cols.append(cluster)
-    elif isinstance(cluster, list):
-        needed_cols.extend(cluster)
-    # Deduplicate while preserving order (pyfixest / narwhals require unique columns).
-    seen: set[str] = set()
-    unique_cols: list[str] = []
-    for c in needed_cols:
-        if c not in seen:
-            seen.add(c)
-            unique_cols.append(c)
-    work = data.loc[XX.index, [c for c in unique_cols if c in data.columns]].copy()
-    work[y_name] = yy.values.ravel()
+    # The design matrix is already evaluated, so pyfixest gets plain column
+    # names.  Labels such as ``np.log(x)``, ``a:b`` or ``C(g)[T.b]`` would be
+    # parsed again as formula terms.  Fixed effects and clusters keep one name
+    # each, so that pyfixest sees a cluster that is also a fixed effect.
+    fe_cols = list(fixed_effects) if fixed_effects is not None else [
+        c for c in (entity, time) if c is not None]
+    clusters = [cluster] if isinstance(cluster, str) else list(cluster or [])
+    alias = {c: f"_vm_x{i}" for i, c in enumerate(XX.columns) if c != "Intercept"}
+    group = {c: f"_vm_g{i}" for i, c in enumerate(dict.fromkeys([*fe_cols, *clusters]))}
+    for c in group:
+        if c not in data.columns:
+            raise errors.missing_column_error(c, data.columns.tolist())
+    work = pd.DataFrame({alias[c]: XX[c].to_numpy() for c in alias}, index=XX.index)
+    for c, name in group.items():
+        work[name] = data.loc[XX.index, c].to_numpy()
+    work["_vm_y"] = yy.to_numpy().ravel()
     w = None
     if WEIGHTS in data.columns:
         # Scaled to mean 1, as Stata's aweights, so rsd is on the scale of y.
@@ -390,17 +380,15 @@ def _fe_pyfixest_path(
         w = w / w.mean()
         work[WEIGHTS] = w
 
-    # Build the pyfixest formula:  "y ~ x1 + x2 | entity + time"
-    x_part = " + ".join(c for c in XX.columns if c != "Intercept")
-    pf_fml = f"{y_name} ~ {x_part} | {fe_formula_suffix}"
+    pf_fml = f"_vm_y ~ {' + '.join(alias.values())} | {' + '.join(group[c] for c in fe_cols)}"
 
     # Map cov_type to pyfixest vcov argument.
     pf_vcov: Any
     if cluster is not None:
         if isinstance(cluster, str):
-            pf_vcov = {"CRV1": cluster}
+            pf_vcov = {"CRV1": group[cluster]}
         elif isinstance(cluster, list):
-            pf_vcov = {"CRV1": " + ".join(cluster)}
+            pf_vcov = {"CRV1": " + ".join(group[c] for c in cluster)}
         cov_label = f"cluster({cluster})" if isinstance(cluster, str) else "cluster(" + ", ".join(cluster) + ")"
     else:
         if cov_type == "nonrobust":
@@ -426,17 +414,18 @@ def _fe_pyfixest_path(
     # ---- extract results from pyfixest ----
     # pyfixest drops the intercept from coef(), se(), confint(), _vcov.
     # Match the old statsmodels path: kept_columns excludes "Intercept".
-    coef_dict = fit.coef().to_dict()
+    label = {v: k for k, v in alias.items()}
+    coef_dict = fit.coef().rename(label).to_dict()
     all_columns = list(XX.columns)
     slopes = [c for c in all_columns if c != "Intercept"]
     omitted = [c for c in slopes if c not in coef_dict]
     report_omitted(omitted, collinear=collinear, estimator="fe()")
     kept_columns = [c for c in slopes if c in coef_dict]
 
-    se_dict = fit.se().to_dict()
-    tstat_dict = fit.tstat().to_dict()
-    pvalue_dict = fit.pvalue().to_dict()
-    ci_df = fit.confint()
+    se_dict = fit.se().rename(label).to_dict()
+    tstat_dict = fit.tstat().rename(label).to_dict()
+    pvalue_dict = fit.pvalue().rename(label).to_dict()
+    ci_df = fit.confint().rename(index=label)
 
     # pyfixest reports slopes only — map directly.
     coef_arr = np.array([coef_dict.get(c, 0.0) for c in kept_columns])

@@ -1,4 +1,3 @@
-import re as _re
 from typing import Any
 
 import numpy as np
@@ -313,68 +312,24 @@ def _ols_pyfixest_path(
 
     from verimetrics.core.cov import white_cov
 
-    y_name = yy.columns[0] if hasattr(yy, "columns") else "y"
-
-    # Detect formulaic constructs that pyfixest handles natively (C(), i(), I()).
-    # When these are present, pyfixest can process the original formula
-    # directly — both formulaic and pyfixest agree on factor expansion and
-    # stateful transforms.  For plain numeric formulas, we build the pyfixest
-    # formula from XX.columns to avoid the two-parser divergence on `- 1`
-    # (no intercept).
-    _has_formulaic_factors = bool(
-        _re.search(r'\b[CiI]\s*\(', formula.split("~", 1)[-1])
-        if "~" in formula else False
-    )
-
     has_intercept = "Intercept" in XX.columns
 
-    # With omitted (collinear) columns, pyfixest must see exactly the kept
-    # columns of XX.  Factor columns such as ``C(g)[T.b]`` are not valid
-    # formula terms, so fit on safe aliases and map the names back.
-    alias: dict[str, str] = {}
-    if omitted and _has_formulaic_factors:
-        _has_formulaic_factors = False
-        alias = {
-            c: f"_oe_x{i}" for i, c in enumerate(XX.columns) if c != "Intercept"
-        }
-
-    if _has_formulaic_factors:
-        # Pass the original formula through to pyfixest.  Build `work` from
-        # the original data columns (pyfixest will re-expand C() itself).
-        pf_fml = formula
-        work = data.loc[XX.index].copy()
-        if y_name not in work.columns:
-            work[y_name] = yy.values.ravel()
-    else:
-        # Build pyfixest formula from XX.columns (post-formulaic model matrix).
-        # We do NOT pass the original formula string through to pyfixest's
-        # parser because two independent parsers (formulaic vs pyfixest's own)
-        # disagree on `- 1` (no intercept) handling. Building from XX.columns
-        # is the same proven pattern fe.py uses — it guarantees pyfixest sees
-        # exactly the columns that formulaic already produced.
-        x_part = " + ".join(alias.get(c, c) for c in XX.columns if c != "Intercept")
-        pf_fml = f"{y_name} ~ {x_part}"
-        if not has_intercept:
-            pf_fml += " - 1"
-        # Build work from XX columns (post-formulaic model matrix).
-        work = pd.DataFrame(index=XX.index)
-        for c in XX.columns:
-            work[alias.get(c, c)] = XX[c].values
-        work[y_name] = yy.values.ravel()
-
-    # Merge in the cluster column from data when needed.
-    extra_cols = []
-    if isinstance(cluster, str):
-        extra_cols.append(cluster)
-    for c in extra_cols:
-        if c not in work.columns and c in data.columns:
-            work[c] = data.loc[XX.index, c].values
+    # The design matrix is already evaluated, so pyfixest gets plain column
+    # names.  Labels such as ``np.log(x)``, ``a:b`` or ``C(g)[T.b]`` would be
+    # parsed again as formula terms, on data that no longer has x, a, b or g.
+    alias = {c: f"_vm_x{i}" for i, c in enumerate(XX.columns) if c != "Intercept"}
+    pf_fml = f"_vm_y ~ {' + '.join(alias.values()) or '1'}"
+    if not has_intercept:
+        pf_fml += " - 1"
+    work = pd.DataFrame({alias.get(c, c): XX[c].to_numpy() for c in XX.columns}, index=XX.index)
+    work["_vm_y"] = yy.to_numpy().ravel()
 
     pf_vcov: Any
     if isinstance(cluster, str):
         if cluster not in data.columns:
             raise errors.cluster_column_error(cluster, data.columns.tolist())
-        pf_vcov = {"CRV1": cluster}
+        work["_vm_cluster"] = data.loc[XX.index, cluster].to_numpy()
+        pf_vcov = {"CRV1": "_vm_cluster"}
         cov_label = f"cluster({cluster})"
     else:
         if cov_type == "nonrobust":
@@ -409,8 +364,6 @@ def _ols_pyfixest_path(
             formula=formula,
             XX=XX,
             yy=yy,
-            work=work,
-            pf_fml=pf_fml,
             cov_type=cov_type,
             cov_label=cov_label,
             original_n=original_n,
@@ -513,8 +466,6 @@ def _ols_statsmodels_fallback(
     formula: str,
     XX: pd.DataFrame,
     yy: pd.Series,
-    work: pd.DataFrame,
-    pf_fml: str,
     cov_type: str,
     cov_label: str,
     original_n: int,
@@ -969,15 +920,17 @@ def _check_collinearity(XX: pd.DataFrame) -> float:
     X_no_intercept = X_vals[:, [c != "Intercept" for c in XX.columns]]
     if X_no_intercept.shape[1] == 0:
         return float(cond(X_vals))
-    from numpy import std as _std
-    X_scaled = X_no_intercept / _std(X_no_intercept, axis=0)
-    cn = float(cond(X_scaled))
-    if cn > 30:
+    # Centred and scaled, so that neither units nor means count: ages around 40
+    # are not collinear with the constant in any sense that matters here.
+    centred = X_no_intercept - X_no_intercept.mean(axis=0)
+    spread = centred.std(axis=0)
+    cn = float(cond(centred[:, spread > 0] / spread[spread > 0])) if (spread > 0).any() else 1.0
+    if cn > 1000:
         import warnings as _w
         _w.warn(
-            f"Design matrix is near-singular (condition number = {cn:.2e}). "
-            "Belsley, Kuh & Welsch (1980) recommend caution above 30. "
-            "Consider removing collinear predictors.",
+            f"Some regressors are almost collinear (condition number {cn:.1e} after "
+            "centring and scaling). Their coefficients are imprecise and sensitive to "
+            "small changes in the data.",
             RuntimeWarning,
             stacklevel=3,
         )

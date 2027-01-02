@@ -1,0 +1,565 @@
+table,row,column,statistic,published,verimetrics,status
+Table II: OLS estimates,Class size,1,coefficient,.221,0.221339,match
+Table II: OLS estimates,Class size,1,standard error,.031,0.031035,match
+Table II: OLS estimates,Class size,2,coefficient,-.031,-0.031469,match
+Table II: OLS estimates,Class size,2,standard error,.026,0.025758,match
+Table II: OLS estimates,Class size,3,coefficient,-.025,-0.024706,match
+Table II: OLS estimates,Class size,3,standard error,.031,0.031155,match
+Table II: OLS estimates,Class size,4,coefficient,.322,0.321989,match
+Table II: OLS estimates,Class size,4,standard error,.039,0.039395,match
+Table II: OLS estimates,Class size,5,coefficient,.076,0.075757,match
+Table II: OLS estimates,Class size,5,standard error,.036,0.036298,match
+Table II: OLS estimates,Class size,6,coefficient,.019,0.018947,match
+Table II: OLS estimates,Class size,6,standard error,.044,0.043640,match
+Table II: OLS estimates,Class size,7,coefficient,.141,0.141460,match
+Table II: OLS estimates,Class size,7,standard error,.033,0.032850,match
+Table II: OLS estimates,Class size,8,coefficient,-.053,-0.052983,match
+Table II: OLS estimates,Class size,8,standard error,.028,0.027794,match
+Table II: OLS estimates,Class size,9,coefficient,-.040,-0.040451,match
+Table II: OLS estimates,Class size,9,standard error,.033,0.032953,match
+Table II: OLS estimates,Class size,10,coefficient,.221,0.220558,match
+Table II: OLS estimates,Class size,10,standard error,.036,0.036118,match
+Table II: OLS estimates,Class size,11,coefficient,.055,0.054848,match
+Table II: OLS estimates,Class size,11,standard error,.033,0.033171,match
+Table II: OLS estimates,Class size,12,coefficient,.009,0.009105,match
+Table II: OLS estimates,Class size,12,standard error,.039,0.039171,match
+Table II: OLS estimates,Percent disadvantaged,2,coefficient,-.350,-0.350468,match
+Table II: OLS estimates,Percent disadvantaged,2,standard error,.012,0.012458,match
+Table II: OLS estimates,Percent disadvantaged,3,coefficient,-.351,-0.351391,match
+Table II: OLS estimates,Percent disadvantaged,3,standard error,.013,0.012729,match
+Table II: OLS estimates,Percent disadvantaged,5,coefficient,-.340,-0.340002,match
+Table II: OLS estimates,Percent disadvantaged,5,standard error,.018,0.017537,match
+Table II: OLS estimates,Percent disadvantaged,6,coefficient,-.332,-0.332212,match
+Table II: OLS estimates,Percent disadvantaged,6,standard error,.018,0.017851,match
+Table II: OLS estimates,Percent disadvantaged,8,coefficient,-.339,-0.338808,match
+Table II: OLS estimates,Percent disadvantaged,8,standard error,.013,0.013348,match
+Table II: OLS estimates,Percent disadvantaged,9,coefficient,-.341,-0.340820,match
+Table II: OLS estimates,Percent disadvantaged,9,standard error,.014,0.013723,match
+Table II: OLS estimates,Percent disadvantaged,11,coefficient,-.289,-0.288742,match
+Table II: OLS estimates,Percent disadvantaged,11,standard error,.016,0.015947,match
+Table II: OLS estimates,Percent disadvantaged,12,coefficient,-.281,-0.281399,match
+Table II: OLS estimates,Percent disadvantaged,12,standard error,.016,0.016335,match
+Table II: OLS estimates,Enrollment,3,coefficient,-.002,-0.002019,match
+Table II: OLS estimates,Enrollment,3,standard error,.006,0.006195,match
+Table II: OLS estimates,Enrollment,6,coefficient,.017,0.016978,match
+Table II: OLS estimates,Enrollment,6,standard error,.009,0.008869,match
+Table II: OLS estimates,Enrollment,9,coefficient,-.004,-0.003947,match
+Table II: OLS estimates,Enrollment,9,standard error,.007,0.006729,match
+Table II: OLS estimates,Enrollment,12,coefficient,.014,0.014407,match
+Table II: OLS estimates,Enrollment,12,standard error,.008,0.008079,match
+Table II: OLS estimates,Root MSE,1,coefficient,7.54,7.542396,match
+Table II: OLS estimates,Root MSE,2,coefficient,6.10,6.103551,match
+Table II: OLS estimates,Root MSE,3,coefficient,6.10,6.104767,match
+Table II: OLS estimates,Root MSE,4,coefficient,9.36,9.361297,match
+Table II: OLS estimates,Root MSE,5,coefficient,8.32,8.317882,match
+Table II: OLS estimates,Root MSE,6,coefficient,8.30,8.304449,match
+Table II: OLS estimates,Root MSE,7,coefficient,7.94,7.942977,match
+Table II: OLS estimates,Root MSE,8,coefficient,6.65,6.645144,match
+Table II: OLS estimates,Root MSE,9,coefficient,6.65,6.645714,match
+Table II: OLS estimates,Root MSE,10,coefficient,8.66,8.657991,match
+Table II: OLS estimates,Root MSE,11,coefficient,7.82,7.824590,match
+Table II: OLS estimates,Root MSE,12,coefficient,7.81,7.814569,match
+Table II: OLS estimates,R-squared,1,coefficient,.036,0.035605,match
+Table II: OLS estimates,R-squared,2,coefficient,.369,0.368772,match
+Table II: OLS estimates,R-squared,3,coefficient,.369,0.368834,match
+Table II: OLS estimates,R-squared,4,coefficient,.048,0.048217,match
+Table II: OLS estimates,R-squared,5,coefficient,.249,0.248938,match
+Table II: OLS estimates,R-squared,6,coefficient,.252,0.251733,match
+Table II: OLS estimates,R-squared,7,coefficient,.013,0.012542,match
+Table II: OLS estimates,R-squared,8,coefficient,.309,0.309206,match
+Table II: OLS estimates,R-squared,9,coefficient,.309,0.309425,match
+Table II: OLS estimates,R-squared,10,coefficient,.025,0.025330,match
+Table II: OLS estimates,R-squared,11,coefficient,.204,0.204327,match
+Table II: OLS estimates,R-squared,12,coefficient,.207,0.206752,match
+Table II: OLS estimates,N,1,coefficient,"2,019",2019.000000,match
+Table II: OLS estimates,N,2,coefficient,"2,019",2019.000000,match
+Table II: OLS estimates,N,3,coefficient,"2,019",2019.000000,match
+Table II: OLS estimates,N,4,coefficient,"2,018",2018.000000,match
+Table II: OLS estimates,N,5,coefficient,"2,018",2018.000000,match
+Table II: OLS estimates,N,6,coefficient,"2,018",2018.000000,match
+Table II: OLS estimates,N,7,coefficient,"2,049",2049.000000,match
+Table II: OLS estimates,N,8,coefficient,"2,049",2049.000000,match
+Table II: OLS estimates,N,9,coefficient,"2,049",2049.000000,match
+Table II: OLS estimates,N,10,coefficient,"2,049",2049.000000,match
+Table II: OLS estimates,N,11,coefficient,"2,049",2049.000000,match
+Table II: OLS estimates,N,12,coefficient,"2,049",2049.000000,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,1,coefficient,.704,0.703534,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,1,standard error,.022,0.021856,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,2,coefficient,.542,0.541538,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,2,standard error,.027,0.026499,DIFFERENT
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,3,coefficient,-.111,-0.111400,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,3,standard error,.028,0.027518,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,4,coefficient,-.149,-0.149140,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,4,standard error,.035,0.034860,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,5,coefficient,-.009,-0.009089,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,5,standard error,.039,0.039189,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,6,coefficient,-.124,-0.124322,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,6,standard error,.049,0.049449,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,7,coefficient,.772,0.771653,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,7,standard error,.020,0.019623,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,8,coefficient,.670,0.669891,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,8,standard error,.025,0.024715,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,9,coefficient,-.085,-0.084905,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,9,standard error,.031,0.030731,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,10,coefficient,-.089,-0.089008,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,10,standard error,.040,0.039617,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,11,coefficient,.038,0.037603,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,11,standard error,.037,0.036825,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,12,coefficient,-.033,-0.033290,match
+"Table III, panel A: reduced-form estimates, full sample",Predicted class size,12,standard error,.047,0.047314,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,1,coefficient,-.076,-0.076276,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,1,standard error,.010,0.009661,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,2,coefficient,-.053,-0.053366,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,2,standard error,.009,0.009456,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,3,coefficient,-.360,-0.359911,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,3,standard error,.012,0.012224,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,4,coefficient,-.355,-0.354574,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,4,standard error,.013,0.012530,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,5,coefficient,-.354,-0.354097,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,5,standard error,.017,0.017337,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,6,coefficient,-.338,-0.337750,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,6,standard error,.018,0.017684,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,7,coefficient,-.054,-0.053898,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,7,standard error,.008,0.008470,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,8,coefficient,-.039,-0.039351,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,8,standard error,.009,0.008533,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,9,coefficient,-.340,-0.340231,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,9,standard error,.013,0.013275,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,10,coefficient,-.340,-0.339644,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,10,standard error,.014,0.013684,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,11,coefficient,-.292,-0.292157,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,11,standard error,.016,0.015889,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,12,coefficient,-.282,-0.282022,match
+"Table III, panel A: reduced-form estimates, full sample",Percent disadvantaged,12,standard error,.016,0.016308,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,2,coefficient,.043,0.043297,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,2,standard error,.005,0.005004,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,4,coefficient,.010,0.010087,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,4,standard error,.006,0.006420,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,6,coefficient,.031,0.030830,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,6,standard error,.009,0.009272,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,8,coefficient,.027,0.026593,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,8,standard error,.005,0.004542,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,10,coefficient,.001,0.001072,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,10,standard error,.007,0.007272,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,12,coefficient,.019,0.018527,match
+"Table III, panel A: reduced-form estimates, full sample",Enrollment,12,standard error,.009,0.008744,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,1,coefficient,4.56,4.555085,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,2,coefficient,4.38,4.380312,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,3,coefficient,6.07,6.071823,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,4,coefficient,6.07,6.066301,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,5,coefficient,8.33,8.330663,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,6,coefficient,8.28,8.284754,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,7,coefficient,4.20,4.195355,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,8,coefficient,4.13,4.128950,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,9,coefficient,6.64,6.635209,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,10,coefficient,6.64,6.636763,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,11,coefficient,7.83,7.828762,match
+"Table III, panel A: reduced-form estimates, full sample",Root MSE,12,coefficient,7.81,7.813260,match
+"Table III, panel A: reduced-form estimates, full sample",R-squared,1,coefficient,.516,0.516245,match
+"Table III, panel A: reduced-form estimates, full sample",R-squared,2,coefficient,.553,0.552877,match
+"Table III, panel A: reduced-form estimates, full sample",R-squared,3,coefficient,.375,0.375318,match
+"Table III, panel A: reduced-form estimates, full sample",R-squared,4,coefficient,.377,0.376763,match
+"Table III, panel A: reduced-form estimates, full sample",R-squared,5,coefficient,.247,0.246628,match
+"Table III, panel A: reduced-form estimates, full sample",R-squared,6,coefficient,.255,0.255278,match
+"Table III, panel A: reduced-form estimates, full sample",R-squared,7,coefficient,.561,0.560697,match
+"Table III, panel A: reduced-form estimates, full sample",R-squared,8,coefficient,.575,0.574702,match
+"Table III, panel A: reduced-form estimates, full sample",R-squared,9,coefficient,.311,0.311270,match
+"Table III, panel A: reduced-form estimates, full sample",R-squared,10,coefficient,.311,0.311284,match
+"Table III, panel A: reduced-form estimates, full sample",R-squared,11,coefficient,.204,0.203479,DIFFERENT
+"Table III, panel A: reduced-form estimates, full sample",R-squared,12,coefficient,.207,0.207018,match
+"Table III, panel A: reduced-form estimates, full sample",N,1,coefficient,"2,019",2019.000000,match
+"Table III, panel A: reduced-form estimates, full sample",N,2,coefficient,"2,019",2019.000000,match
+"Table III, panel A: reduced-form estimates, full sample",N,3,coefficient,"2,019",2019.000000,match
+"Table III, panel A: reduced-form estimates, full sample",N,4,coefficient,"2,019",2019.000000,match
+"Table III, panel A: reduced-form estimates, full sample",N,5,coefficient,"2,018",2018.000000,match
+"Table III, panel A: reduced-form estimates, full sample",N,6,coefficient,"2,018",2018.000000,match
+"Table III, panel A: reduced-form estimates, full sample",N,7,coefficient,"2,049",2049.000000,match
+"Table III, panel A: reduced-form estimates, full sample",N,8,coefficient,"2,049",2049.000000,match
+"Table III, panel A: reduced-form estimates, full sample",N,9,coefficient,"2,049",2049.000000,match
+"Table III, panel A: reduced-form estimates, full sample",N,10,coefficient,"2,049",2049.000000,match
+"Table III, panel A: reduced-form estimates, full sample",N,11,coefficient,"2,049",2049.000000,match
+"Table III, panel A: reduced-form estimates, full sample",N,12,coefficient,"2,049",2049.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,1,coefficient,.481,0.481223,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,1,standard error,.053,0.052541,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,2,coefficient,.346,0.346326,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,2,standard error,.052,0.052110,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,3,coefficient,-.197,-0.197382,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,3,standard error,.050,0.049541,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,4,coefficient,-.202,-0.201689,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,4,standard error,.054,0.054008,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,5,coefficient,-.089,-0.089250,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,5,standard error,.071,0.070924,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,6,coefficient,-.154,-0.153579,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,6,standard error,.077,0.076717,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,7,coefficient,.625,0.625120,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,7,standard error,.050,0.049532,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,8,coefficient,.503,0.502669,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,8,standard error,.053,0.052413,DIFFERENT
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,9,coefficient,-.061,-0.061233,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,9,standard error,.056,0.055614,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,10,coefficient,-.075,-0.075459,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,10,standard error,.063,0.062919,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,11,coefficient,.059,0.059262,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,11,standard error,.072,0.071174,DIFFERENT
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,12,coefficient,.012,0.011797,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Predicted class size,12,standard error,.080,0.080143,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,1,coefficient,-.130,-0.130067,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,1,standard error,.029,0.028696,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,2,coefficient,-.067,-0.067401,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,2,standard error,.028,0.028221,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,3,coefficient,-.424,-0.423936,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,3,standard error,.027,0.027384,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,4,coefficient,-.422,-0.421935,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,4,standard error,.029,0.029386,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,5,coefficient,-.435,-0.434738,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,5,standard error,.039,0.039017,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,6,coefficient,-.405,-0.404854,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,6,standard error,.042,0.041639,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,7,coefficient,-.068,-0.068271,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,7,standard error,.029,0.028479,DIFFERENT
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,8,coefficient,-.029,-0.028664,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,8,standard error,.028,0.028054,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,9,coefficient,-.348,-0.347797,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,9,standard error,.032,0.032182,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,10,coefficient,-.343,-0.343196,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,10,standard error,.034,0.033732,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,11,coefficient,-.306,-0.305929,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,11,standard error,.041,0.041108,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,12,coefficient,-.291,-0.290577,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Percent disadvantaged,12,standard error,.043,0.042938,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,2,coefficient,.086,0.086274,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,2,standard error,.015,0.014827,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,4,coefficient,.003,0.002755,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,4,standard error,.015,0.015192,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,6,coefficient,.041,0.041142,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,6,standard error,.022,0.021712,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,8,coefficient,.063,0.063144,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,8,standard error,.014,0.014114,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,10,coefficient,.007,0.007336,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,10,standard error,.017,0.016837,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,12,coefficient,.024,0.024476,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Enrollment,12,standard error,.022,0.021501,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,1,coefficient,5.95,5.947782,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,2,coefficient,5.58,5.582940,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,3,coefficient,6.24,6.236797,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,4,coefficient,6.24,6.243122,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,5,coefficient,8.58,8.579107,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,6,coefficient,8.53,8.531398,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,7,coefficient,5.49,5.485207,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,8,coefficient,5.26,5.260620,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,9,coefficient,6.57,6.574065,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,10,coefficient,6.57,6.579507,DIFFERENT
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,11,coefficient,8.26,8.258968,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",Root MSE,12,coefficient,8.25,8.246388,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,1,coefficient,.360,0.359873,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,2,coefficient,.437,0.437202,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,3,coefficient,.421,0.421280,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,4,coefficient,.421,0.421345,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,5,coefficient,.296,0.295997,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,6,coefficient,.305,0.305293,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,7,coefficient,.428,0.427824,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,8,coefficient,.475,0.474996,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,9,coefficient,.299,0.298752,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,10,coefficient,.299,0.299295,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,11,coefficient,.178,0.177561,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",R-squared,12,coefficient,.182,0.182055,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,1,coefficient,471,471.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,2,coefficient,471,471.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,3,coefficient,471,471.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,4,coefficient,471,471.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,5,coefficient,471,471.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,6,coefficient,471,471.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,7,coefficient,415,415.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,8,coefficient,415,415.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,9,coefficient,415,415.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,10,coefficient,415,415.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,11,coefficient,415,415.000000,match
+"Table III, panel B: reduced-form estimates, discontinuity sample",N,12,coefficient,415,415.000000,match
+"Table IV: 2SLS estimates, fifth graders",Class size,1,coefficient,-.158,-0.158343,match
+"Table IV: 2SLS estimates, fifth graders",Class size,1,standard error,.040,0.039641,match
+"Table IV: 2SLS estimates, fifth graders",Class size,2,coefficient,-.275,-0.275401,match
+"Table IV: 2SLS estimates, fifth graders",Class size,2,standard error,.066,0.066000,match
+"Table IV: 2SLS estimates, fifth graders",Class size,3,coefficient,-.260,-0.259539,match
+"Table IV: 2SLS estimates, fifth graders",Class size,3,standard error,.081,0.080645,match
+"Table IV: 2SLS estimates, fifth graders",Class size,4,coefficient,-.186,-0.186239,match
+"Table IV: 2SLS estimates, fifth graders",Class size,4,standard error,.104,0.104152,match
+"Table IV: 2SLS estimates, fifth graders",Class size,5,coefficient,-.410,-0.410168,match
+"Table IV: 2SLS estimates, fifth graders",Class size,5,standard error,.113,0.113266,match
+"Table IV: 2SLS estimates, fifth graders",Class size,6,coefficient,-.582,-0.582368,match
+"Table IV: 2SLS estimates, fifth graders",Class size,6,standard error,.181,0.181029,match
+"Table IV: 2SLS estimates, fifth graders",Class size,7,coefficient,-.013,-0.012933,match
+"Table IV: 2SLS estimates, fifth graders",Class size,7,standard error,.056,0.055794,match
+"Table IV: 2SLS estimates, fifth graders",Class size,8,coefficient,-.230,-0.229791,match
+"Table IV: 2SLS estimates, fifth graders",Class size,8,standard error,.092,0.092374,match
+"Table IV: 2SLS estimates, fifth graders",Class size,9,coefficient,-.261,-0.261414,match
+"Table IV: 2SLS estimates, fifth graders",Class size,9,standard error,.113,0.113220,match
+"Table IV: 2SLS estimates, fifth graders",Class size,10,coefficient,-.202,-0.202290,match
+"Table IV: 2SLS estimates, fifth graders",Class size,10,standard error,.131,0.131031,match
+"Table IV: 2SLS estimates, fifth graders",Class size,11,coefficient,-.185,-0.185464,match
+"Table IV: 2SLS estimates, fifth graders",Class size,11,standard error,.151,0.150892,match
+"Table IV: 2SLS estimates, fifth graders",Class size,12,coefficient,-.443,-0.443453,match
+"Table IV: 2SLS estimates, fifth graders",Class size,12,standard error,.236,0.235708,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,1,coefficient,-.372,-0.371989,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,1,standard error,.014,0.013498,DIFFERENT
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,2,coefficient,-.369,-0.369271,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,2,standard error,.014,0.013519,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,3,coefficient,-.369,-0.369273,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,3,standard error,.013,0.013482,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,5,coefficient,-.477,-0.477285,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,5,standard error,.037,0.037166,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,6,coefficient,-.461,-0.461188,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,6,standard error,.037,0.037403,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,7,coefficient,-.355,-0.355086,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,7,standard error,.019,0.018902,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,8,coefficient,-.350,-0.350059,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,8,standard error,.019,0.018807,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,9,coefficient,-.350,-0.350039,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,9,standard error,.019,0.018849,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,11,coefficient,-.459,-0.458861,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,11,standard error,.049,0.049352,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,12,coefficient,-.435,-0.434744,match
+"Table IV: 2SLS estimates, fifth graders",Percent disadvantaged,12,standard error,.049,0.048630,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,2,coefficient,.022,0.022011,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,2,standard error,.009,0.008643,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,3,coefficient,.012,0.011521,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,3,standard error,.026,0.025921,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,6,coefficient,.053,0.052998,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,6,standard error,.028,0.027857,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,8,coefficient,.041,0.040772,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,8,standard error,.012,0.012252,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,9,coefficient,.062,0.061725,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,9,standard error,.037,0.036672,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,12,coefficient,.079,0.079401,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment,12,standard error,.036,0.036316,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment squared/100,3,coefficient,.005,0.004759,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment squared/100,3,standard error,.011,0.011157,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment squared/100,9,coefficient,-.010,-0.009506,match
+"Table IV: 2SLS estimates, fifth graders",Enrollment squared/100,9,standard error,.016,0.015938,match
+"Table IV: 2SLS estimates, fifth graders",Piecewise linear trend,4,coefficient,.136,0.135691,match
+"Table IV: 2SLS estimates, fifth graders",Piecewise linear trend,4,standard error,.032,0.031850,match
+"Table IV: 2SLS estimates, fifth graders",Piecewise linear trend,10,coefficient,.193,0.192956,match
+"Table IV: 2SLS estimates, fifth graders",Piecewise linear trend,10,standard error,.040,0.040106,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,1,coefficient,6.15,6.152989,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,2,coefficient,6.23,6.234977,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,3,coefficient,6.22,6.219864,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,4,coefficient,7.71,7.712266,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,5,coefficient,6.79,6.790592,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,6,coefficient,7.15,7.154395,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,7,coefficient,8.34,8.335625,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,8,coefficient,8.40,8.399099,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,9,coefficient,8.42,8.424114,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,10,coefficient,9.49,9.492792,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,11,coefficient,8.79,8.786983,match
+"Table IV: 2SLS estimates, fifth graders",Root MSE,12,coefficient,9.10,9.101496,match
+"Table IV: 2SLS estimates, fifth graders",N,1,coefficient,2019,2019.000000,match
+"Table IV: 2SLS estimates, fifth graders",N,2,coefficient,2019,2019.000000,match
+"Table IV: 2SLS estimates, fifth graders",N,3,coefficient,2019,2019.000000,match
+"Table IV: 2SLS estimates, fifth graders",N,4,coefficient,1961,1961.000000,match
+"Table IV: 2SLS estimates, fifth graders",N,5,coefficient,471,471.000000,match
+"Table IV: 2SLS estimates, fifth graders",N,6,coefficient,471,471.000000,match
+"Table IV: 2SLS estimates, fifth graders",N,7,coefficient,2018,2018.000000,match
+"Table IV: 2SLS estimates, fifth graders",N,8,coefficient,2018,2018.000000,match
+"Table IV: 2SLS estimates, fifth graders",N,9,coefficient,2018,2018.000000,match
+"Table IV: 2SLS estimates, fifth graders",N,10,coefficient,1960,1960.000000,match
+"Table IV: 2SLS estimates, fifth graders",N,11,coefficient,471,471.000000,match
+"Table IV: 2SLS estimates, fifth graders",N,12,coefficient,471,471.000000,match
+"Table V: 2SLS estimates, fourth graders",Class size,1,coefficient,-.110,-0.110030,match
+"Table V: 2SLS estimates, fourth graders",Class size,1,standard error,.040,0.039912,match
+"Table V: 2SLS estimates, fourth graders",Class size,2,coefficient,-.133,-0.132869,match
+"Table V: 2SLS estimates, fourth graders",Class size,2,standard error,.059,0.059277,match
+"Table V: 2SLS estimates, fourth graders",Class size,3,coefficient,-.074,-0.073908,match
+"Table V: 2SLS estimates, fourth graders",Class size,3,standard error,.067,0.067135,match
+"Table V: 2SLS estimates, fourth graders",Class size,4,coefficient,-.147,-0.147227,match
+"Table V: 2SLS estimates, fourth graders",Class size,4,standard error,.084,0.084079,match
+"Table V: 2SLS estimates, fourth graders",Class size,5,coefficient,-.098,-0.097954,match
+"Table V: 2SLS estimates, fourth graders",Class size,5,standard error,.090,0.090004,match
+"Table V: 2SLS estimates, fourth graders",Class size,6,coefficient,-.150,-0.150117,match
+"Table V: 2SLS estimates, fourth graders",Class size,6,standard error,.128,0.127456,DIFFERENT
+"Table V: 2SLS estimates, fourth graders",Class size,7,coefficient,.049,0.048731,match
+"Table V: 2SLS estimates, fourth graders",Class size,7,standard error,.048,0.047696,match
+"Table V: 2SLS estimates, fourth graders",Class size,8,coefficient,-.050,-0.049695,match
+"Table V: 2SLS estimates, fourth graders",Class size,8,standard error,.070,0.070676,DIFFERENT
+"Table V: 2SLS estimates, fourth graders",Class size,9,coefficient,-.033,-0.032825,match
+"Table V: 2SLS estimates, fourth graders",Class size,9,standard error,.081,0.080513,match
+"Table V: 2SLS estimates, fourth graders",Class size,10,coefficient,-.098,-0.098203,match
+"Table V: 2SLS estimates, fourth graders",Class size,10,standard error,.092,0.091642,match
+"Table V: 2SLS estimates, fourth graders",Class size,11,coefficient,.095,0.094801,match
+"Table V: 2SLS estimates, fourth graders",Class size,11,standard error,.114,0.113432,DIFFERENT
+"Table V: 2SLS estimates, fourth graders",Class size,12,coefficient,.023,0.023469,match
+"Table V: 2SLS estimates, fourth graders",Class size,12,standard error,.160,0.159301,DIFFERENT
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,1,coefficient,-.346,-0.346161,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,1,standard error,.014,0.013911,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,2,coefficient,-.345,-0.344873,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,2,standard error,.014,0.013921,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,3,coefficient,-.346,-0.346443,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,3,standard error,.014,0.013798,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,5,coefficient,-.354,-0.354485,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,5,standard error,.034,0.033579,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,6,coefficient,-.347,-0.347499,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,6,standard error,.034,0.034258,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,7,coefficient,-.290,-0.289530,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,7,standard error,.017,0.016602,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,8,coefficient,-.284,-0.283978,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,8,standard error,.017,0.016558,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,9,coefficient,-.284,-0.284427,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,9,standard error,.017,0.016509,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,11,coefficient,-.299,-0.299457,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,11,standard error,.042,0.042251,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,12,coefficient,-.290,-0.289904,match
+"Table V: 2SLS estimates, fourth graders",Percent disadvantaged,12,standard error,.043,0.042795,match
+"Table V: 2SLS estimates, fourth graders",Enrollment,2,coefficient,.005,0.004606,match
+"Table V: 2SLS estimates, fourth graders",Enrollment,2,standard error,.008,0.008373,match
+"Table V: 2SLS estimates, fourth graders",Enrollment,3,coefficient,-.040,-0.039643,match
+"Table V: 2SLS estimates, fourth graders",Enrollment,3,standard error,.024,0.024375,match
+"Table V: 2SLS estimates, fourth graders",Enrollment,6,coefficient,.017,0.016815,match
+"Table V: 2SLS estimates, fourth graders",Enrollment,6,standard error,.022,0.022106,match
+"Table V: 2SLS estimates, fourth graders",Enrollment,8,coefficient,-.020,0.019848,DIFFERENT
+"Table V: 2SLS estimates, fourth graders",Enrollment,8,standard error,.010,0.010049,match
+"Table V: 2SLS estimates, fourth graders",Enrollment,9,coefficient,.007,0.007187,match
+"Table V: 2SLS estimates, fourth graders",Enrollment,9,standard error,.029,0.029417,match
+"Table V: 2SLS estimates, fourth graders",Enrollment,12,coefficient,.023,0.022994,match
+"Table V: 2SLS estimates, fourth graders",Enrollment,12,standard error,.028,0.027667,match
+"Table V: 2SLS estimates, fourth graders",Enrollment squared/100,3,coefficient,.021,0.021017,match
+"Table V: 2SLS estimates, fourth graders",Enrollment squared/100,3,standard error,.011,0.011644,DIFFERENT
+"Table V: 2SLS estimates, fourth graders",Enrollment squared/100,9,coefficient,.006,0.006014,match
+"Table V: 2SLS estimates, fourth graders",Enrollment squared/100,9,standard error,.014,0.014127,match
+"Table V: 2SLS estimates, fourth graders",Piecewise linear trend,4,coefficient,.100,0.100066,match
+"Table V: 2SLS estimates, fourth graders",Piecewise linear trend,4,standard error,.026,0.025594,match
+"Table V: 2SLS estimates, fourth graders",Piecewise linear trend,10,coefficient,.130,0.130129,match
+"Table V: 2SLS estimates, fourth graders",Piecewise linear trend,10,standard error,.028,0.027916,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,1,coefficient,6.65,6.654223,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,2,coefficient,6.66,6.662538,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,3,coefficient,6.63,6.634764,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,4,coefficient,8.02,8.016766,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,5,coefficient,6.64,6.641873,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,6,coefficient,6.69,6.690293,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,7,coefficient,7.82,7.824679,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,8,coefficient,7.82,7.820365,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,9,coefficient,7.82,7.818401,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,10,coefficient,8.65,8.649058,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,11,coefficient,8.23,8.229471,match
+"Table V: 2SLS estimates, fourth graders",Root MSE,12,coefficient,8.24,8.238664,match
+"Table V: 2SLS estimates, fourth graders",N,1,coefficient,2049,2049.000000,match
+"Table V: 2SLS estimates, fourth graders",N,2,coefficient,2049,2049.000000,match
+"Table V: 2SLS estimates, fourth graders",N,3,coefficient,2049,2049.000000,match
+"Table V: 2SLS estimates, fourth graders",N,4,coefficient,2001,2001.000000,match
+"Table V: 2SLS estimates, fourth graders",N,5,coefficient,415,415.000000,match
+"Table V: 2SLS estimates, fourth graders",N,6,coefficient,415,415.000000,match
+"Table V: 2SLS estimates, fourth graders",N,7,coefficient,2049,2049.000000,match
+"Table V: 2SLS estimates, fourth graders",N,8,coefficient,2049,2049.000000,match
+"Table V: 2SLS estimates, fourth graders",N,9,coefficient,2049,2049.000000,match
+"Table V: 2SLS estimates, fourth graders",N,10,coefficient,2001,2001.000000,match
+"Table V: 2SLS estimates, fourth graders",N,11,coefficient,415,415.000000,match
+"Table V: 2SLS estimates, fourth graders",N,12,coefficient,415,415.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,1,coefficient,-.687,-0.687254,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,1,standard error,.197,0.198294,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,2,coefficient,-.588,-0.588329,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,2,standard error,.198,0.197142,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,3,coefficient,-.451,-0.450821,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,3,standard error,.236,0.235266,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,4,coefficient,-.596,-0.596038,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,4,standard error,.254,0.253692,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,5,coefficient,-.395,-0.394894,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,5,standard error,.254,0.253652,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,6,coefficient,-.270,-0.269512,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,6,standard error,.281,0.279696,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,7,coefficient,-.175,-0.174823,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,7,standard error,.130,0.129900,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,8,coefficient,-.234,-0.233511,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,8,standard error,.157,0.156812,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,9,coefficient,-.380,-0.379566,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,9,standard error,.205,0.204262,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,10,coefficient,.018,0.018023,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,10,standard error,.162,0.161521,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,11,coefficient,-.118,-0.118362,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,11,standard error,.202,0.201733,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,12,coefficient,-.247,-0.247491,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Class size,12,standard error,.234,0.233533,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,1,coefficient,-.464,-0.464331,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,1,standard error,.039,0.038750,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,2,coefficient,-.452,-0.451515,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,2,standard error,.045,0.044382,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,4,coefficient,-.433,-0.432760,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,4,standard error,.050,0.049718,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,5,coefficient,-.416,-0.416020,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,5,standard error,.058,0.057405,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,7,coefficient,-.350,-0.350312,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,7,standard error,.034,0.034390,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,8,coefficient,-.372,-0.371713,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,8,standard error,.043,0.042718,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,10,coefficient,-.291,-0.290930,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,10,standard error,.043,0.042895,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,11,coefficient,-.323,-0.323466,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Percent disadvantaged,11,standard error,.055,0.055160,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,1,coefficient,-5.09,-5.093500,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,1,standard error,2.40,2.390505,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,2,coefficient,-4.54,-4.543865,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,2,standard error,2.59,2.583323,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,3,coefficient,-10.7,-10.670340,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,3,standard error,3.19,3.179711,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,4,coefficient,-7.54,-7.539336,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,4,standard error,3.07,3.062189,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,5,coefficient,-6.94,-6.938611,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,5,standard error,3.34,3.332723,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,6,coefficient,-12.6,-12.598690,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,6,standard error,3.80,3.786652,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,7,coefficient,-1.62,-1.619761,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,7,standard error,1.77,1.769454,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,8,coefficient,-2.67,-2.672814,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,8,standard error,2.23,2.222676,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,9,coefficient,-6.94,-6.938958,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,9,standard error,2.90,2.886215,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,10,coefficient,-1.89,-1.893772,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,10,standard error,2.21,2.203923,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,11,coefficient,-3.57,-3.571253,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,11,standard error,2.87,2.864868,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,12,coefficient,-7.31,-7.306434,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 1,12,standard error,3.31,3.298181,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,1,coefficient,-1.64,-1.639130,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,1,standard error,1.41,1.410485,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,2,coefficient,-2.18,-2.177510,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,2,standard error,1.64,1.628206,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,3,coefficient,-2.96,-2.958775,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,3,standard error,2.00,1.993849,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,4,coefficient,-1.57,-1.567306,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,4,standard error,1.83,1.820430,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,5,coefficient,-2.17,-2.169651,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,5,standard error,2.14,2.126894,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,6,coefficient,-2.89,-2.894120,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,6,standard error,2.41,2.397763,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,7,coefficient,-1.52,-1.517051,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,7,standard error,1.24,1.240558,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,8,coefficient,-2.16,-2.160097,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,8,standard error,1.59,1.586562,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,9,coefficient,-3.83,-3.833414,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,9,standard error,2.10,2.087253,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,10,coefficient,-1.15,-1.153386,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,10,standard error,1.56,1.554470,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,11,coefficient,-2.50,-2.495440,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,11,standard error,2.07,2.056752,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,12,coefficient,-3.96,-3.960019,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Segment 2,12,standard error,2.39,2.381008,DIFFERENT
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,1,coefficient,7.46,7.462737,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,2,coefficient,7.24,7.236498,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,3,coefficient,8.67,8.670646,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,4,coefficient,9.41,9.407845,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,5,coefficient,9.14,9.135321,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,6,coefficient,10.2,10.151641,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,7,coefficient,6.72,6.715654,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,8,coefficient,6.70,6.696661,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,9,coefficient,8.30,8.299174,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,10,coefficient,8.25,8.248609,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,11,coefficient,8.53,8.528922,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",Root MSE,12,coefficient,9.52,9.520114,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,1,coefficient,471,471.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,2,coefficient,302,302.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,3,coefficient,302,302.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,4,coefficient,471,471.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,5,coefficient,302,302.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,6,coefficient,302,302.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,7,coefficient,415,415.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,8,coefficient,265,265.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,9,coefficient,265,265.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,10,coefficient,415,415.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,11,coefficient,265,265.000000,match
+"Table VI: 2SLS with dummy instruments, discontinuity samples",N,12,coefficient,265,265.000000,match

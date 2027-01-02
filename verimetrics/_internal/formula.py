@@ -79,8 +79,9 @@ def prepare_data(data: pd.DataFrame, cluster: object = None) -> pd.DataFrame:
        repeats the labels of its parts, and the estimators align the estimation
        sample with the data by label.  Data with repeated labels is renumbered
        0..N-1; residuals and fitted values then carry the row number.
-    2. **Rows with a missing cluster identifier are dropped**, with a warning,
-       as Stata's ``vce(cluster)`` does (``markout`` on the cluster variable).
+    2. **Rows with a missing cluster or fixed-effect identifier are dropped**,
+       with a warning, as Stata does (``markout`` on those variables).  Callers
+       pass both in *cluster*; see :func:`group_columns`.
        Their number is kept in ``attrs`` so ``n_dropped`` counts them.
 
     The caller's frame is never modified.
@@ -108,6 +109,15 @@ def prepare_data(data: pd.DataFrame, cluster: object = None) -> pd.DataFrame:
     data = data.loc[~missing]
     data.attrs = {**data.attrs, ROWS_DROPPED: k + int(data.attrs.get(ROWS_DROPPED, 0))}
     return data
+
+
+def group_columns(*groups: object) -> list[str]:
+    """Flatten column names given one by one or in lists, skipping ``None``."""
+    out: list[str] = []
+    for g in groups:
+        out.extend([g] if isinstance(g, str) else [c for c in g if isinstance(c, str)]
+                   if isinstance(g, (list, tuple)) else [])
+    return list(dict.fromkeys(out))
 
 
 #: ``DataFrame.attrs`` key for rows removed before the formula is evaluated.

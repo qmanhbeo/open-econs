@@ -235,7 +235,7 @@ The `_check_collinearity` function in `ols.py`:
 
 1. Computes `matrix_rank(X)`. If `rank < k`, raises `RuntimeError("Singular design matrix")`.
 2. Drops the Intercept column (if present), scales remaining columns by their standard deviations, and computes the condition number.
-3. If the scaled condition number exceeds 30, a `RuntimeWarning` is issued citing Belsley, Kuh & Welsch (1980).
+3. If the condition number of the centred and scaled regressors exceeds 1,000, a `RuntimeWarning` says that some are almost collinear. Until 2.3 the threshold was 30 on uncentred columns, which a regressor with a mean far from zero (age, year, class size) passes without any collinearity.
 
 ### Missing Data
 

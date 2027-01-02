@@ -1,5 +1,30 @@
 # Changelog
 
+## [Unreleased]
+
+Found by replicating Angrist and Lavy (1999).
+
+### Fixed: crashes
+
+- **`ols` and `fe` failed on many ordinary formulas**: `np.log(x)`, an interaction
+  without its main effects (`a:b`), and in `fe` also `I(x**2)`, `C(g)` and logged
+  outcomes together with them. Every term the formula language accepts now works.
+- `fe` and `iv` failed when a fixed-effect column had missing values. Those rows are
+  now dropped with a warning, as in Stata.
+- `fe`, `iv` and `ols` accept fixed-effect and cluster columns with any name, such as
+  `firm id`.
+
+### Changed
+
+- `ols` no longer calls ordinary data "near-singular". The check counted a mean far
+  from zero (an age, a year) as collinearity. It now warns only when regressors are
+  almost collinear with each other.
+
+### Added
+
+- **A [replication](replication/README.md) of *Using Maimonides' Rule***: 524 of 564
+  numbers in Tables II to VI match.
+
 ## [2.2.0] - 2027-01-02
 
 Fixes wrong results on data read from Stata files, in `psm` with tied scores and in

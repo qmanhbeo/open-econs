@@ -191,7 +191,7 @@ The `.diagnostics()` method returns:
 
 ### Numerical Checks
 
-- **Collinearity detection**: Condition number computed on the column-scaled (non-intercept) design matrix. A warning is issued when the condition number exceeds 30 (Belsley, Kuh & Welsch, 1980).
+- **Collinearity detection**: Condition number computed on the centred and scaled (non-intercept) design matrix. A warning is issued when it exceeds 1,000.
 - **Singular matrix**: `np.linalg.matrix_rank` check raises an error if `rank(X) < k`.
 - **Missing data**: Rows with any NaN in the formula variables are dropped with a warning.
 

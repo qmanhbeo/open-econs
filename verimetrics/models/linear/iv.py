@@ -22,7 +22,7 @@ import warnings as _warnings
 from verimetrics.core.tidy import stata_table
 from verimetrics._internal.collinear import find_collinear
 from verimetrics.errors import CollinearityError, ConventionWarning, DataError, RowsDroppedWarning, SpecificationError
-from verimetrics._internal.formula import WEIGHTS, attach_weights, prepare_data
+from verimetrics._internal.formula import WEIGHTS, attach_weights, group_columns, prepare_data
 
 # One-time footgun warnings (rule 18): fired at most once per process so they
 # inform without nagging.
@@ -299,7 +299,7 @@ def iv(
     """
     if weights is not None:
         data = attach_weights(data, weights)
-    data = prepare_data(data, cluster)
+    data = prepare_data(data, group_columns(cluster, entity, time_fe, fixed_effects))
     _cluster_eff = cluster
     vcov_token = resolve_vcov(
         vcov, estimator="iv()", cluster=cluster, robust="robust",
@@ -527,7 +527,10 @@ def _iv_pyfixest_path(
     instr_part = " + ".join(instr_col_names)
     pf_y_rhs = f"{y_name} ~ {exog_part or '1'}"
 
-    fe_block = " + ".join(fe_parts) if fe_parts else None
+    # Fixed effects, clusters and the time index get plain names too.
+    group = {c: f"_vm_g{i}" for i, c in enumerate(group_columns(fe_parts, cluster, time))}
+    fe_names = [group[c] for c in fe_parts]
+    fe_block = " + ".join(fe_names) if fe_parts else None
     pf_fml = _pfc.iv_formula(pf_y_rhs, fe_block, endog_part, instr_part)
 
     # Determine vcov for pyfixest
@@ -539,7 +542,7 @@ def _iv_pyfixest_path(
         # silently ignored the old "debiased" dict key; 0.70 rejects it).
         # Open item in FUTURE_WORK ("iv(): `debiased` has no effect on FE-IV
         # cluster-robust SEs").
-        pf_vcov = {"CRV1": cluster}
+        pf_vcov = {"CRV1": group[group_columns(cluster)[0]]}
         cov_label = f"clustered({cluster})"
     elif cov_type == "HAC":
         # pyfixest NW requires post-hoc vcov() call; fit with HC1 first
@@ -559,7 +562,7 @@ def _iv_pyfixest_path(
         #     demeaned data (pre-fix behavior); does NOT match Stata FE
         #     robust and is exposed only as an intentional alternative.
         if fe_parts and fe_robust == "xtivreg":
-            pf_vcov = {"CRV1": fe_parts[0]}
+            pf_vcov = {"CRV1": fe_names[0]}
             cov_label = f"robust (xtivreg: CRV1 by {fe_parts[0]})"
         else:
             # HC1 already includes the N/(N-K) factor; debiased only changes
@@ -597,12 +600,12 @@ def _iv_pyfixest_path(
         if cov_type == "HAC" and time is not None:
             extra_cols.append(time)
         for col in extra_cols:
-            if col not in work.columns and col in original_data.columns:
-                work[col] = original_data.loc[data_index, col].values
+            if col in original_data.columns:
+                work[group[col]] = original_data.loc[data_index, col].to_numpy()
 
     # Validate that FE columns are present in the working data
     for col in fe_parts:
-        if col not in work.columns:
+        if group[col] not in work.columns:
             raise SpecificationError(
                 f"iv(): FE column '{col}' not found in working data. "
                 "This indicates an internal error in formula parsing."
@@ -623,7 +626,7 @@ def _iv_pyfixest_path(
     # Stata's `newey`).  The `hac_adjust` parameter is a no-op here;
     # it only affects the linearmodels fallback path.
     if cov_type == "HAC" and time is not None and cluster is None:
-        fit.vcov("NW", vcov_kwargs={"time_id": time, "lag": lags})
+        fit.vcov("NW", vcov_kwargs={"time_id": group[time], "lag": lags})
 
     # Extract results from pyfixest
     kept_columns = list(fit.coef().index)
@@ -649,7 +652,7 @@ def _iv_pyfixest_path(
     kept_columns = [labels.get(c, c) for c in kept_columns]
 
     # Compute absorbed DOF
-    n_absorbed = _count_absorbed_dof(work, fe_parts) if fe_parts else 0
+    n_absorbed = _count_absorbed_dof(work, fe_names) if fe_parts else 0
     df_resid_adj = max(n - n_absorbed - k, 1)
 
     # Residuals and fitted values
@@ -682,7 +685,7 @@ def _iv_pyfixest_path(
         residuals=residuals_arr,
         regressors=[x_names[i] for i in parsed["exog_idx"] if all_cols[i] != "Intercept"],
         instruments=instr_col_names,
-        fe_parts=fe_parts,
+        fe_parts=fe_names,
         n_endog=len(endog_idx),
     )
 
