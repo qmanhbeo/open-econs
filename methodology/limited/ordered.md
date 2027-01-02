@@ -100,6 +100,20 @@ cumulative cutpoints; the model-based branch now applies the same Jacobian
 (`_threshold_jacobian`). Fixture `tests/r/generate-fixtures/ordered_vcov.R`
 (`ordinal::clm`), test `tests/non_stata_nor_r/test_ordered_vcov.py`.
 
+### 2.5 Newton finish and the Hessian from the exact score
+
+The L-BFGS-B polish of §2.3 differences the log-likelihood to get its
+gradient. With regressors in the tens and cutpoints far from zero it stopped up
+to 2e-5 from the maximum (cutpoints 5.0833998 against `clm`'s 5.0833843 on the
+`ordered_flat` fixture), with the log-likelihood equal to many digits. The fit
+now finishes with Newton steps in `(β, cumulative cutpoints)` on the exact
+score (`_nat_scores`), and the OIM covariance is the inverse of minus the
+Hessian obtained by differencing that score (`_nat_hessian`), which agrees with
+`clm` to about 1e-9. The robust sandwich uses the same bread and scores, so the
+Jacobian step of §2.4 is no longer needed. Fixture
+`tests/r/generate-fixtures/ordered_flat.R`, test
+`test_fit_reaches_the_maximum_on_a_flat_likelihood`.
+
 ## 3. Reported quantities
 
 - **Coefficients `β`** on the latent-index scale — match Stata to 1e-6.
