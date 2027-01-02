@@ -181,7 +181,8 @@ class RegressionTable:
                 ses.append(f"(${s}$)" if s else "")
             lines.append(tex(self.labels.get(term, term)) + " & " + " & ".join(ests) + r" \\")
             lines.append(" & " + " & ".join(ses) + r" \\")
-        lines.append(r"\midrule")
+        if self.stat_rows:  # no rule above an empty block (it doubles \bottomrule)
+            lines.append(r"\midrule")
         to_key = {v: k for k, v in _STAT_LABELS.items()}
         for key_label, vals in self.stat_rows:
             shown = _LATEX_STAT_LABELS.get(to_key.get(key_label, ""), tex(key_label))
