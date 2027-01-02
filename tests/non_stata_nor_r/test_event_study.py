@@ -93,3 +93,13 @@ def test_event_study_hac(df_event_panel):
         r_nonr.event_coefficients["estimate"].values,
         rtol=1e-12,
     )
+
+
+def test_missing_omitted_period_raises():
+    """The baseline period must exist; earlier versions silently swapped in
+    the first period, so the reported effects were relative to another
+    period than the one asked for."""
+    df = pd.DataFrame({"y": np.arange(12.0), "treated": 1, "post": [0, 1] * 6,
+                       "treated_event_time": [0, 1, 2] * 4})
+    with pytest.raises(vm.SpecificationError, match="omitted_period=-1"):
+        vm.event_study("y ~ treated", df, treatment="treated", post="post")
