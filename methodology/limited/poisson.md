@@ -146,6 +146,15 @@ standard PPML use case) remains matched to 1e-6 by `vcov_backend="stata"`,
 which is the validated deliverable. Covered by real (non-`xfail`) assertions in
 `tests/stata/tests/test_stata_poisson.py::TestStataPoissonIidSE`.
 
+**Bug found (NMES 1988 doctor visits).** The wrapped sandwich was applied
+whenever there was no cluster under the Stata convention, whatever `vcov` asked
+for, so `vcov="iid"` silently returned robust errors (and the result said
+`iid`): on the NMES Poisson fit `hosp` had 0.0220 instead of the model-based
+0.0060 that Stata `poisson` and R `glm()` print. The sandwich now applies only
+to `vcov="HC1"` (the default without a cluster); `vcov="iid"` is
+`sqrt(diag(inv(X'WX)))`. The Stata test above now asks for `vcov="HC1"`.
+Test `test_vcov_iid_gives_model_based_errors_under_the_stata_convention`.
+
 ---
 
 ## 3. Reported quantities

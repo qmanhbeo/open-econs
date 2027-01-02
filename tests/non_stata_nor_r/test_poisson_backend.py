@@ -102,3 +102,24 @@ def test_separated_group_matches_fit_without_it(df_poisson, cluster):
     npt.assert_allclose(r.coefficients, ref.coefficients, rtol=0, atol=1e-10)
     npt.assert_allclose(r.std_errors, ref.std_errors, rtol=0, atol=1e-10)
     assert list(r.fitted_values.index) == list(ref.fitted_values.index)
+
+
+def test_vcov_iid_gives_model_based_errors_under_the_stata_convention(df_poisson):
+    """vcov="iid" is the inverse information, not the ppmlhdfe robust sandwich.
+
+    Earlier versions applied the robust sandwich whenever there was no cluster
+    under convention="stata", so vcov="iid" silently returned robust errors.
+    Reference: a Poisson GLM with the firm effects as dummies (statsmodels),
+    whose standard errors are sqrt(diag(inv(X'WX))), as Stata ``poisson`` and
+    R ``glm(family = poisson)`` report.
+    """
+    import statsmodels.formula.api as smf
+    import statsmodels.api as sm
+
+    r = poisson("y ~ x1 + x2", data=df_poisson, fixed_effects=["firm"], vcov="iid")
+    ref = smf.glm("y ~ x1 + x2 + C(firm)", data=df_poisson,
+                  family=sm.families.Poisson()).fit(tol=1e-13)
+    npt.assert_allclose(r.coefficients[["x1", "x2"]], ref.params[["x1", "x2"]], atol=1e-8)
+    npt.assert_allclose(r.std_errors[["x1", "x2"]], ref.bse[["x1", "x2"]], atol=1e-7)
+    robust = poisson("y ~ x1 + x2", data=df_poisson, fixed_effects=["firm"], vcov="HC1")
+    assert abs(robust.std_errors["x1"] - r.std_errors["x1"]) > 1e-4

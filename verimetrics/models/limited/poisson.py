@@ -293,7 +293,8 @@ def _poisson_fit(
     # meat here (rule 15 option a) so vcov_backend="stata" reproduces it to
     # ≤1e-6. The fixest backend (default) is untouched. See
     # methodology/limited/poisson.md §2.4.
-    if cluster is None and vcov_backend == "stata":
+    robust_stata = cluster is None and vcov_backend == "stata" and cov_type == "HC1"
+    if robust_stata:
         V = _ppmlhdfe_robust_vcov(fit, est, lhs, cols)
         se_arr = np.sqrt(np.diag(V))
         from scipy import stats as _st
@@ -310,7 +311,7 @@ def _poisson_fit(
     n_absorbed = _count_absorbed_dof(est, fe_parts)
     df_resid = max(n - n_absorbed - k, 1)
 
-    if not (cluster is None and vcov_backend == "stata"):
+    if not robust_stata:
         _cov = pd.DataFrame(_pfc.vcov(fit), index=cols, columns=cols)
 
     mu = np.asarray(fit.predict(type="response"))
