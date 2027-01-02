@@ -1,4 +1,5 @@
 import warnings
+from collections.abc import Callable
 from typing import Any, NamedTuple
 
 import numpy as np
@@ -17,6 +18,7 @@ from verimetrics.errors import (
     SpecificationError,
 )
 from verimetrics._internal.collinear import check_collinear_arg, find_collinear, report_omitted
+from verimetrics._internal.errors import se_from_vcov
 from verimetrics._internal.formula import prepare_data
 
 
@@ -60,32 +62,34 @@ def _gmm_lag_ranges(
     gmm_lags: dict[str, Any] | None,
     y_name: str,
     gmm_cols: list[str],
-    lags: int,
     deepest: int,
-) -> dict[str, tuple[int, int]]:
-    """Lag range of each GMM-style instrument, counted from period t.
+    system: bool,
+) -> dict[str, list[tuple[int, int]]]:
+    """Lag ranges of each GMM-style instrument, counted from period t.
 
     Without ``gmm_lags`` every variable starts at ``t-2``: for ``y`` the moments
     of Arellano and Bond (1991), for the others those of an endogenous regressor.
     """
-    ranges = {y_name: (2, deepest)}
-    ranges.update({c: (2, deepest) for c in gmm_cols})
+    ranges = {c: [(2, deepest)] for c in [y_name, *gmm_cols]}
     for name, spec in (gmm_lags or {}).items():
         if name not in ranges:
             raise SpecificationError(
                 f"gmm_lags: '{name}' is not the dependent variable or a regressor "
                 f"outside exogenous=. Choose from {sorted(ranges)}."
             )
-        first, last = (spec, spec) if isinstance(spec, (int, np.integer)) else tuple(spec)
-        smallest = 2 if name == y_name else 0
-        if first < smallest or (last is not None and last < first):
-            raise SpecificationError(
-                f"gmm_lags['{name}'] = {spec!r}: give (first, last) with first >= "
-                f"{smallest} and last >= first, or last=None for every available lag."
-                + (" The first lag of y is correlated with the differenced error."
-                   if name == y_name else "")
-            )
-        ranges[name] = (int(first), 10**9 if last is None else int(last))
+        parts = [] if spec is None else spec if isinstance(spec, list) else [spec]
+        smallest = 2 if name == y_name else 1 if system else 0
+        ranges[name] = []
+        for part in parts:
+            first, last = (part, part) if isinstance(part, (int, np.integer)) else tuple(part)
+            if first < smallest or (last is not None and last < first):
+                raise SpecificationError(
+                    f"gmm_lags['{name}'] = {part!r}: give (first, last) with first >= "
+                    f"{smallest} and last >= first, or last=None for every available lag."
+                    + (" The first lag of y is correlated with the differenced error."
+                       if name == y_name else "")
+                )
+            ranges[name].append((int(first), 10**9 if last is None else int(last)))
     return ranges
 
 
@@ -231,27 +235,41 @@ def _read_panel(
     )
 
 
-def _exogenous_columns(exogenous: list[str] | None, x_cols: list[str]) -> list[str]:
-    """Design columns named by ``exogenous``; a term stands for its columns."""
-    named: set[str] = set()
-    for name in exogenous or []:
+def _exogenous_columns(
+    exogenous: list[str] | dict[str, str] | None, x_cols: list[str], system: bool,
+) -> dict[str, str]:
+    """Design columns named by ``exogenous``, with the equation they instrument.
+
+    A term such as ``C(year)`` stands for its columns.
+    """
+    wanted = exogenous if isinstance(exogenous, dict) else dict.fromkeys(exogenous or [], "both")
+    named: dict[str, str] = {}
+    for name, equation in wanted.items():
         hits = [c for c in x_cols if c == name or c.startswith(f"{name}[")]
         if not hits:
             raise SpecificationError(
                 f"exogenous: '{name}' is not a regressor of the formula. "
                 f"The regressors are {x_cols}."
             )
-        named.update(hits)
-    return [c for c in x_cols if c in named]
+        if equation not in ("both", "diff", "level"):
+            raise SpecificationError(
+                f"exogenous['{name}'] = {equation!r}: choose 'both', 'diff' or 'level'.")
+        if equation == "level" and not system:
+            raise SpecificationError(
+                f"exogenous['{name}'] = 'level' needs system=True: difference GMM has no "
+                "level equation.")
+        named.update(dict.fromkeys(hits, equation))
+    return {c: named[c] for c in x_cols if c in named}
 
 
-def _difference_gmm(
+def _dynamic_gmm(
     panel: _Panel,
     y_name: str,
     gmm_cols: list[str],
-    iv_cols: list[str],
+    iv_cols: dict[str, str],
     x_cols: list[str],
     *,
+    system: bool,
     lags: int,
     max_iv_lag: int | None,
     gmm_lags: dict[str, Any] | None,
@@ -261,7 +279,11 @@ def _difference_gmm(
     small: bool,
     collinear: str,
 ) -> dict[str, Any]:
-    """Difference GMM (Arellano-Bond) on the entity x period grid."""
+    """Difference GMM, or system GMM with the level equation added below it.
+
+    Rows are the usable differenced equations, then (``system``) the usable level
+    equations.  ``ent`` and ``per`` locate each row on the entity x period grid.
+    """
     N, T = panel.y.shape
     if T < 3:
         raise DataError(
@@ -272,66 +294,93 @@ def _difference_gmm(
     def diff(g: np.ndarray) -> np.ndarray:
         return g - _lag(g, 1)
 
-    # Equations: every period in which the differenced model is observed.
-    dy = diff(panel.y)
-    regressors = {f"L{k}.{y_name}": diff(_lag(panel.y, k)) for k in range(1, lags + 1)}
-    regressors.update({c: diff(panel.x[c]) for c in x_cols})
-    usable = np.isfinite(dy)
-    for g in regressors.values():
-        usable &= np.isfinite(g)
-    ent, per = np.nonzero(usable)
-    if len(ent) == 0:
+    regressors = {f"L{k}.{y_name}": _lag(panel.y, k) for k in range(1, lags + 1)}
+    regressors.update(panel.x)
+    transforms: list[Callable[[np.ndarray], np.ndarray]] = [diff]
+    if system:
+        transforms.append(lambda g: g)
+    rows = []
+    for f in transforms:
+        usable = np.isfinite(f(panel.y))
+        for g in regressors.values():
+            usable &= np.isfinite(f(g))
+        rows.append(usable)
+    if not rows[0].any():
         raise DataError(
             "No usable equations: every entity is too short for Arellano-Bond, or its "
             "lags are missing. Need at least lags + 2 consecutive periods for an entity."
         )
-    Y = dy[usable]
-    Xdf = pd.DataFrame({name: g[usable] for name, g in regressors.items()})
+    ent, per = (np.concatenate(v) for v in zip(*(np.nonzero(u) for u in rows)))
+    level = np.repeat([False, True][:len(rows)], [int(u.sum()) for u in rows])
+
+    def stack(g: np.ndarray) -> np.ndarray:
+        return np.concatenate([f(g)[u] for f, u in zip(transforms, rows)])
+
+    Y = stack(panel.y)
+    Xdf = pd.DataFrame({name: stack(g) for name, g in regressors.items()})
+    if system:
+        Xdf.insert(0, "_cons", level.astype(float))  # first: a dummy gives way to it
     omitted = tuple(find_collinear(Xdf))
     report_omitted(omitted, collinear=collinear, estimator="abond()")
     Xdf = Xdf.drop(columns=list(omitted))
+    Xdf = Xdf[[c for c in Xdf.columns if c != "_cons"] + ["_cons"] * system]
     X = Xdf.to_numpy()
 
-    # GMM-style instruments: one column per lag (collapsed) or per lag and
-    # period.  An unobserved instrument is zero; an all-zero column is no
-    # instrument and is left out.
+    # GMM-style instruments.  Differenced equation: the levels of each lag in the
+    # range.  Level equation: the difference one period after the range starts;
+    # deeper ones are redundant given the differenced equation.  One column per
+    # lag (collapsed) or per lag and period.  An unobserved instrument is zero,
+    # and an all-zero column is no instrument.
     deepest = T - 1 if max_iv_lag is None else min(max_iv_lag, T - 1)
-    periods = np.unique(per)
     Z_cols: list[np.ndarray] = []
-    ranges = _gmm_lag_ranges(gmm_lags, y_name, gmm_cols, lags, deepest)
-    for name, (first, last) in ranges.items():
+
+    def add(values: np.ndarray, equation: bool) -> None:
+        here = level == equation
+        z = np.where(here, np.nan_to_num(values[ent, per]), 0.0)
+        blocks = [z] if collapse else [np.where(per == t, z, 0.0) for t in np.unique(per[here])]
+        Z_cols.extend(b for b in blocks if b.any())
+
+    ranges = _gmm_lag_ranges(gmm_lags, y_name, gmm_cols, deepest, system)
+    for name, parts in ranges.items():
         source = panel.y if name == y_name else panel.x[name]
-        for k in range(first, min(last, T - 1) + 1):
-            z = np.nan_to_num(_lag(source, k)[usable])
-            blocks = [z] if collapse else [np.where(per == t, z, 0.0) for t in periods if t >= k]
-            Z_cols.extend(b for b in blocks if b.any())
-    # Strictly exogenous regressors: their own difference.
-    Z_cols.extend(diff(panel.x[c])[usable] for c in iv_cols)
+        for first, last in parts:
+            for k in range(first, min(last, T - 1) + 1):
+                add(_lag(source, k), False)
+            if system:
+                add(_lag(diff(source), first - 1), True)
+    # Strictly exogenous regressors: their difference, and their level, each in
+    # its own equation.
+    for c, equation in iv_cols.items():
+        v = stack(panel.x[c])
+        if equation in ("both", "diff"):
+            Z_cols.append(np.where(level, 0.0, v))
+        if system and equation in ("both", "level"):
+            Z_cols.append(np.where(level, v, 0.0))
+    if system:
+        Z_cols.append(level.astype(float))
     if len(Z_cols) < X.shape[1]:
         raise DataError(
             f"Not identified: {len(Z_cols)} usable instruments for {X.shape[1]} regressors."
         )
     Z = np.column_stack(Z_cols)
 
-    # One-step weight Z'HZ with H = MM' of the first differences: 2 on the
-    # diagonal and -1 between consecutive periods of the same entity.
-    HZ = 2.0 * Z
-    adjacent = (ent[1:] == ent[:-1]) & (per[1:] == per[:-1] + 1)
-    HZ[1:][adjacent] -= Z[:-1][adjacent]
-    HZ[:-1][adjacent] -= Z[1:][adjacent]
+    # One-step weight Z'HZ, H the covariance of the stacked errors when those in
+    # levels are iid: 2 and -1 within the differenced equation, 1 and -1 between
+    # the two.  Written in the level errors e, a difference is e_t - e_(t-1), so
+    # Z'HZ = U'U with U collecting the coefficient of each e_(i,t).
+    U = np.zeros((N * T, Z.shape[1]))
+    cell = ent * T + per
+    np.add.at(U, cell, Z)
+    np.add.at(U, cell[~level] - 1, -Z[~level])
 
-    est = _estimate_gmm(
-        Y, X, Z, ent, step, robust=robust, ZtWZ=Z.T @ HZ,
-        sig2_scale=0.5,  # differenced errors have variance 2 sigma^2
-        small_sample_correction=small,
-    )
+    est = _estimate_gmm(Y, X, Z, ent, step, robust=robust, ZtWZ=U.T @ U)
     if est["zrank"] < X.shape[1]:
         raise DataError(
             f"Not identified: {est['zrank']} independent instruments for "
             f"{X.shape[1]} regressors."
         )
+    n_ent = len(np.unique(ent))
     if est["srank"] < est["zrank"] and (step == "two-step" or robust):
-        n_ent = len(np.unique(ent))
         affected = (
             "The two-step estimates and the Hansen test rest" if step == "two-step"
             else "The Hansen test rests (the one-step estimates do not)"
@@ -343,260 +392,60 @@ def _difference_gmm(
             "gmm_lags=).",
             NumericalWarning, stacklevel=3,
         )
+    _rescale(est, level, classical_one_step=step == "one-step" and not robust,
+             n_ent=n_ent, small=small)
 
-    # AR tests use each entity's residuals on the full calendar.
-    rows = {i: np.flatnonzero(ent == i) for i in np.unique(ent)}
-
-    def full(v: np.ndarray, r: np.ndarray) -> np.ndarray:
-        out = np.zeros((T, *v.shape[1:]))
-        out[per[r]] = v[r]
-        return out
-
-    e1 = est["e"]
+    # AR tests: the differenced equation's residuals, on the full calendar.
+    e = est["e"]
+    tests: dict[str, dict[int, np.ndarray]] = {k: {} for k in ("e", "Z", "X", "Z_all", "e_all")}
+    for i in np.unique(ent):
+        own = np.flatnonzero(ent == i)
+        d = own[~level[own]]
+        for key, v in (("e", e), ("Z", Z), ("X", X)):
+            full = np.zeros((T, *v.shape[1:]))
+            full[per[d]] = v[d]
+            tests[key][int(i)] = full
+        tests["Z_all"][int(i)], tests["e_all"][int(i)] = Z[own], e[own]
     ar = _ar_test(
-        {i: full(e1, r) for i, r in rows.items()},
-        {i: full(Z, r) for i, r in rows.items()},
-        {i: full(X, r) for i, r in rows.items()},
-        dict.fromkeys(rows, T), step, robust, est["m2VZXA"], est["pV_ar"], est["sig2"],
+        tests["e"], tests["Z"], tests["X"], dict.fromkeys(tests["e"], T), step, robust,
+        est["m2VZXA"], est["pV_ar"], est["sig2"],
+        Z_full_by_entity=tests["Z_all"], e_full_by_entity=tests["e_all"],
     )
     return {
-        "est": est, "names": list(Xdf.columns), "omitted": omitted, "ar": ar,
-        "n_obs": len(Y), "n_entities": len(rows), "n_instruments": est["zrank"],
+        "est": est, "names": list(Xdf.columns), "omitted": omitted, "ar": ar, "system": system,
+        # xtabond2's e(N): the observations of the level equation when there is one
+        "n_obs": int(level.sum()) if system else len(Y),
+        "n_entities": n_ent, "n_instruments": est["zrank"],
     }
 
 
-def _system_gmm(
-    panel: _Panel,
-    y_name: str,
-    gmm_cols: list[str],
-    x_cols: list[str],
-    *,
-    lags: int,
-    step: str,
-    robust: bool,
-    unsupported: dict[str, bool],
-) -> dict[str, Any]:
-    """System GMM (Blundell-Bond) for the design checked against ``xtabond2``."""
-    unsupported = {
-        "more or fewer than two regressors": len(x_cols) != 2,
-        "regressors that are not listed in exogenous=": bool(gmm_cols),
-        "lags > 1": lags != 1,
-        "panels that are unbalanced, have gaps or missing values": not (
-            np.isfinite(panel.y).all() and all(np.isfinite(g).all() for g in panel.x.values())
-        ),
-        "fewer than 5 periods": panel.y.shape[1] < 5,
-        **unsupported,
-    }
-    found = [what for what, present in unsupported.items() if present]
-    if found:
-        raise NotImplementedError(
-            f"System GMM is not available with {'; '.join(found)}. It covers the design "
-            "checked against xtabond2: one lag of y, two regressors in exogenous=, "
-            "collapsed instruments and a balanced panel. Difference GMM (system=False) "
-            "has none of these limits."
-        )
-    entities = panel.entities
-    y_by_e = dict(zip(entities, panel.y))
-    x_by_e = {e: {c: panel.x[c][i] for c in x_cols} for i, e in enumerate(entities)}
+def _rescale(
+    est: dict[str, Any], level: np.ndarray, *, classical_one_step: bool, n_ent: int, small: bool,
+) -> None:
+    """Put ``sig2``, the variance and the Sargan statistic on xtabond2's scale.
 
-    # Stack diff and level equations per entity, interleaved:
-    #   entity K: rows K*10+0..4 = DIFF(t=0..4), rows K*10+5..9 = LEVEL(t=0..4)
-    # Z column layout (11 fixed columns, matching Stata xtabond2 e(Z) order):
-    #   col 0: x[t]         (level, t>=1)
-    #   col 1: z[t]         (level, t>=1)
-    #   col 2: D.x[t]       (diff,  t>=2)
-    #   col 3: D.z[t]       (diff,  t>=2)
-    #   col 4: _cons=1.0    (level, t>=1)
-    #   col 5: L2.y[t]      (diff,  t>=2)
-    #   col 6: D.L.y[t]     (level, t>=2)
-    #   col 7: L3.y[t]      (diff,  t>=3)
-    #   col 8: L4.y[t]      (diff,  t>=4)
-    #   col 9: 0            (always zero — degenerate)
-    #   col 10: DL.L.y[t]   (level, t>=3)
-    # X layout (4 columns): [L.y / ΔL.y, x / D.x, z / D.z, _cons]
-    #   diff rows:  [ΔL.y, D.x, D.z, 0]
-    #   level rows: [L.y, x, z, 1.0]
-    # H block: [[M'M, M'], [M, I]] per entity, forward-difference M (5x5).
-    T = panel.y.shape[1]
-    n_ent = len(entities)
-    N_ROW_PER = 2 * T
-    total_rows = n_ent * N_ROW_PER
-
-    Y_sys = np.zeros(total_rows)
-    X_sys = np.zeros((total_rows, 1 + len(x_cols) + 1))  # L.y + x + z + _cons
-    Z_sys = np.zeros((total_rows, 11))
-    eq_entity_sys = []
-
-    for entity_index, e_val in enumerate(entities):
-        y = y_by_e[e_val]
-        xs = x_by_e[e_val]
-        Ti = len(y)
-        base = entity_index * N_ROW_PER
-
-        for t in range(Ti):
-            # --- DIFF row (offset 0..Ti-1) ---
-            diff_row = base + t
-            if t >= 1:
-                Y_sys[diff_row] = y[t] - y[t - 1]
-            if t >= 2:
-                X_sys[diff_row, 0] = y[t - 1] - y[t - 2]  # ΔL.y
-                X_sys[diff_row, 1] = xs[x_cols[0]][t] - xs[x_cols[0]][t - 1]
-                X_sys[diff_row, 2] = xs[x_cols[1]][t] - xs[x_cols[1]][t - 1]
-
-                # Z: D.x=col2, D.z=col3, L2.y=col5
-                Z_sys[diff_row, 2] = X_sys[diff_row, 1]  # D.x
-                Z_sys[diff_row, 3] = X_sys[diff_row, 2]  # D.z
-                Z_sys[diff_row, 5] = y[t - 2]            # L2.y
-            if t >= 3:
-                Z_sys[diff_row, 7] = y[t - 3]            # L3.y
-            if t >= 4:
-                Z_sys[diff_row, 8] = y[t - 4]            # L4.y
-
-            # --- LEVEL row (offset Ti..2*Ti-1) ---
-            lev_row = base + Ti + t
-            Y_sys[lev_row] = y[t]
-            X_sys[lev_row, 0] = y[t - 1] if t >= 1 else 0.0  # L.y
-            X_sys[lev_row, 1] = xs[x_cols[0]][t]
-            X_sys[lev_row, 2] = xs[x_cols[1]][t]
-            X_sys[lev_row, 3] = 1.0  # _cons
-
-            if t >= 1:
-                Z_sys[lev_row, 0] = xs[x_cols[0]][t]   # x (col 0)
-                Z_sys[lev_row, 1] = xs[x_cols[1]][t]   # z (col 1)
-                Z_sys[lev_row, 4] = 1.0                # _cons (col 4)
-            if t >= 2:
-                Z_sys[lev_row, 6] = y[t - 1] - y[t - 2]  # D.L.y (col 6)
-            if t >= 3:
-                Z_sys[lev_row, 10] = y[t - 2] - y[t - 3]  # DL.L.y (col 10)
-
-        eq_entity_sys.extend([e_val] * N_ROW_PER)
-
-    Y = Y_sys
-    X = X_sys
-    Z = Z_sys
-    eq_entity = np.array(eq_entity_sys)
-
-    # Build coupled H: block-diagonal [[M'M, M'], [M, I]]
-    from scipy.linalg import block_diag
-
-    M_fwd = np.eye(T)
-    for tau in range(T - 1):
-        M_fwd[tau, tau + 1] = -1.0
-    I_T = np.eye(T)
-    H_block = np.block([[M_fwd.T @ M_fwd, M_fwd.T], [M_fwd, I_T]])
-    W = block_diag(*[H_block for _ in range(n_ent)])
-
-    est = _estimate_gmm(
-        Y, X, Z, eq_entity, step, robust=robust, W=W, small_sample_correction=True,
-    )
-    e_est = est["e"]
-    k = int(est["p"])
-
-    # --- sig2 override ---
-    # Stata xtabond2 uses diff-equation residuals from
-    # instrument-valid periods (t >= 2) only.
-    #   sig2 = e_diff' e_diff / N_d / 2     (h=3 → /2)
-    #   sig2 *= N_d / (N_d - k)             (small-sample correction)
-    # N_d = number of diff obs with valid instruments = n_entities * (T - 2)
-    # (t=2..T-1; t=1 has no valid GMM instruments L2.y at depth 2).
-    N_d = float(n_ent * (T - 2))  # 90 for T=5
-    N_d_int = int(N_d)
-    diff_resid = np.zeros(N_d_int)
-    idx = 0
-    for ent_idx in range(n_ent):
-        base = ent_idx * 2 * T
-        for t in range(2, T):
-            diff_resid[idx] = e_est[base + t]
-            idx += 1
-
-    sig2_stata_raw = float(diff_resid @ diff_resid) / N_d / 2.0
-    # Stata's wttot for system GMM is N_d (the count of *valid* diff
-    # observations, since touse zeroes invalid rows) — NOT N*T.  The reported
-    # e(sig2) and the V1-embedded sig2 therefore share the same N_d
-    # denominator; the small correction multiplies by N_d/(N_d-k).
-    sig2_stata = sig2_stata_raw * N_d / (N_d - k)
-
-    # --- V rescale for correct small-sample multiplier ---
-    # For one-step non-robust, Stata's *pV (V1) embeds the *raw* sig2
-    # (pre-small: sig2_stata_raw), while the H-weighted wHw/psiw terms in
-    # _ARTests use the *post*-small sig2 (sig2_stata).  Because both the
-    # numerator and denominator of the V1/pV ratio use the same N_d divisor,
-    # the small-mult factor cancels and the correct ratio is raw/raw:
-    #   pV_stata / pV_core = sig2_stata_raw / sig2_core_raw
-    # (sig2_core_raw is est["sig2"]'s pre-small value, Σe1²/wttot_full.)
-    # For the non-1-step paths, pV_ar stays at the pre-small value from
-    # _gmm_core (no extra scaling needed — see below).
-    NObs = float(n_ent * (T - 1))    # 120 for T=5
-    wttot = float(len(Y))            # 300 for system GMM
-    onestepnonrobust = (step == "one-step") and (not robust)
-
-    if onestepnonrobust:
-        sig2_core_raw = float(est["e"] @ est["e"]) / wttot
-        ratio = sig2_stata_raw / sig2_core_raw
-    else:
-        # V = pV * small_mult.  Stata uses (NObs-1)/(NObs-k) * NG/(NG-1),
-        # core uses (wttot-1)/(wttot-k) * NG/(NG-1).  NG factor cancels.
-        ratio = ((NObs - 1.0) / (NObs - k)) / ((wttot - 1.0) / (wttot - k))
-
-    V_ratio = ratio
-    if onestepnonrobust:
-        # V carries the small multiplier of N_d, not that of the stacked rows.
-        V_ratio *= (N_d / (N_d - k)) / (wttot / (wttot - k))
-        # The Sargan statistic divides by the same variance.
+    ``sig2`` is estimated from the differenced equation alone, whose errors have
+    variance ``2 sig2`` (Mata 417: ``ErrorEq`` zeroes the level residuals).  Only
+    the classical one-step variance and the Sargan test depend on it; the robust
+    and two-step ones do not.  The AR tests take the variance before, and
+    ``sig2`` after, the small-sample correction (Mata 419, 562-566, 1111).
+    """
+    e, k = est["e"], int(est["p"])
+    n_diff = int((~level).sum())
+    n_obs = int(level.sum()) or n_diff
+    sig2 = float(e[~level] @ e[~level]) / 2.0 / n_diff
+    V = est["pV_ar"]
+    if classical_one_step:
+        ratio = sig2 / (float(e @ e) / len(e))
+        V = V * ratio
         est["J2"] = est["J2"] / ratio
-    est["V"] = est["V"] * V_ratio
-    est["se"] = np.sqrt(np.maximum(np.diag(est["V"]), 0.0))
-    est["sig2"] = sig2_stata
-
-    # --- AR-prep: post-small pV_ar, pre-small (scale-invariant) m2VZXA ---
-    # The denominator formula is:
-    #   denom = sqrt(wHw + tmp'·(m2VZXA·ZHw + V·tmp))
-    # where V is the *post*-small variance used for coefficient SEs.
-    # m2VZXA = -2·V·(Z'X·A) is *scale-invariant*: V scales by sm while A
-    # scales by 1/sm, so the product cancels.  Only pV_ar needs scaling.
-    if onestepnonrobust:
-        # 1s_nr: V must be post-small (sig2 ratio applied).
-        # Stata _ARTests uses V = V1 * wttot/(wttot-k) with sig2_stata in H.
-        # The ratio sig2_stata/sig2_core approximates this well.
-        small_mult_stata = ratio  # sig2_stata / sig2_core
-        est["pV_ar"] = est["pV_ar"] * small_mult_stata
-    else:
-        # Non-1-step: Stata uses V_pre (raw) in the AR denominator — the
-        # pre-small V from _gmm_core.  No extra scaling needed.
-        pass
-
-    # m2VZXA is scale-invariant: keep it at the _gmm_core pre-small value.
-    est["m2VZXA_ar"] = est["m2VZXA"]  # pre-small (sm cancels: V·A = V_base·A_base)
-
-    # AR tests: difference-equation rows only (xtabond2's default arlevels=0),
-    # with the full difference + level Z and residual entering ZHw (Mata 1159).
-    e_by: dict[Any, np.ndarray] = {}
-    Z_by: dict[Any, np.ndarray] = {}
-    X_by: dict[Any, np.ndarray] = {}
-    Z_full: dict[Any, np.ndarray] = {}
-    e_full: dict[Any, np.ndarray] = {}
-    for ent_idx, e_val in enumerate(entities):
-        base = ent_idx * 2 * T
-        diff = slice(base, base + T)
-        X_i = X[diff].copy()
-        resid = Y[diff] - X_i @ est["b"]
-        Z_i = Z[diff].copy()
-        for arr in (X_i, resid, Z_i):
-            arr[:2] = 0.0  # t < 2: no usable differenced equation
-        e_by[e_val], Z_by[e_val], X_by[e_val] = resid, Z_i, X_i
-        Z_full[e_val] = Z[base:base + 2 * T]
-        e_full[e_val] = est["e"][base:base + 2 * T]
-    ar = _ar_test(
-        e_by, Z_by, X_by, dict.fromkeys(entities, T), step, robust,
-        est["m2VZXA_ar"], est["pV_ar"], est["sig2"],
-        Z_full_by_entity=Z_full, e_full_by_entity=e_full,
-    )
-    return {
-        "est": est, "names": [f"L1.{y_name}", *x_cols, "_cons"], "omitted": (), "ar": ar,
-        "n_obs": n_ent * (T - 1),  # e(N): observations with a lag of y
-        "n_entities": n_ent,
-        "n_instruments": Z.shape[1],  # as xtabond2 reports: one column is always zero
-    }
+    est["pV_ar"] = V
+    if small:
+        V = V * (n_diff / (n_diff - k) if classical_one_step
+                 else (n_obs - 1) / (n_obs - k) * n_ent / (n_ent - 1))
+        sig2 *= n_diff / (n_diff - k)
+    est["V"], est["sig2"] = V, sig2
+    est["se"] = se_from_vcov(V, "abond()")
 
 
 def _result(
@@ -606,6 +455,7 @@ def _result(
     lags: int,
     call: dict[str, Any],
     est: dict[str, Any],
+    system: bool,
     names: list[str],
     omitted: tuple[str, ...],
     ar: tuple[tuple[float, float], tuple[float, float]],
@@ -646,6 +496,7 @@ def _result(
         call=call,
         cov=pd.DataFrame(est["V"], index=names, columns=names),
         omitted=omitted,
+        system=system,
     )
 
 
@@ -658,11 +509,11 @@ def abond(
     lags: int = 1,
     max_iv_lag: int | None = None,
     step: str = "two-step",
-    exogenous: list[str] | None = None,
+    exogenous: list[str] | dict[str, str] | None = None,
     collapse: bool = True,
     vcov: str | None = None,
     system: bool = False,
-    gmm_lags: dict[str, int | tuple[int, int | None]] | None = None,
+    gmm_lags: dict[str, Any] | None = None,
     small: bool = True,
     collinear: str = "drop",
 ) -> Any:
@@ -704,14 +555,17 @@ def abond(
         proliferation for long panels.
     step : {"one-step", "two-step"}, default "two-step"
         GMM step.
-    exogenous : list of str, optional
+    exogenous : list of str, or dict, optional
         Regressors that are *strictly* exogenous (analogous to Stata's
         ``iv()``).  These are instrumented with their own current-period
         differenced values rather than deeper lags.  If ``None``, all
         regressors are treated as endogenous (instrumented with their levels
         from ``t-2`` back; for a predetermined regressor ``gmm_lags`` can add
         ``t-1``).  A categorical term such as ``"C(year)"`` stands for all its
-        dummies.
+        dummies.  With ``system=True`` each serves in both equations: its
+        difference in one, its level in the other.  A dict restricts it:
+        ``{"C(year)": "level"}`` is ``iv(yr*, equation(level))``, ``"diff"`` the
+        opposite.
     collapse : bool, default True
         If True, use collapsed instruments (Roodman 2009): one instrument
         per lag depth rather than per lag depth x time period.  This reduces
@@ -725,16 +579,19 @@ def abond(
         not specified.
     system : bool, default False
         If True, estimate the system GMM (Blundell-Bond) model, stacking
-        difference and level equations.  Only the design checked against
-        ``xtabond2`` is available: one lag of ``y``, two strictly exogenous
-        regressors, collapsed instruments and a balanced panel.  Anything else
-        raises ``NotImplementedError``.
+        difference and level equations.  The level
+        equation is instrumented with the first lagged difference of each
+        GMM-style variable.  Worth considering when ``y`` is persistent, because
+        lagged levels are then weak instruments; it needs the initial deviations
+        from the entities' means to be unrelated to those means.
     gmm_lags : dict, optional
         Which lags serve as GMM-style instruments, by variable, counted from
         period ``t``: ``{"y": (2, None), "x": (1, None)}`` uses ``y`` from
         ``t-2`` back and ``x`` from ``t-1`` back, as
         ``gmmstyle(y, laglimits(2 .)) gmmstyle(x, laglimits(1 .))`` does in
         ``xtabond2``.  A variable left out keeps the default, ``t-2`` and back.
+        ``None`` gives a variable no instruments of its own, and a list gives it
+        several ranges, as several ``gmm()`` options do: ``{"y": [(2, 2), (4, 6)]}``.
         Note that ``xtabond2``'s ``gmm(L.y, lag(a b))`` counts from ``L.y``:
         it is ``{"y": (a + 1, b + 1)}`` here.
     small : bool, default True
@@ -768,11 +625,6 @@ def abond(
     if lags < 1:
         raise SpecificationError("lags must be >= 1.")
     check_collinear_arg(collinear, "abond()")
-    if system and not collapse:
-        raise NotImplementedError(
-            "Non-collapsed system GMM is not yet supported. "
-            "Use collapse=True for system GMM."
-        )
 
     call = _capture_call(
         formula=formula, entity=entity, time=time, lags=lags,
@@ -782,25 +634,12 @@ def abond(
     )
 
     y_name, x_cols, panel = _read_panel(formula, data, entity, time)
-    iv_cols = _exogenous_columns(exogenous, x_cols)
-    gmm_cols = [c for c in x_cols if c not in iv_cols]
-    if not system:
-        fit = _difference_gmm(
-            panel, y_name, gmm_cols, iv_cols, x_cols, lags=lags, max_iv_lag=max_iv_lag,
-            gmm_lags=gmm_lags, step=step, robust=robust, collapse=collapse, small=small,
-            collinear=collinear,
-        )
-        return stamp_vcov(
-            _result(formula=formula, step=step, lags=lags, call=call, **fit), vcov_token,
-        )
-    return stamp_vcov(_result(
-        formula=formula, step=step, lags=lags, call=call,
-        **_system_gmm(
-            panel, y_name, gmm_cols, x_cols, lags=lags, step=step, robust=robust,
-            unsupported={
-                "max_iv_lag=": max_iv_lag is not None,
-                "gmm_lags=": bool(gmm_lags),
-                "small=False": not small,
-            },
-        ),
-    ), vcov_token)
+    iv_cols = _exogenous_columns(exogenous, x_cols, system)
+    fit = _dynamic_gmm(
+        panel, y_name, [c for c in x_cols if c not in iv_cols], iv_cols, x_cols,
+        system=system, lags=lags, max_iv_lag=max_iv_lag, gmm_lags=gmm_lags, step=step,
+        robust=robust, collapse=collapse, small=small, collinear=collinear,
+    )
+    return stamp_vcov(
+        _result(formula=formula, step=step, lags=lags, call=call, **fit), vcov_token,
+    )

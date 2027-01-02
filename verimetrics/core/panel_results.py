@@ -294,8 +294,10 @@ class ArellanoBondResult(BaseModel):
         call: dict[str, Any],
         cov: pd.DataFrame,
         omitted: tuple[str, ...] = (),
+        system: bool = False,
     ) -> None:
         self.formula = formula
+        self.system = system
         self.data_shape = (n_obs, len(coefficients))
         self.vcov_label = f"arellano-bond-{step}"
         self.call = call
@@ -345,7 +347,7 @@ class ArellanoBondResult(BaseModel):
 
     def summary(self) -> str:
         header = (
-            f"          Arellano-Bond Dynamic Panel (difference GMM, {self.step})        \n"
+            f"          Arellano-Bond Dynamic Panel ({'system' if self.system else 'difference'} GMM, {self.step})        \n"
             f"======================================================================\n"
             f"Dep. Variable:               {self.formula.split('~')[0].strip()}\n"
             f"No. Entities:                {self.n_entities}\n"

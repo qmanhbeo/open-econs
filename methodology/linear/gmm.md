@@ -254,7 +254,7 @@ All four collapsed system-GMM flavors now match Stata `xtabond2` 3.7.2 to <1e-7 
 - **After one-step robust estimation Stata's Hansen J is the two-step one** (7.262579 in both flavors).
 - **The classical one-step V and Sargan statistic use the difference equation's `sig2` and N_d**, not those of the stacked rows.
 - **`sig2` from level residuals / 2**, not the stacked residual.
-- **Non-collapsed system GMM is deferred** (`raise NotImplementedError` when `system=True and collapse=False`) — `xtabond2`/`xtdpdsys` only support the collapsed form here.
+- **The fixture's call uses two `gmm()` groups**, each in both equations: `gmm_lags={"y": [(3, 5), (2, 2)]}`. Hence its two level instruments; a single range gives one.
 - **`system=False` must be byte-identical** to the committed `abond()` (regression-guarded by `tests/stata/tests/test_stata_abond.py`).
 - **R parity deferred** (broken upstream in `plm::pgmm`); no R subprocess in parity tests.
 

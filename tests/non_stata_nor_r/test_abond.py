@@ -223,7 +223,10 @@ def test_abond_warns_when_two_step_weight_is_singular():
         ({"gmm_lags": {"x": (3, 2)}}, SpecificationError),
         ({"gmm_lags": {"y": 40, "x": 40}}, DataError),
         ({"time": "nope"}, SpecificationError),
-        ({"system": True}, NotImplementedError),
+        ({"gmm_lags": {"y": [(2, 3), (1, 1)]}}, SpecificationError),
+        ({"gmm_lags": {"x": 0}, "system": True}, SpecificationError),
+        ({"exogenous": {"x": "level"}}, SpecificationError),
+        ({"exogenous": {"x": "levels"}, "system": True}, SpecificationError),
     ],
 )
 def test_abond_bad_options_raise(kwargs, error):
@@ -238,13 +241,35 @@ def test_abond_repeated_period_raises():
         vm.abond("y ~ x", data=pd.concat([df, df.head(1)]), entity="entity", time="time")
 
 
-def test_system_gmm_refuses_designs_it_does_not_cover():
-    """It used to return numbers for unbalanced panels, with n_obs fixed at 120."""
-    df = _simulate_dynamic_panel(n=40, T=6)
-    df["z"] = np.random.default_rng(1).normal(size=len(df))
-    kw = {"entity": "entity", "time": "time", "system": True, "exogenous": ["x", "z"]}
-    assert vm.abond("y ~ x + z", data=df, **kw).n_obs == 40 * 5
-    with pytest.raises(NotImplementedError, match="unbalanced"):
-        vm.abond("y ~ x + z", data=df.drop(index=7), **kw)
-    with pytest.raises(NotImplementedError, match="exogenous="):
-        vm.abond("y ~ x + z", data=df, **{**kw, "exogenous": ["x"]})
+def test_system_gmm_on_an_unbalanced_panel():
+    """Any design works now; persistent series are where it helps."""
+    df = _simulate_dynamic_panel(n=300, T=7, ar=0.9, sigma_u=0.1, seed=2)
+    rng = np.random.default_rng(1)
+    df = df[rng.random(len(df)) > 0.05].copy()
+    df["z"] = rng.normal(size=len(df))
+    kw = {"entity": "entity", "time": "time", "system": True}
+    r = vm.abond("y ~ x + z", data=df, exogenous=["z"], **kw)
+    usable = df.sort_values(["entity", "time"])
+    follows = usable.groupby("entity")["time"].diff() == 1
+    assert r.n_obs == int(follows.sum())  # level equation: y and its lag observed
+    assert list(r.coefficients.index) == ["L1.y", "x", "z", "_cons"]
+    assert abs(r.coefficients["L1.y"] - 0.9) < 4 * r.std_errors["L1.y"] < 0.2
+    assert "system GMM" in r.summary()
+    # The level equation only: one instrument fewer
+    less = vm.abond("y ~ x + z", data=df, exogenous={"z": "level"}, **kw)
+    assert less.n_instruments == r.n_instruments - 1
+    # Neither row order nor rows that are only missing values matter
+    full = pd.MultiIndex.from_product([range(300), range(7)], names=["entity", "time"])
+    filled = df.set_index(["entity", "time"]).reindex(full).reset_index().sample(frac=1, random_state=0)
+    same = vm.abond("y ~ x + z", data=filled, exogenous=["z"], **kw)
+    np.testing.assert_allclose(same.std_errors, r.std_errors, rtol=1e-9)
+
+
+def test_system_gmm_uncollapsed_and_more_lags():
+    df = _simulate_dynamic_panel(n=150, T=7)
+    kw = {"data": df, "entity": "entity", "time": "time", "system": True, "step": "one-step"}
+    few, many = vm.abond("y ~ x", **kw), vm.abond("y ~ x", collapse=False, **kw)
+    assert many.n_instruments > few.n_instruments
+    two = vm.abond("y ~ x", lags=2, **kw)
+    assert list(two.coefficients.index) == ["L1.y", "L2.y", "x", "_cons"]
+    assert two.hansen_j_dof == two.n_instruments - 4

@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-Found by replicating Angrist and Lavy (1999).
+Found by replicating Angrist and Lavy (1999) and Roodman (2009).
 
 ### Fixed: crashes
 
@@ -16,12 +16,20 @@ Found by replicating Angrist and Lavy (1999).
 
 ### Changed
 
+- **System GMM, `abond(system=True)`, now works for any model.** It used to cover one
+  design: a balanced panel, one lag, two exogenous regressors and collapsed
+  instruments. It reproduces the system-GMM output in Roodman (2009) to every printed
+  digit of the coefficients. The level equation now uses one lagged difference of `y`,
+  as `xtabond2` does for a single `gmm()` option, where it used two.
 - `ols` no longer calls ordinary data "near-singular". The check counted a mean far
   from zero (an age, a year) as collinearity. It now warns only when regressors are
   almost collinear with each other.
 
 ### Added
 
+- `abond(exogenous={"C(year)": "level"})` to use an instrument in one equation only,
+  and lists of ranges or `None` in `gmm_lags=`.
+- **A replication of Roodman (2009), *How to Do xtabond2***: 146 of 147 numbers.
 - **A [replication](replication/README.md) of *Using Maimonides' Rule***: 524 of 564
   numbers in Tables II to VI match.
 

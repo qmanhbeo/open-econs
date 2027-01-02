@@ -46,7 +46,13 @@ The presence of the individual fixed effect $\mu_i$ creates the classic **Nickel
 
 verimetrics implements first-difference GMM (the original Arellano-Bond 1991 estimator), removing $\mu_i$ by first-differencing and using deeper lags of the dependent variable and predetermined regressors as GMM instruments. The estimator wraps a shared GMM core (`_gmm_core.estimate_gmm`) with the Arellano-Bond-specific first-difference weighting matrix $H = M'M$ and a `sig2_scale = 0.5` normalization.
 
-**System GMM** (Arellano-Bover 1995 / Blundell-Bond 1998) **is implemented** via `vm.abond(..., system=True, collapse=True)`. It stacks the difference and level equations, using deeper lags of `y` as GMM instruments in the difference equation and lagged *differences* of `y` as GMM instruments in the level equation. The coupled one-step weighting matrix is $H = \begin{bmatrix} M'M & M' \\ M & I \end{bmatrix}$ per entity. It covers the design checked against `xtabond2`: one lag of `y`, two strictly exogenous regressors, collapsed instruments and a balanced panel. Anything else raises `NotImplementedError`.
+**System GMM** (Arellano-Bover 1995 / Blundell-Bond 1998): `vm.abond(..., system=True)` stacks the equation in levels below the differenced one. Both share one implementation (`_dynamic_gmm`), so every option works in both: any regressors and lags, collapsed or full instruments, gaps and missing values.
+
+- Each GMM-style variable also instruments the level equation, with its first lagged *difference*: for a range that starts at lag `a`, the difference at `t - a + 1`. Deeper differences are redundant given the differenced equation.
+- A strictly exogenous regressor serves in both equations, in two separate columns. `exogenous={"C(year)": "level"}` restricts it, as `iv(, equation(level))`. xtabond2's plain `iv(x)` is a third choice, one stacked column, which is not offered.
+- The constant exists only in levels.
+- With iid level errors, the one-step weight is $Z'HZ = U'U$, where $U$ collects the coefficient of each $\epsilon_{it}$: $+Z$ at $t$ and $-Z$ at $t-1$ for a differenced row, $+Z$ at $t$ for a level row. This gives the coupled $H = \begin{bmatrix} MM' & M \\ M' & I \end{bmatrix}$ without forming it.
+- `n_obs` is the number of level equations, as `e(N)`.
 
 ## Mathematical Formulation
 
@@ -430,7 +436,7 @@ a row full of missing values give the same result.
 
 | Feature | verimetrics | Stata `xtabond2` |
 |---------|------------|-------------------|
-| GMM type | Difference + system GMM (system requires `collapse=True`) | Difference + system GMM |
+| GMM type | Difference + system GMM | Difference + system GMM |
 | Default `collapse` | `True` | `False` (full instrument set) |
 | Default `vcov` | `"robust"` (Windmeijer for two-step) | classical unless `robust` is given |
 | `step` parameter | `"one-step"` / `"two-step"` (default two-step) | `twostep` option (default one-step) |
@@ -441,7 +447,7 @@ a row full of missing values give the same result.
 | `h()` bandwidth | Not supported | `h()` option for HAC weighting |
 | `nested` option | Not supported | `nested` for iterated GMM starting values |
 | `orthogonal` transform | Not implemented | `orthog` option (forward orthogonal deviations) |
-| System GMM | Implemented (collapsed; `system_gmm=True`) | `gmmstyle` / level equations |
+| System GMM | `system=True` | `gmmstyle` / level equations |
 | `artests` option | Not available (AR always reported) | `artests` / `noartests` |
 | `sagan` option | Not available (Hansen always reported) | `sagan` / `nosa` |
 | Constant instruments | Included as regressors | `iv()` with `_cons` |
@@ -456,7 +462,7 @@ a row full of missing values give the same result.
 | `vm.abond("y ~ x", data=df, entity="id", time="t")` | `xtabond2 y L.y x, gmm(y x, lag(2 .) collapse) noleveleq twostep robust small` | The defaults |
 | `vm.abond("y ~ x", ..., exogenous=["x"], collapse=False)` | `xtabond2 y L.y x, gmm(y, lag(2 .)) iv(x) noleveleq twostep robust small` | x strictly exogenous, full instrument set |
 | `vm.abond("y ~ x + C(year)", ..., step="one-step", exogenous=["C(year)"], collapse=False, small=False, gmm_lags={"y": (2, None), "x": (1, None)})` | `xtabond2 y L.y x yy*, gmmstyle(y, laglimits(2 .)) gmmstyle(x, laglimits(1 .)) ivstyle(yy*) noleveleq robust` | Arellano and Bond's moments, year effects |
-| `vm.abond("y ~ x + z", data=df, system=True, collapse=True, ...)` | `xtabond2 y L.y x z, gmm(L.y, lag(2 4) collapse) iv(x z, eq(diff)) gmm(L.y, lag(1 1) collapse) iv(x z, eq(level)) ...` | Blundell-Bond system GMM (diff + level eq) |
+| `vm.abond("n ~ w + C(year)", ..., system=True, step="one-step", collapse=False, exogenous={"C(year)": "level"})` | `xtabond2 n L.n w yr*, gmm(L.n, lag(1 .)) gmm(w, lag(2 .)) iv(yr*, equation(level)) robust small` | System GMM |
 
 **Parameter mapping**: Stata's `gmm()` specifies variables and their lag structure as instruments; verimetrics automatically instruments the lagged dependent variable(s) and all non-exogenous regressors with deeper lags. Stata's `iv()` specifies strictly exogenous instruments; verimetrics uses the `exogenous` parameter. `xtabond2` defaults to one-step estimation with the full instrument set, both equations and classical errors; verimetrics defaults to two-step difference GMM with collapsed instruments and robust errors.
 
@@ -564,7 +570,7 @@ print(f"sig2 = {result.sig2:.6f}")
 
 ## Limitations
 
-1. **System GMM covers one design** (see Overview). Until 2.2 other designs returned numbers that were not checked, with `n_obs` fixed at 120.
+1. **No difference-in-Hansen tests** of subsets of instruments.
 
 2. **Two-step estimation with more instruments than entities** rests on a generalised inverse, and the choice differs between programs, so it need not match `xtabond2`.
 
@@ -578,7 +584,7 @@ print(f"sig2 = {result.sig2:.6f}")
 
 7. **No `sagan` option**: The Hansen J test is always reported.
 
-8. **Unbalanced panels are checked against the definition and published results**, not against a Stata run: see below.
+8. **Two-step estimation on unbalanced panels** is checked against one printed coefficient only; one-step estimation against full printed output: see below.
 
 9. **No `predict()`**: `ArellanoBondResult` does not support `.predict()`.
 
@@ -620,6 +626,12 @@ which returned coefficients around 1e11 for time dummies.
 
 - `tests/non_stata_nor_r/test_abond.py` compares with the estimator written out from
   its definition on a panel with late entrants, gaps and missing values.
+- `tests/stata/tests/test_stata_published_abond.py` compares with the xtabond2 output in
+  Roodman (2009) on Arellano and Bond's unbalanced panel of 140 firms: two difference-GMM
+  models and one system-GMM model, every coefficient and standard error to 1e-6, with the
+  AR, Hansen and Sargan tests. Two numbers depend on the 2009 version: the `small` factor
+  was N/(N-K+1), and the system Sargan divided `sig2` by the 891 level observations
+  instead of the 751 differenced ones (fixed in xtabond2 2.8.3).
 - `replication/anrr2019_democracy_growth` matches the 67 Arellano-Bond numbers
   of Table 2 in Acemoglu, Naidu, Restrepo & Robinson (2019), which the authors
   obtained in Stata: 175 countries, 1960-2010, about 2,500 instruments.

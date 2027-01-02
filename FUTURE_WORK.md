@@ -806,9 +806,7 @@ case. Either compute J with the requested covariance or rename the attribute.
   data gives 560, with the same 57 controls and 1,331 observations.
 - `poisson` takes column names only: `I(x**2)` raises a missing-column error.
 - `ols` leverage and influence measures ignore weights.
-- `abond(system=True)` covers the one design of its Stata fixture and refuses the
-  rest. Difference GMM's entity x period grid is the place to generalise from.
-- `abond` on unbalanced panels has no Stata fixture (two-step and AR tests with
-  gaps in particular). Checked against a by-hand computation and a published table.
+- `abond`: no difference-in-Hansen tests; two-step results on unbalanced panels are
+  checked against one printed coefficient only.
 - Forward orthogonal deviations, and the Hahn-Hausman-Kuersteiner estimator
   (columns 9-12 of Table 2 in Acemoglu et al. 2019), are not available.

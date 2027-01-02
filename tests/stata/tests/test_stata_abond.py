@@ -39,7 +39,9 @@ SYS_FLAVORS = [f for f in DIFF_FLAVORS if f[1]]
 
 def _fit(df_panel, collapse, step, robust, system=False):
     # The fixture's gmm(L.y, lag(2 4)) is y from t-3 to t-5.
-    extra = {"system": True} if system else {"gmm_lags": {"y": (3, 5)}}
+    extra = {"gmm_lags": {"y": (3, 5)}}
+    if system:  # gmm(L.y, lag(2 4)) and gmm(L.y, lag(1 1)), both in both equations
+        extra = {"system": True, "gmm_lags": {"y": [(3, 5), (2, 2)]}}
     return vm.abond("y ~ x + z", data=df_panel, entity="entity", time="time",
                     step=step, lags=1, exogenous=["x", "z"], collapse=collapse,
                     vcov="robust" if robust else "iid", **extra)
@@ -69,7 +71,7 @@ def test_system_gmm(df_panel, sfx, collapse, step, robust):
     r = _fit(df_panel, collapse, step, robust, system=True)
     assert r.n_obs == int(S_SYS[f"N_{sfx}"])
     assert r.n_entities == int(S_SYS[f"N_g_{sfx}"])
-    assert r.n_instruments == int(S_SYS[f"zrank_{sfx}"])
+    assert r.n_instruments == int(S_SYS[f"zrank_{sfx}"]) - 1  # one is always zero
     npt.assert_allclose(
         [*r.coefficients.values, *r.std_errors.values, r.sig2, r.ar1_stat, r.ar2_stat],
         [*(S_SYS[f"b_{v}_{sfx}"] for v in ("Ly", "x", "z", "cons")),

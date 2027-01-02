@@ -81,7 +81,7 @@ ROWS: list[Row] = [
              "different residuals than its own coefficients, and verimetrics keeps "
              "one consistent weighting matrix."),
     Row("Linear models", "`abond` (Arellano-Bond)",
-        "`xtabond2` 3.7.2", [STATA + "test_stata_abond.py"]),
+        "`xtabond2` 3.7.2", [STATA + "test_stata_abond.py", STATA + "test_stata_published_abond.py"]),
     Row("Linear models", "`quantile_reg`",
         "`qreg`, `bsqreg`", [STATA + "test_stata_qreg.py"],
         "`quantreg::rq`", [R + "test_r_qreg.py"],
