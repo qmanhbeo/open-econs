@@ -215,3 +215,16 @@ is polished the way `MASS::glm.nb` fits: alternate the likelihood-maximizing
 if the likelihood does not fall. Test
 `tests/non_stata_nor_r/test_nbreg_r_reference.py` (R fixture `nbreg_pooled.R`,
 4,400 rows).
+
+## Weights in the variance
+
+`nbreg(weights=...)` maximizes the weighted log-likelihood, and the variance has
+to weight the same way: the information `sum w_i mu_i^2/V_i x_i x_i'`, the
+scores `w_i (y_i - mu_i) mu_i/V_i x_i` (R `glm.nb(weights=)`, `sandwich()`),
+and, for the Stata convention, the observed Hessian of the weighted
+log-likelihood. **Bug found:** the variance code used weight 1 for every
+observation, so weighted fits reported the standard errors of an unweighted
+fit (0.0642 instead of glm.nb's 0.0585 on a simulated example). Fixed; tests
+`test_weighted_nb2_standard_errors_use_the_weights` (R fixture
+`nbreg_weights.R`) and `test_weighted_nb2_stata_oim_is_the_weighted_hessian`
+(finite-difference Hessian).
