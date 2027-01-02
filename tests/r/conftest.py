@@ -30,3 +30,15 @@ def gmm_input() -> pd.DataFrame:
 def iv_input() -> pd.DataFrame:
     """Shared IV input dataset (500 obs, overidentified 2 instruments, panel)."""
     return _load_csv("iv_input")
+
+
+@pytest.fixture(scope="session")
+def iv_first_stage_input() -> pd.DataFrame:
+    """A strong control, two instruments and two endogenous regressors (320 obs, 40 ids)."""
+    return _load_csv("iv_first_stage_input")
+
+
+@pytest.fixture(scope="session")
+def iv_formula_input() -> pd.DataFrame:
+    """IV data with interactions, factors, 40 ids and three missing cells (400 obs)."""
+    return _load_csv("iv_formula_input")

@@ -389,8 +389,8 @@ def _fe_pyfixest_path(
     # reports them itself, so its own warning is silenced.
     with _warnings.catch_warnings():
         _warnings.filterwarnings("ignore", message=r".*collinear.*")
-        # Keep singleton groups, as Stata xtreg and R fixest::feols do (pyfixest
-        # drops them by default, as reghdfe does).  They leave the slopes
+        # Keep singleton groups, as Stata xtreg does (pyfixest, reghdfe and
+        # R fixest 0.14 drop them by default).  They leave the slopes
         # unchanged but count in N, the groups and the cluster count.
         fit = pf.feols(pf_fml, data=work, vcov=pf_vcov, fixef_rm="none")
 

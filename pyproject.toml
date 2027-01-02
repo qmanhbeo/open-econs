@@ -1,6 +1,6 @@
 [project]
 name = "verimetrics"
-version = "2.0.0"
+version = "2.0.2"
 description = "Empirical economics and causal inference in Python - a scikit-learn-style unified API with Stata/R-grade numerical parity."
 keywords = [
     "econometrics",
