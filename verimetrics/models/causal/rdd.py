@@ -5,7 +5,7 @@ Two code paths:
      for CCT bandwidth selection, separate-side local linear estimation,
      and NN cluster-robust variance.  Requires rdrobust >= 2.0.
    2. **Built-in fallback** (``bandwidth_select='ik'``, ``vce='nn'`` or
-      ``'ehw'``): corrected Imbens–Kalyanaraman bandwidth, separate-side
+      ``'ehw'``): Imbens–Kalyanaraman (CWP05/10) bandwidth, separate-side
       local linear regressions with nearest-neighbour cluster-robust or
       Eicker–Huber–White variance.  No extra dependencies — NN variance is
       implemented natively so parity is not contingent on ``rdrobust``.
@@ -245,55 +245,85 @@ def _nn_vcov(X: np.ndarray, w: np.ndarray, x_running: np.ndarray,
 # ── built-in bandwidth selectors ─────────────────────────────────────────────
 
 def _ik_bandwidth(x: np.ndarray, y: np.ndarray, c: float) -> float:
-    """Imbens–Kalyanaraman (2012) MSE-optimal bandwidth (corrected formula)."""
+    """Imbens-Kalyanaraman MSE-optimal bandwidth, triangular kernel.
+
+    The algorithm of Imbens and Kalyanaraman, "Optimal Bandwidth Choice for the
+    Regression Discontinuity Estimator", cemmap working paper CWP05/10 (2010),
+    Section 4.2, which reproduces every intermediate value the paper prints for
+    Lee's (2008) House data (h_opt = 0.3005):
+
+    1. Pilot ``h1 = 1.84 S_X N^(-1/5)``.  Density
+       ``f = (N_{h1,-} + N_{h1,+}) / (2 N h1)`` and one conditional variance per
+       side, the sample variance (ddof 1) of y on ``[c - h1, c)`` and
+       ``[c, c + h1]``.
+    2. ``m3 = 6 * g3`` from one cubic in ``x - c`` with a jump at ``c``, fitted
+       to the whole sample.  Side pilots
+       ``h2_pm = 3.56 (s2_pm / (f max(m3^2, 0.01)))^(1/7) N_pm^(-1/7)``, with
+       ``N_pm`` the observations on that side; ``m2_pm`` is twice the quadratic
+       coefficient of a quadratic fitted on ``[c - h2_-, c)`` and
+       ``[c, c + h2_+]``.
+    3. Regularization ``r_pm = 720 s2_pm / (N2_pm h2_pm^4)`` with ``N2_pm`` the
+       observations in the pilot window, and
+       ``h = 3.4375 ((s2_- + s2_+) / (f ((m2_+ - m2_-)^2 + r_+ + r_-)))^(1/5)
+       N^(-1/5)``.
+
+    Footgun: other versions of IK exist.  The NBER working paper (2009, used by
+    R ``rdd::IKbandwidth``) pools the two variances and fits the cubic between
+    the side medians; R ``rddtools::rdd_bw_ik`` uses 2160 in place of 720
+    (giving 0.2939 on Lee's data).  See methodology/causal/rdd.md.
+    """
     n = len(x)
-    if n < 10:
-        return 1.06 * np.std(x, ddof=1) * n ** (-1.0 / 5.0)
+    left_all = x < c
+    right_all = ~left_all
+    n_minus, n_plus = int(left_all.sum()), int(right_all.sum())
+    if n_minus < 5 or n_plus < 5:
+        raise SpecificationError(
+            "rdd(): the Imbens-Kalyanaraman bandwidth needs at least 5 "
+            f"observations on each side of the cutoff ({n_minus} left, {n_plus} right)."
+        )
 
-    d = x - c
+    # Step 1: density and conditional variances at the cutoff.
+    h1 = 1.84 * float(np.std(x, ddof=1)) * n ** (-1.0 / 5.0)
+    in_l = (x >= c - h1) & left_all
+    in_r = (x <= c + h1) & right_all
+    if in_l.sum() < 2 or in_r.sum() < 2:
+        raise SpecificationError(
+            "rdd(): too few observations near the cutoff for the "
+            "Imbens-Kalyanaraman bandwidth; pass bandwidth= instead."
+        )
+    f_c = (in_l.sum() + in_r.sum()) / (2.0 * n * h1)
+    s2_l = float(np.var(y[in_l], ddof=1))
+    s2_r = float(np.var(y[in_r], ddof=1))
 
-    # Conditional variance Var(y|x=c)
-    try:
-        X_var = np.column_stack([np.ones(n), d])
-        w_var = _triangular_kernel(x, c, 1.0)
-        XtWX = X_var.T @ (w_var[:, None] * X_var)
-        be = np.linalg.solve(XtWX, X_var.T @ (w_var * y))
-        be2 = np.linalg.solve(XtWX, X_var.T @ (w_var * y ** 2))
-        sigma2 = max(float(be2[0]) - float(be[0]) ** 2, 1e-10)
-    except Exception:
-        sigma2 = float(np.var(y))
+    # Step 2: third derivative from a global cubic with a jump, then the
+    # second derivative on each side from local quadratics.
+    dx = x - c
+    Z = np.column_stack([np.ones(n), right_all.astype(float), dx, dx ** 2, dx ** 3])
+    m3 = 6.0 * float(np.linalg.lstsq(Z, y, rcond=None)[0][4])
+    m3_sq = max(m3 ** 2, 0.01)
+    h2_l = 3.56 * (s2_l / (f_c * m3_sq)) ** (1.0 / 7.0) * n_minus ** (-1.0 / 7.0)
+    h2_r = 3.56 * (s2_r / (f_c * m3_sq)) ** (1.0 / 7.0) * n_plus ** (-1.0 / 7.0)
+    in2_l = (x >= c - h2_l) & left_all
+    in2_r = (x <= c + h2_r) & right_all
 
-    # Density f̂(c)
-    try:
-        h_s = 1.06 * np.std(x, ddof=1) * n ** (-1.0 / 5.0)
-        f_hat = np.sum(_triangular_kernel(x, c, h_s)) / (n * h_s)
-        f_hat = max(f_hat, 1e-10)
-    except Exception:
-        f_hat = 1.0 / (np.max(x) - np.min(x) + 1e-10)
+    def _curvature(sel: np.ndarray) -> float:
+        if sel.sum() < 3:
+            raise SpecificationError(
+                "rdd(): too few observations near the cutoff for the "
+                "Imbens-Kalyanaraman bandwidth; pass bandwidth= instead."
+            )
+        A = np.column_stack([np.ones(int(sel.sum())), dx[sel], dx[sel] ** 2])
+        return 2.0 * float(np.linalg.lstsq(A, y[sel], rcond=None)[0][2])
 
-    # Second derivatives from global cubic per side
-    try:
-        X_poly = np.column_stack([np.ones(n), d, d ** 2, d ** 3])
-        left = d < 0
-        right = d >= 0
-        if np.sum(left) > 4 and np.sum(right) > 4:
-            cl = np.linalg.lstsq(X_poly[left], y[left], rcond=None)[0]
-            cr = np.linalg.lstsq(X_poly[right], y[right], rcond=None)[0]
-            m2_plus, m2_minus = 2.0 * cr[2], 2.0 * cl[2]
-        else:
-            m2_plus = m2_minus = 0.0
-    except Exception:
-        m2_plus = m2_minus = 0.0
+    m2_l, m2_r = _curvature(in2_l), _curvature(in2_r)
 
-    C_IK = 3.4375
-    m2_sq = m2_plus ** 2 + m2_minus ** 2
-    try:
-        h_IK = C_IK * (sigma2 / (f_hat * max(m2_sq, 1e-10))) ** (1.0 / 5.0) * n ** (-1.0 / 5.0)
-        h_max = (np.max(x) - np.min(x)) / 2.0
-        h_IK = np.clip(h_IK, h_max * 0.01, h_max)
-    except Exception:
-        h_IK = 1.06 * np.std(x, ddof=1) * n ** (-1.0 / 5.0)
-    return float(h_IK)
+    # Step 3: regularization and the final bandwidth.
+    r_l = 720.0 * s2_l / (in2_l.sum() * h2_l ** 4)
+    r_r = 720.0 * s2_r / (in2_r.sum() * h2_r ** 4)
+    C_K = 3.4375  # triangular (edge) kernel
+    h = C_K * ((s2_l + s2_r) / (f_c * ((m2_r - m2_l) ** 2 + r_l + r_r))) ** (1.0 / 5.0) \
+        * n ** (-1.0 / 5.0)
+    return float(h)
 
 
 # ── built-in separate-side estimation (sharp & fuzzy) ────────────────────────
@@ -451,7 +481,9 @@ def rdd(
         Half-window width.  If ``None``, selected by ``bandwidth_select``.
     bandwidth_select : {"cct", "ik"}, default "cct"
         ``"cct"`` – Calonico–Cattaneo–Titiunik MSE-optimal (requires
-        ``rdrobust``); ``"ik"`` – corrected Imbens–Kalyanaraman.
+        ``rdrobust``); ``"ik"`` – Imbens–Kalyanaraman, as in their cemmap
+        working paper CWP05/10 (2010); see ``_ik_bandwidth`` for the versions
+        that differ.
     kernel : {"triangular"}, default "triangular"
         Only triangular is supported.
     vcov : {None, "nn", "HC0"}, default None (``"nn"``)

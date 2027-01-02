@@ -59,3 +59,31 @@ move together, so the standard error came out too large: on simulated data (4,00
 did not catch it because its treatment is a deterministic function of the side
 of the cutoff (first stage exactly 1, `V_T = 0`). Fixed; test
 `test_rdd_builtin_fuzzy_se_includes_covariance`.
+
+## Imbens-Kalyanaraman bandwidth (`bandwidth_select="ik"`)
+
+Implemented as in Imbens and Kalyanaraman, cemmap working paper CWP05/10
+(2010), Section 4.2 (the algorithm is spelled out in `_ik_bandwidth`). On Lee's
+(2008) House data it reproduces every intermediate value the paper prints:
+h1 = 0.1445, N = 836/862, f(0) = 0.8962, s = 0.1047/0.1202, m3 = -1.0119,
+h2 = 0.6057/0.6105, m2 = 0.0455/-0.8471, r = 0.0275/0.0225 and
+h_opt = 0.3005 (0.3042 without regularization).
+
+Other published versions differ, so say which one you compare with:
+
+| Version | Variance | Cubic fitted on | Regularization | Lee h_opt |
+|---|---|---|---|---|
+| NBER WP 14726 (2009), R `rdd::IKbandwidth` | pooled | between side medians | 720 | 0.2649 |
+| cemmap CWP05/10 (2010), **verimetrics** | per side | whole sample | 720 | 0.3005 |
+| R `rddtools::rdd_bw_ik` (cites RES 2012 eq. 16) | per side | whole sample | 2160 | 0.2939 |
+
+We could not read the journal version (Review of Economic Studies 79, 2012);
+if its constant is 2160, a `regularization=` option is the way to offer both
+(AGENTS rule 15).
+
+**Bug found (Lee 2008 replication).** The old selector was not IK: one pooled
+variance from a local linear fit with h = 1, a Silverman-type density with a
+triangular kernel, second derivatives from global cubics, `m2_+^2 + m2_-^2` in
+place of `(m2_+ - m2_-)^2`, no regularization and a clamp to 1%-50% of the
+range. It gave 0.1912 on Lee's data. Fixed; test `tests/r/tests/test_r_rdd_ik.py`
+(fixture `rdd_ik.R`, the steps in base R).
