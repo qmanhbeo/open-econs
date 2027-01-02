@@ -260,6 +260,21 @@ print(r.tidy())
 print(r.vcov())
 ```
 
+## Reference cohorts (fixest `sunab`)
+
+`fixest::sunab()` gives no dummies to a cohort whose value is not one of the
+periods (the usual coding of never-treated units, e.g. 1000 or 10000), nor to
+a cohort whose rows are all before treatment: those rows stay in as controls.
+A cohort whose rows are all at or after treatment (always treated) is dropped.
+A missing cohort drops the row. Source: fixest `R/did.R` (`sunab`) and
+`src/misc_funs.cpp` (`cpp_find_never_always_treated`). verimetrics treated
+every non-missing cohort as treated: with never-treated units coded 10000, as
+in fixest's walkthrough (`base_stagg`), it gave that cohort a dummy for every
+period, which removed the never-treated units from the comparison (the first
+cell came out 5.73 where fixest prints 0.35). Fixture
+`tests/r/generate-fixtures/did_sa_refs.R` (base-R transcription with `lm()`),
+test `test_reference_cohorts_are_controls`.
+
 ## Limitations
 
 1. **No Stata parity anchor**: The estimator is validated only against R

@@ -204,10 +204,32 @@ def _build_sunab_dummies(
     dummy_names : list[str]
         Names for each dummy column (e.g., "time::2:cohort::3").
     keep_mask : np.ndarray
-        Boolean mask of observations to keep (not never-treated).
+        Boolean mask of observations to keep: all but those with a missing
+        cohort and those of always-treated cohorts.
     """
-    # Identify never-treated (cohort is NA)
-    never_treated = np.isnan(cohort)
+    # Rows with a missing cohort are dropped (fixest: NA in the regressors).
+    missing = np.isnan(cohort)
+
+    # fixest::sunab's reference cohorts: a cohort value that is not one of the
+    # periods (never treated coded as e.g. 10000), or a cohort whose rows are
+    # all before treatment, gets no dummies and stays in as a control. A cohort
+    # whose rows are all treated (always treated) cannot be compared and its
+    # rows are dropped (fixest sets them to NA). Source: fixest R/did.R, sunab()
+    # and cpp_find_never_always_treated().
+    period_values = set(np.unique(period[~np.isnan(period)]).tolist())
+    control = np.zeros(len(cohort), dtype=bool)
+    always = np.zeros(len(cohort), dtype=bool)
+    for c in np.unique(cohort[~missing]):
+        rows = cohort == c
+        if c not in period_values:
+            control |= rows
+            continue
+        rel = period[rows] - c
+        if np.all(rel < 0):
+            control |= rows
+        elif np.all(rel >= 0):
+            always |= rows
+    never_treated = missing | control | always
 
     # Compute relative time: period - cohort
     rel_period = np.where(never_treated, np.nan, period - cohort)
@@ -231,8 +253,9 @@ def _build_sunab_dummies(
         dummies[mask, col_idx] = 1.0
         dummy_names.append(f"time::{rp}:cohort::{c}")
 
-    # Keep mask: only exclude never-treated (reference period obs stay in sample)
-    keep_mask = ~never_treated
+    # Keep every row but those with a missing cohort and the always treated;
+    # reference cohorts and reference-period rows stay in, with zero dummies.
+    keep_mask = ~(missing | always)
 
     return dummies, dummy_names, keep_mask
 
