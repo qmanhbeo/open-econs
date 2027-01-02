@@ -9,7 +9,7 @@ table,row,statistic,published,verimetrics,status
 "summary(fm1): rating ~ temp + contact, logit link",2|3,standard error,0.4379,0.437880,match
 "summary(fm1): rating ~ temp + contact, logit link",3|4,estimate,3.4669,3.466887,match
 "summary(fm1): rating ~ temp + contact, logit link",3|4,standard error,0.5978,0.597760,match
-"summary(fm1): rating ~ temp + contact, logit link",4|5,estimate,5.0064,5.006405,match
+"summary(fm1): rating ~ temp + contact, logit link",4|5,estimate,5.0064,5.006404,match
 "summary(fm1): rating ~ temp + contact, logit link",4|5,standard error,0.7309,0.730906,match
 "Fit statistics and tests, Section 4.1",fm1 log-likelihood,value,-86.492,-86.491923,match
 "Fit statistics and tests, Section 4.1",fm1 AIC,value,184.98,184.983847,match
@@ -21,5 +21,5 @@ table,row,statistic,published,verimetrics,status
 "Fit statistics and tests, Section 4.1",drop1: LR statistic for temp,value,26.928,26.927975,match
 "Fit statistics and tests, Section 4.1",add1: LR statistic for temp,value,23.4113,23.411301,match
 "Fit statistics and tests, Section 4.1",add1: LR statistic for contact,value,7.5263,7.526331,match
-"Fit statistics and tests, Section 4.1","Type III Wald chi-square, temp",value,22.417,22.416679,match
-"Fit statistics and tests, Section 4.1","Type III Wald chi-square, contact",value,10.275,10.275015,match
+"Fit statistics and tests, Section 4.1","Type III Wald chi-square, temp",value,22.417,22.416674,match
+"Fit statistics and tests, Section 4.1","Type III Wald chi-square, contact",value,10.275,10.275013,match
