@@ -1,6 +1,6 @@
 """R parity tests for formula operators in ``iv`` and ``gmm``.
 
-Up to 2.0.0 the formula was split on ``+ - * /`` and glued back with ``+``, so
+Up to 2.0.1 the formula was split on ``+ - * /`` and glued back with ``+``, so
 several formulas silently fitted a different model (``I(w**2)`` became
 ``I(w + 2)``).  Reference: ``AER::ivreg``.
 """

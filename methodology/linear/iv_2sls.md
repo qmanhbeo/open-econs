@@ -332,7 +332,7 @@ where `π̂` holds the `L` instrument coefficients and `V̂_π` is their block o
 
 with `X̃` and `Z̃` net of the exogenous regressors. It assumes iid errors whatever `vcov` is, so it does not change with `vcov`. With one endogenous variable it equals the iid first-stage F.
 
-**Root cause of the error up to 2.0.0.** Without fixed effects, `first_stage_f` was linearmodels' `first_stage.individual[var].f_statistic`. That statistic tests every slope in the first stage, controls included, and with `debiased=False` it is a chi2 not divided by its degrees of freedom. A strong control could therefore make weak instruments look strong: in column 8 of Table 4 of Acemoglu, Johnson & Robinson (2001) it gave 31.2 where the F is 3.46. `cragg_donald_stat` was the minimum of the per-variable F's, which is not the Cragg-Donald statistic with several endogenous variables, and it moved with `vcov`. The fixed-effects path took F from pyfixest and was already right; only its Cragg-Donald changed.
+**Root cause of the error up to 2.0.1.** Without fixed effects, `first_stage_f` was linearmodels' `first_stage.individual[var].f_statistic`. That statistic tests every slope in the first stage, controls included, and with `debiased=False` it is a chi2 not divided by its degrees of freedom. A strong control could therefore make weak instruments look strong: in column 8 of Table 4 of Acemoglu, Johnson & Robinson (2001) it gave 31.2 where the F is 3.46. `cragg_donald_stat` was the minimum of the per-variable F's, which is not the Cragg-Donald statistic with several endogenous variables, and it moved with `vcov`. The fixed-effects path took F from pyfixest and was already right; only its Cragg-Donald changed.
 
 Both are checked against R to 1e-6 (`tests/r/tests/test_r_iv_first_stage.py`): F against `AER`'s "Weak instruments" diagnostic, Cragg-Donald against canonical correlations. 
 
@@ -357,6 +357,10 @@ overid = fitted.sargan
 hansen_j = float(overid.stat)
 hansen_p = float(overid.pval)
 ```
+
+With fixed effects, the statistic is `N·R²` from regressing the 2SLS residuals on the exogenous regressors and the instruments with the same fixed effects absorbed (`_fe_overid_test`). Instruments absorbed by the fixed effects do not count as restrictions. Up to 2.0.1 the raw matrices were used, so the value was that of the model without fixed effects. Checked against `fixest` (`fitstat(~sargan)`) with one-way and two-way effects.
+
+Both paths report the **Sargan** statistic, which assumes iid errors whatever `vcov` is, although the attribute is named `hansen_j_stat`. Hansen's robust J is not available in `iv()`; see `FUTURE_WORK.md`.
 
 The null hypothesis is that all instruments are valid (exogenous and correctly excluded from the structural equation). A small p-value indicates that one or more instruments may be invalid.
 
@@ -550,10 +554,10 @@ Reference: R `AER::ivreg` + `sandwich` (`vcovHC`/`estfun.ivreg`/`bread.ivreg`/`h
 - **Endogenous or exogenous** is decided by the block a column comes from. A regressor listed in both blocks is endogenous.
 - **Fixed-effects path.** pyfixest receives the evaluated columns under placeholder names (`_vm_x0`, ...), because labels such as `C(g)[T.b]` would be parsed again as formulas. The labels are restored afterwards.
 
-**Root cause of the error up to 2.0.0.** The string was split on `+ - * /` and joined with `+`, which changed `I(w**2)` into `I(w + 2)`, and endogenous columns were found by comparing names, which missed `C(x)`. Checked in `tests/r/tests/test_r_iv_formula.py` against `AER::ivreg`, and by hand on 2027-01-01 against stored Stata `ivreg2, noconstant` output from the R package `ivreg2r` (gaps below 1e-15).
+**Root cause of the error up to 2.0.1.** The string was split on `+ - * /` and joined with `+`, which changed `I(w**2)` into `I(w + 2)`, and endogenous columns were found by comparing names, which missed `C(x)`. Checked in `tests/r/tests/test_r_iv_formula.py` against `AER::ivreg`, and by hand on 2027-01-01 against stored Stata `ivreg2, noconstant` output from the R package `ivreg2r` (gaps below 1e-15).
 
 ## Singleton groups with fixed effects
 
 Entities observed once are kept (`fixef_rm="none"` in pyfixest, which drops them by default). They do not affect the coefficients, but they count in N, the number of groups and the number of clusters. Stata `xtivreg, fe` keeps them: the `nlswork` example in [XT] xtivreg reports a minimum of 1 observation per group, N = 19,007 and 14,869 residual degrees of freedom. `fe` keeps them too. R `fixest` 0.14.2 drops them by default and keeps them with `fixef.rm = "none"`, which is the setting used for the R fixture.
 
-Residuals and fitted values are labelled by position, so no row may be dropped between parsing and fitting. Up to 2.0.0 pyfixest dropped the singletons and every later row was given another row's residual.
+Residuals and fitted values are labelled by position, so no row may be dropped between parsing and fitting. Up to 2.0.1 pyfixest dropped the singletons and every later row was given another row's residual.

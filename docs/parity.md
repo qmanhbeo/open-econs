@@ -4,7 +4,7 @@ verimetrics is checked against the output of Stata and R on every push,
 in CI on Python 3.10 and 3.13 and on the oldest supported dependency
 versions.
 
-**299 reference tests run in CI:** 134 against Stata and 165 against R.
+**301 reference tests run in CI:** 134 against Stata and 167 against R.
 Most quantities are compared at an absolute or relative tolerance of
 1e-6 or tighter. Where a comparison is looser, the notes say which
 quantity and why.
@@ -42,7 +42,7 @@ their `.do` files are run in Stata, so they are not counted above.
 | OLS diagnostics (White, Breusch-Godfrey, Cook's distance, DFBETAS, leverage, Ljung-Box) | `estat imtest`, `estat bgodfrey`, `predict`, `wntestq` | Stata run | `lmtest`, `stats` (R 4.6.1) | 4 / 6 | 1e-6 to 1e-4 | Cook's distance and DFBETAS are compared with Stata at 1e-4: Stata accumulates them in a different floating-point order (largest absolute gap about 4e-8). |
 | `fe`, `PanelContext` (within, random effects, first differences, Hausman) | `xtreg, fe` / `re`, `hausman`, `reghdfe` | Stata run | none | 20 / - | 1e-10 to 1e-4 | Two-way clustered standard errors (against `reghdfe`) are compared at 1e-4. |
 | `fe(vcov="HAC")` (Driscoll-Kraay style) | none | - | manual `sandwich` computation | - / 1 | 1e-8 to 1e-6 | Also checked against statsmodels `cov_nw_groupsum`. |
-| `iv` (2SLS, fixed-effects IV) | `ivregress 2sls`, `xtivreg, fe` | Stata run; Stata manual ([R] ivregress postestimation, [XT] xtivreg) | `AER::ivreg` + `sandwich`, `fixest::feols` | 9 / 79 | 1e-10 to 1e-6 | The first-stage F and Cragg-Donald statistic reproduce every digit printed in the manual. That example's data (1980 US Census, 50 states) is included. |
+| `iv` (2SLS, fixed-effects IV) | `ivregress 2sls`, `xtivreg, fe` | Stata run; Stata manual ([R] ivregress postestimation, [XT] xtivreg) | `AER::ivreg` + `sandwich`, `fixest::feols` | 9 / 81 | 1e-10 to 1e-6 | The first-stage F and Cragg-Donald statistic reproduce every digit printed in the manual. That example's data (1980 US Census, 50 states) is included. |
 | `gmm` | `gmm` (Stata 17) | Stata run | `gmm` 1.9-1 | 10 / 12 | 1e-6 to 1e-3 | R's HAC standard errors are compared at 1e-3: R takes them from different residuals than its own coefficients, and verimetrics keeps one consistent weighting matrix. |
 | `abond` (Arellano-Bond) | `xtabond2` 3.7.2 | Stata run | none | 12 / - | 1e-6 |  |
 | `quantile_reg` | `qreg`, `bsqreg` | Stata run | `quantreg::rq` | 4 / 2 | 1e-6 | Bootstrap standard errors use different random draws, so they are compared loosely (1e-2 plus 10 percent). |

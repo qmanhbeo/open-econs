@@ -639,15 +639,13 @@ def _iv_pyfixest_path(
         )
         cragg_donald = _pfc.first_stage_f(iid_fit)
 
-    # Hansen J: requires linearmodels fallback (pyfixest doesn't expose it)
-    hansen_j, hansen_p = _compute_hansen_j(
-        y_arr=parsed["y"],
-        X_full=X_full,
-        exog_idx=parsed["exog_idx"],
-        endog_idx=parsed["endog_idx"],
-        instr_matrix=instr_matrix,
-        index=parsed["index"],
-        data_index=data_index,
+    hansen_j, hansen_p = _fe_overid_test(
+        work=work,
+        residuals=residuals_arr,
+        regressors=[x_names[i] for i in parsed["exog_idx"] if all_cols[i] != "Intercept"],
+        instruments=instr_col_names,
+        fe_parts=fe_parts,
+        n_endog=len(endog_idx),
     )
 
     # Covariance matrix
@@ -905,7 +903,7 @@ def _first_stage_diagnostics(
     Each endogenous regressor is regressed on the exogenous regressors and the
     instruments.  Its F tests the **instruments only**, ``b' V^-1 b / L`` with
     ``V`` the OLS covariance of the requested type.  The linearmodels
-    ``first_stage.individual[...].f_statistic`` used up to 2.0.0 is the wrong
+    ``first_stage.individual[...].f_statistic`` used up to 2.0.1 is the wrong
     quantity: it tests every slope, controls included, and is an undivided
     chi2 when ``debiased=False``.
 
@@ -954,42 +952,38 @@ def _first_stage_diagnostics(
     return pd.Series(fs, name="F"), cragg_donald
 
 
-def _compute_hansen_j(
+def _fe_overid_test(
     *,
-    y_arr: np.ndarray,
-    X_full: np.ndarray,
-    exog_idx: list[int],
-    endog_idx: list[int],
-    instr_matrix: np.ndarray,
-    index: pd.Index,
-    data_index: pd.Index,
+    work: pd.DataFrame,
+    residuals: np.ndarray,
+    regressors: list[str],
+    instruments: list[str],
+    fe_parts: list[str],
+    n_endog: int,
 ) -> tuple[float, float]:
-    """Compute Hansen J overidentification test via linearmodels.
+    """Overidentification statistic and p-value for the fixed-effects path.
 
-    pyfixest does not expose Hansen J / Sargan for IV models.
-    This narrow fallback calls linearmodels solely for the overid diagnostic.
-    linearmodels is already a project dependency (gmm, abond, PanelContext).
+    Sargan's ``N * R^2`` from regressing the 2SLS residuals on the exogenous
+    regressors and the instruments, **with the same fixed effects absorbed**.
+    The residuals already sum to zero within each fixed effect, so the total
+    sum of squares needs no demeaning.  Instruments that the fixed effects
+    absorb are dropped and do not count as overidentifying restrictions.
+
+    Returns ``(0.0, 1.0)`` when the model is exactly identified.
     """
-    from typing import cast as _cast
+    import pyfixest as pf
+    from scipy.stats import chi2
 
-    Z_arr = instr_matrix if instr_matrix.shape[1] > 0 else None
-    X_exog = X_full[:, exog_idx] if exog_idx else None
-    X_endog = X_full[:, endog_idx] if endog_idx else None
-
-    # Check if we have enough instruments for overidentification
-    n_endog = len(endog_idx)
-    n_instr = instr_matrix.shape[1] if instr_matrix.ndim == 2 else 0
-    if n_instr <= n_endog:
-        # Just-identified: Hansen J is exactly 0
+    fml = f"_vm_e ~ {' + '.join([*regressors, *instruments])} | {' + '.join(fe_parts)}"
+    with _warnings.catch_warnings():
+        _warnings.filterwarnings("ignore", message=r".*collinear.*")
+        aux = pf.feols(fml, data=work.assign(_vm_e=residuals), vcov="iid", fixef_rm="none")
+    df = len(set(aux.coef().index) & set(instruments)) - n_endog
+    if df <= 0:
         return 0.0, 1.0
-
-    from linearmodels.iv import IV2SLS as LM_IV2SLS
-    try:
-        lm_fit = LM_IV2SLS(y_arr, X_exog, X_endog, Z_arr).fit()
-        overid = _cast(Any, lm_fit).sargan
-        return float(overid.stat), float(overid.pval)
-    except Exception:
-        return float("nan"), float("nan")
+    r2 = 1.0 - float(np.sum(aux.resid() ** 2)) / float(np.sum(residuals**2))
+    stat = len(residuals) * r2
+    return stat, float(chi2.sf(stat, df))
 
 
 def _iv_hc_sandwich(
@@ -1127,7 +1121,7 @@ def _parse_iv_formula(formula: str, data: pd.DataFrame) -> dict:
     one pass, so operators (``*``, ``:``, ``-``, ``0``), ``I()`` and ``C()``
     mean the same as in :func:`ols`, and missing values drop the same rows
     everywhere.  Do not split the strings on operators here: doing so turned
-    ``I(w**2)`` into ``I(w + 2)`` up to 2.0.0.  Columns are classified by the
+    ``I(w**2)`` into ``I(w + 2)`` up to 2.0.1.  Columns are classified by the
     block they come from, never by matching names.
 
     ``0`` or ``- 1`` in the exogenous block removes the constant from the

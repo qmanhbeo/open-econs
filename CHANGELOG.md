@@ -4,7 +4,7 @@
 
 ### Fixed: `iv()` and `gmm()` misread some formulas
 
-**Affects every earlier release, including 2.0.0, mostly without an error.**
+**Affects every earlier release, including 2.0.1, mostly without an error.**
 Formulas were split on `+ - * /` and joined again with `+`, so the model that
 was fitted was not the one written. Plain `a + b` formulas were not affected.
 
@@ -24,7 +24,7 @@ was fitted was not the one written. Plain `a + b` formulas were not affected.
 
 ### Fixed: first-stage F and Cragg-Donald in `iv()`
 
-**Affects every earlier release, including 2.0.0.**
+**Affects every earlier release, including 2.0.1.**
 
 - **Fix: `iv()` overstated instrument strength when the model had controls.**
   `first_stage_f` tested the controls together with the instruments, and by
@@ -35,10 +35,12 @@ was fitted was not the one written. Plain `a + b` formulas were not affected.
 - **Fix: `cragg_donald_stat` is now the Cragg-Donald statistic** (minimum
   eigenvalue, iid errors). It was the smallest first-stage F, so it was wrong
   with several endogenous regressors and changed with `vcov=`.
-- Coefficients, standard errors and Hansen J are unchanged. **Recheck any
+- Coefficients and standard errors are unchanged. **Recheck any
   weak-instrument conclusion drawn from earlier versions.**
 
-### Fixed
+### Fixed: `iv()` with fixed effects
+
+**Affects every earlier release, including 2.0.1.**
 
 - **`iv` with fixed effects dropped singleton groups** (an entity observed
   once) without saying so. Coefficients were right, but **`residuals` and
@@ -46,11 +48,26 @@ was fitted was not the one written. Plain `a + b` formulas were not affected.
   and `nobs`, `df_resid` and robust or clustered standard errors did not
   follow Stata. The groups are now kept, as in Stata `xtivreg, fe`
   and in `fe`. (R `fixest` 0.14 drops them unless `fixef.rm = "none"`.)
+- **`hansen_j_stat` and `hansen_j_p_value` ignored the fixed effects** in
+  `iv(entity=...)`, `time_fe=` and `fixed_effects=`: they were the statistic of
+  the model without them, so the test could pass or fail wrongly. They now
+  match R `fixest` and two-stage least squares with dummies. Models without
+  fixed effects are unchanged. As before, this is the Sargan statistic, which
+  assumes iid errors whatever `vcov=` is.
+
+## [2.0.1] - 2027-01-02
+
+A bug-fix release: `fe` no longer crashes on panels where an entity is
+observed only once. It also adds a parity page, a quickstart for Stata
+users, and more Stata checks.
+
+### Fixed
+
 - **`fe` crashed on panels with singleton groups** (an entity observed
   once), with "Length of values does not match length of index": pyfixest
   drops singletons by default and the result no longer lined up with the
-  data. `fe` now keeps them, as Stata `xtreg` does (and R `fixest` with
-  `fixef.rm = "none"`); the slopes are unchanged and `nobs`, the group count and clustered standard
+  data. `fe` now keeps them, as Stata `xtreg` and R `fixest::feols` do; the
+  slopes are unchanged and `nobs`, the group count and clustered standard
   errors follow Stata. Found by reproducing the [XT] xtreg manual example.
 
 ### Documentation

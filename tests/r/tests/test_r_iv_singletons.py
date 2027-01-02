@@ -39,3 +39,19 @@ def test_singletons_are_kept(kwargs, se):
     residuals = r.residuals() if callable(r.residuals) else r.residuals
     assert residuals.index.equals(df.index)
     npt.assert_allclose(residuals, R["residuals"], rtol=0, atol=1e-6)
+    # Sargan assumes iid errors, so it does not change with `vcov`.
+    npt.assert_allclose([r.hansen_j_stat, r.hansen_j_p_value], R["sargan"], rtol=0, atol=1e-6)
+
+
+def test_overid_test_with_two_way_fixed_effects():
+    df = pd.read_csv(R_INPUTS_DIR / "iv_singletons_input.csv")
+    r = vm.iv("y ~ w | x ~ z1 + z2", df, entity="id", time_fe="t", vcov="iid")
+    npt.assert_allclose([r.hansen_j_stat, r.hansen_j_p_value], R["sargan_twoway"], rtol=0, atol=1e-6)
+
+
+def test_absorbed_instrument_is_not_a_restriction():
+    """``z2`` constant within entity leaves the model exactly identified."""
+    df = pd.read_csv(R_INPUTS_DIR / "iv_singletons_input.csv")
+    df["z2"] = df.groupby("id")["z2"].transform("mean")
+    r = vm.iv("y ~ w | x ~ z1 + z2", df, entity="id", vcov="iid")
+    assert (r.hansen_j_stat, r.hansen_j_p_value) == (0.0, 1.0)
