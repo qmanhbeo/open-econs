@@ -62,7 +62,13 @@ CASES = {
     "never": dict(control_cohorts="never_treated"),
     "notyet": dict(control_cohorts="not_yet_treated"),
     "never_cluster": dict(control_cohorts="never_treated", cluster="cl"),
+    # Period 5 removed: cohort 6 has no period g - 1, so its base is period 4.
+    "never_gap": dict(control_cohorts="never_treated"),
 }
+
+
+def _data(case: str) -> pd.DataFrame:
+    return MULTI[MULTI["time"] != 5] if case == "never_gap" else MULTI
 
 
 @pytest.mark.r
@@ -70,7 +76,8 @@ CASES = {
 def test_reg_cells_match_r(case):
     """ATT(g,t) and its analytic SE, est_method = "reg", against R did."""
     ref = _ref()[case]["cells"]
-    r = vm.did_cs(MULTI, outcome="y", entity="id", time="time", cohort="g",
+    assert ref
+    r = vm.did_cs(_data(case), outcome="y", entity="id", time="time", cohort="g",
                   method="reg", **CASES[case])
     gt = r.att_group_time.set_index(["cohort", "time"])
     for cell in ref:
@@ -91,7 +98,7 @@ def test_aggregations_match_r(case, kind):
     that cells share control units and that the weights are estimated.
     """
     ref = _ref()[case][kind]
-    r = vm.did_cs(MULTI, outcome="y", entity="id", time="time", cohort="g",
+    r = vm.did_cs(_data(case), outcome="y", entity="id", time="time", cohort="g",
                   method="reg", **CASES[case])
     if kind == "simple":
         assert abs(r.att - ref["att"]) < 1e-10

@@ -9,7 +9,8 @@
 #          "varying", bstrap = FALSE, cband = FALSE)
 # followed by aggte(type = "simple" / "dynamic" / "group" / "calendar"),
 # post-treatment cells only:
-#   - ATT(g,t) = mean dY | G = g  -  mean dY | controls, dY = Y_t - Y_{g-1};
+#   - ATT(g,t) = mean dY | G = g  -  mean dY | controls, dY = Y_t - Y_b, b the
+#     last period before g (g - 1 unless the panel skips it);
 #     controls are G = 0 (nevertreated) or G = 0 or G > t (notyettreated);
 #   - its influence function from DRDID::reg_did_panel with an intercept only,
 #     IF = D (dY - mu1) / p1 - (1 - D)(dY - mu0) / p0 on the cell's units, then
@@ -26,14 +27,16 @@
 library(jsonlite)
 
 args <- commandArgs(trailingOnly = TRUE)
-df <- read.csv(args[1])
-ids <- sort(unique(df$id))
-n <- length(ids)
-G <- sapply(ids, function(i) df$g[df$id == i][1])
-cl <- sapply(ids, function(i) df$cl[df$id == i][1])
-Y <- sapply(sort(unique(df$time)), function(t) df$y[df$time == t][order(df$id[df$time == t])])
-tlist <- sort(unique(df$time))
-glist <- sort(unique(G[G > 0]))
+df_all <- read.csv(args[1])
+setup <- function(df) {
+  ids <- sort(unique(df$id))
+  n <<- length(ids)
+  G <<- sapply(ids, function(i) df$g[df$id == i][1])
+  cl <<- sapply(ids, function(i) df$cl[df$id == i][1])
+  tlist <<- sort(unique(df$time))
+  Y <<- sapply(tlist, function(t) df$y[df$time == t][order(df$id[df$time == t])])
+  glist <<- sort(unique(G[G > 0]))
+}
 
 getSE <- function(f, cluster = NULL) {
   if (is.null(cluster)) sqrt(mean(f^2) / n) else sqrt(sum(rowsum(f, cluster)^2)) / n
@@ -57,7 +60,9 @@ agg <- function(att, inf, whichones, w, wf = NULL) {
 run <- function(control, cluster) {
   cells <- NULL; inf <- NULL
   for (g in glist) for (t in tlist[tlist >= g]) {
-    dy <- Y[, t] - Y[, g - 1]
+    # base period: the last period before g (varying base), by position
+    base <- max(tlist[tlist < g])
+    dy <- Y[, match(t, tlist)] - Y[, match(base, tlist)]
     D <- G == g
     C <- if (control == "never") G == 0 else (G == 0 | G > t)
     s <- D | C
@@ -102,9 +107,13 @@ run <- function(control, cluster) {
   out
 }
 
+setup(df_all)
 out <- list(
   never = run("never", NULL),
   notyet = run("notyet", NULL),
   never_cluster = run("never", cl)
 )
+# A period missing from the panel (time 5): cohort 6 then compares with time 4.
+setup(df_all[df_all$time != 5, ])
+out$never_gap <- run("never", NULL)
 write_json(out, args[2], digits = 15, auto_unbox = TRUE, pretty = TRUE)

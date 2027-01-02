@@ -379,3 +379,15 @@ With `bootstrap=True` the overall ATT was replaced by the mean of the bootstrap
 draws (on `mpdta`: -0.0392 instead of -0.0400), so the reported effect moved
 with the seed. The bootstrap now only supplies the standard error. Test
 `test_bootstrap_keeps_the_point_estimate`.
+
+### Base period when a period is missing
+
+R's varying base period for post-treatment cells is the last period before the
+cohort starts, not literally `g - 1`. verimetrics used `g - 1` and skipped the
+cohort when that period was absent, so a panel without one year (or with data
+every other year) silently lost every cohort that started right after the gap:
+`mpdta` without 2005 dropped the 2006 cohort from every estimate. The base is
+now the largest observed period below `g`; a cohort with no earlier period is
+still skipped. Fixture case `never_gap` (the multi-cohort data without period
+5, where cohort 6 uses period 4). Tests `test_reg_cells_match_r[never_gap]`
+and `test_aggregations_match_r[*-never_gap]`.

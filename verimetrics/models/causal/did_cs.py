@@ -796,9 +796,13 @@ def _one_bootstrap_rep(
     boot_rows = []
     for gco in boot_cohorts:
         gco = float(gco)
-        pre = gco - 1
-        if pre not in all_times:
+        # Base period: the last period before the cohort starts (R did's
+        # varying base).  With consecutive periods this is g - 1; a panel that
+        # skips g - 1 (biennial data, a missing year) uses the period before.
+        earlier = all_times[all_times < gco]
+        if len(earlier) == 0:
             continue
+        pre = earlier.max()
         for t in all_times:
             if t < gco:
                 continue
@@ -1133,9 +1137,13 @@ def _did_cs_fit(
 
     for gco in cohorts:
         gco = float(gco)
-        pre = gco - 1
-        if pre not in all_times:
+        # Base period: the last period before the cohort starts (R did's
+        # varying base).  With consecutive periods this is g - 1; a panel that
+        # skips g - 1 (biennial data, a missing year) uses the period before.
+        earlier = all_times[all_times < gco]
+        if len(earlier) == 0:
             continue
+        pre = earlier.max()
 
         for t in all_times:
             if t < gco:
