@@ -5,7 +5,7 @@ Two code paths:
      for CCT bandwidth selection, separate-side local linear estimation,
      and NN cluster-robust variance.  Requires rdrobust >= 2.0.
    2. **Built-in fallback** (``bandwidth_select='ik'``, ``vce='nn'`` or
-      ``'ehw'``): corrected Imbens–Kalyanaraman bandwidth, separate-side
+      ``'ehw'``): Imbens–Kalyanaraman (CWP05/10) bandwidth, separate-side
       local linear regressions with nearest-neighbour cluster-robust or
       Eicker–Huber–White variance.  No extra dependencies — NN variance is
       implemented natively so parity is not contingent on ``rdrobust``.
@@ -162,45 +162,64 @@ def _nn_adjusted_residuals(x: np.ndarray, y: np.ndarray,
                            matches: int = 3) -> np.ndarray:
     """Nearest-neighbour adjusted residuals for NN variance.
 
-    For each observation *i*, ``matches`` nearest neighbours (in the running
-    variable) are found — excluding *i* itself.  The adjusted residual is::
+    For each observation *i*, at least ``matches`` nearest neighbours (in the
+    running variable) are found, excluding *i* itself.  The adjusted residual
+    is::
 
         r_i = √(J_i / (J_i + 1)) · (y_i − ȳ_{-i})
 
-    where ``J_i`` is the number of neighbours and ``ȳ_{-i}`` is their
-    leave-one-out mean.  This matches ``rdrobust``'s ``vce='nn'``
-    convention (``_nn_residuals_jit`` in ``rdrobust.funs``).
+    where ``J_i`` is the number of neighbours and ``ȳ_{-i}`` their mean.  This
+    is ``rdrobust_res(vce="nn")`` of R/Stata rdrobust:
+
+    * a block of tied running values is taken as a whole: *i*'s own ties are
+      always neighbours, and a tied block on either side enters all at once, so
+      ``J_i`` can exceed ``matches``;
+    * two distances count as equal when they differ by no more than
+      ``max(d_left, d_right) * sqrt(eps)``, so values on a decimal grid that are
+      equidistant on paper are treated as equidistant (both sides enter).
+
+    Ignoring ties (what earlier versions did) gives a different standard error
+    whenever the running variable has repeated values, which is common (vote
+    margins, test scores, ages).  See methodology/causal/rdd.md.
     """
     n = len(x)
     idx = np.argsort(x, kind="stable")
     x_s = x[idx]
     y_s = y[idx]
     res = np.zeros(n)
+    if n < 2:
+        return res
+    starts = np.flatnonzero(np.r_[True, x_s[1:] != x_s[:-1]])
+    lengths = np.diff(np.r_[starts, n])
+    dups = np.repeat(lengths, lengths)
+    dupsid = np.arange(n) - np.repeat(starts, lengths) + 1
+    tol_eps = float(np.sqrt(np.finfo(np.float64).eps))
     cap = min(matches, n - 1)
     for pos in range(n):
-        left = 0
-        right = 0
+        right = int(dups[pos] - dupsid[pos])
+        left = int(dupsid[pos] - 1)
         while left + right < cap:
             if pos - left - 1 < 0:
-                right += 1
+                right += int(dups[pos + right + 1])
             elif pos + right + 1 >= n:
-                left += 1
-            elif x_s[pos] - x_s[pos - left - 1] > x_s[pos + right + 1] - x_s[pos]:
-                right += 1
-            elif x_s[pos] - x_s[pos - left - 1] < x_s[pos + right + 1] - x_s[pos]:
-                left += 1
+                left += int(dups[pos - left - 1])
             else:
-                right += 1
-                left += 1
+                d_left = x_s[pos] - x_s[pos - left - 1]
+                d_right = x_s[pos + right + 1] - x_s[pos]
+                tol = max(d_left, d_right) * tol_eps
+                if d_left - d_right > tol:
+                    right += int(dups[pos + right + 1])
+                elif d_right - d_left > tol:
+                    left += int(dups[pos - left - 1])
+                else:
+                    right += int(dups[pos + right + 1])
+                    left += int(dups[pos - left - 1])
         lo = pos - left
         hi = pos + right + 1
         Ji = (hi - lo) - 1
-        if Ji == 0:
-            res[pos] = 0.0
-        else:
-            sf = (Ji / (Ji + 1)) ** 0.5
-            y_mean = (np.sum(y_s[lo:hi]) - y_s[pos]) / Ji
-            res[pos] = sf * (y_s[pos] - y_mean)
+        sf = (Ji / (Ji + 1)) ** 0.5
+        y_mean = (np.sum(y_s[lo:hi]) - y_s[pos]) / Ji
+        res[pos] = sf * (y_s[pos] - y_mean)
     # Unsort to original order
     res_orig = np.empty(n)
     res_orig[idx] = res
@@ -226,55 +245,85 @@ def _nn_vcov(X: np.ndarray, w: np.ndarray, x_running: np.ndarray,
 # ── built-in bandwidth selectors ─────────────────────────────────────────────
 
 def _ik_bandwidth(x: np.ndarray, y: np.ndarray, c: float) -> float:
-    """Imbens–Kalyanaraman (2012) MSE-optimal bandwidth (corrected formula)."""
+    """Imbens-Kalyanaraman MSE-optimal bandwidth, triangular kernel.
+
+    The algorithm of Imbens and Kalyanaraman, "Optimal Bandwidth Choice for the
+    Regression Discontinuity Estimator", cemmap working paper CWP05/10 (2010),
+    Section 4.2, which reproduces every intermediate value the paper prints for
+    Lee's (2008) House data (h_opt = 0.3005):
+
+    1. Pilot ``h1 = 1.84 S_X N^(-1/5)``.  Density
+       ``f = (N_{h1,-} + N_{h1,+}) / (2 N h1)`` and one conditional variance per
+       side, the sample variance (ddof 1) of y on ``[c - h1, c)`` and
+       ``[c, c + h1]``.
+    2. ``m3 = 6 * g3`` from one cubic in ``x - c`` with a jump at ``c``, fitted
+       to the whole sample.  Side pilots
+       ``h2_pm = 3.56 (s2_pm / (f max(m3^2, 0.01)))^(1/7) N_pm^(-1/7)``, with
+       ``N_pm`` the observations on that side; ``m2_pm`` is twice the quadratic
+       coefficient of a quadratic fitted on ``[c - h2_-, c)`` and
+       ``[c, c + h2_+]``.
+    3. Regularization ``r_pm = 720 s2_pm / (N2_pm h2_pm^4)`` with ``N2_pm`` the
+       observations in the pilot window, and
+       ``h = 3.4375 ((s2_- + s2_+) / (f ((m2_+ - m2_-)^2 + r_+ + r_-)))^(1/5)
+       N^(-1/5)``.
+
+    Footgun: other versions of IK exist.  The NBER working paper (2009, used by
+    R ``rdd::IKbandwidth``) pools the two variances and fits the cubic between
+    the side medians; R ``rddtools::rdd_bw_ik`` uses 2160 in place of 720
+    (giving 0.2939 on Lee's data).  See methodology/causal/rdd.md.
+    """
     n = len(x)
-    if n < 10:
-        return 1.06 * np.std(x, ddof=1) * n ** (-1.0 / 5.0)
+    left_all = x < c
+    right_all = ~left_all
+    n_minus, n_plus = int(left_all.sum()), int(right_all.sum())
+    if n_minus < 5 or n_plus < 5:
+        raise SpecificationError(
+            "rdd(): the Imbens-Kalyanaraman bandwidth needs at least 5 "
+            f"observations on each side of the cutoff ({n_minus} left, {n_plus} right)."
+        )
 
-    d = x - c
+    # Step 1: density and conditional variances at the cutoff.
+    h1 = 1.84 * float(np.std(x, ddof=1)) * n ** (-1.0 / 5.0)
+    in_l = (x >= c - h1) & left_all
+    in_r = (x <= c + h1) & right_all
+    if in_l.sum() < 2 or in_r.sum() < 2:
+        raise SpecificationError(
+            "rdd(): too few observations near the cutoff for the "
+            "Imbens-Kalyanaraman bandwidth; pass bandwidth= instead."
+        )
+    f_c = (in_l.sum() + in_r.sum()) / (2.0 * n * h1)
+    s2_l = float(np.var(y[in_l], ddof=1))
+    s2_r = float(np.var(y[in_r], ddof=1))
 
-    # Conditional variance Var(y|x=c)
-    try:
-        X_var = np.column_stack([np.ones(n), d])
-        w_var = _triangular_kernel(x, c, 1.0)
-        XtWX = X_var.T @ (w_var[:, None] * X_var)
-        be = np.linalg.solve(XtWX, X_var.T @ (w_var * y))
-        be2 = np.linalg.solve(XtWX, X_var.T @ (w_var * y ** 2))
-        sigma2 = max(float(be2[0]) - float(be[0]) ** 2, 1e-10)
-    except Exception:
-        sigma2 = float(np.var(y))
+    # Step 2: third derivative from a global cubic with a jump, then the
+    # second derivative on each side from local quadratics.
+    dx = x - c
+    Z = np.column_stack([np.ones(n), right_all.astype(float), dx, dx ** 2, dx ** 3])
+    m3 = 6.0 * float(np.linalg.lstsq(Z, y, rcond=None)[0][4])
+    m3_sq = max(m3 ** 2, 0.01)
+    h2_l = 3.56 * (s2_l / (f_c * m3_sq)) ** (1.0 / 7.0) * n_minus ** (-1.0 / 7.0)
+    h2_r = 3.56 * (s2_r / (f_c * m3_sq)) ** (1.0 / 7.0) * n_plus ** (-1.0 / 7.0)
+    in2_l = (x >= c - h2_l) & left_all
+    in2_r = (x <= c + h2_r) & right_all
 
-    # Density f̂(c)
-    try:
-        h_s = 1.06 * np.std(x, ddof=1) * n ** (-1.0 / 5.0)
-        f_hat = np.sum(_triangular_kernel(x, c, h_s)) / (n * h_s)
-        f_hat = max(f_hat, 1e-10)
-    except Exception:
-        f_hat = 1.0 / (np.max(x) - np.min(x) + 1e-10)
+    def _curvature(sel: np.ndarray) -> float:
+        if sel.sum() < 3:
+            raise SpecificationError(
+                "rdd(): too few observations near the cutoff for the "
+                "Imbens-Kalyanaraman bandwidth; pass bandwidth= instead."
+            )
+        A = np.column_stack([np.ones(int(sel.sum())), dx[sel], dx[sel] ** 2])
+        return 2.0 * float(np.linalg.lstsq(A, y[sel], rcond=None)[0][2])
 
-    # Second derivatives from global cubic per side
-    try:
-        X_poly = np.column_stack([np.ones(n), d, d ** 2, d ** 3])
-        left = d < 0
-        right = d >= 0
-        if np.sum(left) > 4 and np.sum(right) > 4:
-            cl = np.linalg.lstsq(X_poly[left], y[left], rcond=None)[0]
-            cr = np.linalg.lstsq(X_poly[right], y[right], rcond=None)[0]
-            m2_plus, m2_minus = 2.0 * cr[2], 2.0 * cl[2]
-        else:
-            m2_plus = m2_minus = 0.0
-    except Exception:
-        m2_plus = m2_minus = 0.0
+    m2_l, m2_r = _curvature(in2_l), _curvature(in2_r)
 
-    C_IK = 3.4375
-    m2_sq = m2_plus ** 2 + m2_minus ** 2
-    try:
-        h_IK = C_IK * (sigma2 / (f_hat * max(m2_sq, 1e-10))) ** (1.0 / 5.0) * n ** (-1.0 / 5.0)
-        h_max = (np.max(x) - np.min(x)) / 2.0
-        h_IK = np.clip(h_IK, h_max * 0.01, h_max)
-    except Exception:
-        h_IK = 1.06 * np.std(x, ddof=1) * n ** (-1.0 / 5.0)
-    return float(h_IK)
+    # Step 3: regularization and the final bandwidth.
+    r_l = 720.0 * s2_l / (in2_l.sum() * h2_l ** 4)
+    r_r = 720.0 * s2_r / (in2_r.sum() * h2_r ** 4)
+    C_K = 3.4375  # triangular (edge) kernel
+    h = C_K * ((s2_l + s2_r) / (f_c * ((m2_r - m2_l) ** 2 + r_l + r_r))) ** (1.0 / 5.0) \
+        * n ** (-1.0 / 5.0)
+    return float(h)
 
 
 # ── built-in separate-side estimation (sharp & fuzzy) ────────────────────────
@@ -327,6 +376,25 @@ def _separate_side_estimates(
     return effect, se, z_stat, p_value, n_l, n_r
 
 
+def _intercept_influence(
+    x: np.ndarray, v: np.ndarray, d: np.ndarray, w: np.ndarray, vce: str,
+) -> tuple[float, np.ndarray]:
+    """One side's local linear intercept and its influence terms.
+
+    Returns ``(a, psi)`` with ``psi_i = e1' (X'WX)^{-1} x_i w_i r_i``, so the
+    intercept's variance is ``sum(psi**2)`` and the covariance of two outcomes
+    fitted on the same side is ``sum(psi_a * psi_b)``.  ``r`` is the NN
+    residual (``vce="nn"``) or the fit residual (``vce="ehw"``), as in
+    rdrobust.
+    """
+    X = np.column_stack([np.ones(len(d)), d])
+    beta, resid = _wls_fit(X, v, w)
+    r = _nn_adjusted_residuals(x, v) if vce == "nn" else resid
+    invG = np.linalg.inv(X.T @ (w[:, None] * X))
+    psi = (X @ invG)[:, 0] * w * r
+    return float(beta[0]), psi
+
+
 def _fuzzy_ratio_estimates(
     xs: np.ndarray, ys: np.ndarray, tr: np.ndarray,
     d: np.ndarray, w: np.ndarray, vce: str = "nn",
@@ -334,19 +402,39 @@ def _fuzzy_ratio_estimates(
     """Fuzzy RDD via ratio of two sharp estimates (reduced-form / first-stage).
 
     Returns (effect, se, z_stat, p_value, n_left, n_right).
+
+    The standard error is rdrobust's delta method for ``tau = tau_Y / tau_T``::
+
+        V = V_Y / tau_T^2 - 2 tau_Y C_YT / tau_T^3 + tau_Y^2 V_T / tau_T^4
+
+    where ``C_YT`` is the covariance of the reduced form and the first stage,
+    summed over the two sides.  Leaving ``C_YT`` out (as earlier versions did)
+    overstates the SE when outcome and treatment move together, which is the
+    usual case.
     """
-    n_l, n_r = int(np.sum(d < 0)), int(np.sum(d >= 0))
-
-    efe_fs, se_fs, _, _, _, _ = _separate_side_estimates(xs, tr, d, w, vce=vce)
-    efe_rf, se_rf, _, _, _, _ = _separate_side_estimates(xs, ys, d, w, vce=vce)
-
-    if abs(efe_fs) < 1e-12:
+    left, right = d < 0, d >= 0
+    n_l, n_r = int(np.sum(left)), int(np.sum(right))
+    if n_l < 2 or n_r < 2:
         return np.nan, np.nan, np.nan, np.nan, n_l, n_r
 
-    effect = efe_rf / efe_fs
-    se = float(np.sqrt(
-        se_rf ** 2 / efe_fs ** 2 + efe_rf ** 2 * se_fs ** 2 / efe_fs ** 4
-    )) if se_fs > 0 else se_rf / abs(efe_fs)
+    parts = {}
+    for name, side in (("l", left), ("r", right)):
+        parts["y" + name] = _intercept_influence(xs[side], ys[side], d[side], w[side], vce)
+        parts["t" + name] = _intercept_influence(xs[side], tr[side], d[side], w[side], vce)
+
+    tau_y = parts["yr"][0] - parts["yl"][0]
+    tau_t = parts["tr"][0] - parts["tl"][0]
+    if abs(tau_t) < 1e-12:
+        return np.nan, np.nan, np.nan, np.nan, n_l, n_r
+
+    def _cov(a: str, b: str) -> float:
+        return float(sum(np.sum(parts[a + s][1] * parts[b + s][1]) for s in ("l", "r")))
+
+    effect = tau_y / tau_t
+    var = (_cov("y", "y") / tau_t ** 2
+           - 2.0 * tau_y * _cov("y", "t") / tau_t ** 3
+           + tau_y ** 2 * _cov("t", "t") / tau_t ** 4)
+    se = float(np.sqrt(max(var, 0.0)))
     z_stat = effect / se if se > 0 else float("nan")
     p_value = 2.0 * (1.0 - _norm.cdf(abs(z_stat))) if se > 0 else float("nan")
     return effect, se, z_stat, p_value, n_l, n_r
@@ -393,7 +481,9 @@ def rdd(
         Half-window width.  If ``None``, selected by ``bandwidth_select``.
     bandwidth_select : {"cct", "ik"}, default "cct"
         ``"cct"`` – Calonico–Cattaneo–Titiunik MSE-optimal (requires
-        ``rdrobust``); ``"ik"`` – corrected Imbens–Kalyanaraman.
+        ``rdrobust``); ``"ik"`` – Imbens–Kalyanaraman, as in their cemmap
+        working paper CWP05/10 (2010); see ``_ik_bandwidth`` for the versions
+        that differ.
     kernel : {"triangular"}, default "triangular"
         Only triangular is supported.
     vcov : {None, "nn", "HC0"}, default None (``"nn"``)
@@ -429,9 +519,22 @@ def rdd(
     if kernel != "triangular":
         raise SpecificationError("Only the triangular kernel is supported.")
 
+    # Like rdrobust, use only rows with the outcome, the running variable and
+    # (fuzzy) the treatment observed.
+    used = [y, running] + ([treatment] if fuzzy and treatment else [])
+    complete = data[used].notna().all(axis=1).to_numpy()
+    n_missing = int((~complete).sum())
+    if n_missing:
+        import warnings as _w
+        from verimetrics._internal.errors import rows_dropped_warning
+        from verimetrics.errors import RowsDroppedWarning
+        missing_cols = [c for c in used if data[c].isna().any()]
+        _w.warn(rows_dropped_warning(n_missing, len(data), missing_cols),
+                RowsDroppedWarning, stacklevel=2)
+        data = data.loc[complete]
     x = data[running].values.astype(float)
     y_vals = data[y].values.astype(float)
-    tr_vals = data[treatment].values.astype(float) if treatment else None
+    tr_vals = data[treatment].values.astype(float) if fuzzy and treatment else None
 
     # ── rdrobust backend (CCT bandwidth only) ───────────────────────────────
     # Once CCT is computed by rdrobust, the estimate is returned directly
@@ -478,10 +581,15 @@ def rdd(
         else:
             h = _ik_bandwidth(x, y_vals, cutoff)
 
-        mask = np.abs(x - cutoff) <= h
+        # Like rdrobust, keep only observations with positive kernel weight:
+        # a point at exactly |x - c| = h adds nothing to the fit, and keeping it
+        # would count it in n_left/n_right and let it act as a nearest
+        # neighbour in the NN variance.
+        w_all = _triangular_kernel(x, cutoff, h)
+        mask = w_all > 0
         xs = x[mask]
         ys = y_vals[mask]
-        w = _triangular_kernel(xs, cutoff, h)
+        w = w_all[mask]
         d = xs - cutoff
 
         if fuzzy:
@@ -826,6 +934,16 @@ def density_test(
         raise SpecificationError("Only the triangular kernel is supported.")
 
     x = data[running].values.astype(float)
+    # rddensity drops missing values of the running variable; so does the
+    # built-in path (it used to count them on the right of the cutoff).
+    n_missing = int(np.isnan(x).sum())
+    if n_missing:
+        import warnings as _w
+        from verimetrics._internal.errors import rows_dropped_warning
+        from verimetrics.errors import RowsDroppedWarning
+        _w.warn(rows_dropped_warning(n_missing, len(x), [running]),
+                RowsDroppedWarning, stacklevel=2)
+        x = x[~np.isnan(x)]
 
     if backend == "rddensity" or (backend == "auto" and _RDENSITY):
         if not _RDENSITY:

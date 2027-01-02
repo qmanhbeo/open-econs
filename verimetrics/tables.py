@@ -158,7 +158,10 @@ class RegressionTable:
         def tex(s: str) -> str:
             for a, b in (("\\", r"\textbackslash{}"), ("&", r"\&"), ("%", r"\%"),
                          ("$", r"\$"), ("#", r"\#"), ("_", r"\_"), ("{", r"\{"),
-                         ("}", r"\}"), ("~", r"\textasciitilde{}"), ("^", r"\^{}")):
+                         ("}", r"\}"), ("~", r"\textasciitilde{}"), ("^", r"\^{}"),
+                         # Bare < and > print as ¡ and ¿ in LaTeX's default
+                         # OT1 font encoding (the star note's "p<0.1").
+                         ("<", r"\textless{}"), (">", r"\textgreater{}")):
                 s = s.replace(a, b)
             return s
 
@@ -178,7 +181,8 @@ class RegressionTable:
                 ses.append(f"(${s}$)" if s else "")
             lines.append(tex(self.labels.get(term, term)) + " & " + " & ".join(ests) + r" \\")
             lines.append(" & " + " & ".join(ses) + r" \\")
-        lines.append(r"\midrule")
+        if self.stat_rows:  # no rule above an empty block (it doubles \bottomrule)
+            lines.append(r"\midrule")
         to_key = {v: k for k, v in _STAT_LABELS.items()}
         for key_label, vals in self.stat_rows:
             shown = _LATEX_STAT_LABELS.get(to_key.get(key_label, ""), tex(key_label))

@@ -56,3 +56,21 @@ def test_formats_and_options(fits):
         vm.etable(list(fits), names=["a"])
     with pytest.raises(vm.SpecificationError, match="unknown stat"):
         vm.etable(fits[0], stats=["aic2"])
+
+
+def test_latex_has_no_bare_angle_brackets(fits):
+    """The star note's "p<0.1" must not reach LaTeX as a bare "<".
+
+    In LaTeX's default OT1 font encoding a text-mode "<" prints as an
+    inverted exclamation mark, so the note read "* p¡0.1" in a compiled paper.
+    """
+    tex = vm.etable(list(fits)).to_latex()
+    assert "<" not in tex and ">" not in tex
+    assert r"* p\textless{}0.1, ** p\textless{}0.05, *** p\textless{}0.01" in tex
+
+
+def test_latex_without_summary_rows_has_one_closing_rule(fits):
+    """stats=() must not leave a \\midrule directly above \\bottomrule."""
+    tex = vm.etable(list(fits), stats=()).to_latex()
+    assert "\\midrule\n\\bottomrule" not in tex
+    assert tex.count("\\midrule") == 1
