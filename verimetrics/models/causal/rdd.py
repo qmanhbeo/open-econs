@@ -162,45 +162,64 @@ def _nn_adjusted_residuals(x: np.ndarray, y: np.ndarray,
                            matches: int = 3) -> np.ndarray:
     """Nearest-neighbour adjusted residuals for NN variance.
 
-    For each observation *i*, ``matches`` nearest neighbours (in the running
-    variable) are found — excluding *i* itself.  The adjusted residual is::
+    For each observation *i*, at least ``matches`` nearest neighbours (in the
+    running variable) are found, excluding *i* itself.  The adjusted residual
+    is::
 
         r_i = √(J_i / (J_i + 1)) · (y_i − ȳ_{-i})
 
-    where ``J_i`` is the number of neighbours and ``ȳ_{-i}`` is their
-    leave-one-out mean.  This matches ``rdrobust``'s ``vce='nn'``
-    convention (``_nn_residuals_jit`` in ``rdrobust.funs``).
+    where ``J_i`` is the number of neighbours and ``ȳ_{-i}`` their mean.  This
+    is ``rdrobust_res(vce="nn")`` of R/Stata rdrobust:
+
+    * a block of tied running values is taken as a whole: *i*'s own ties are
+      always neighbours, and a tied block on either side enters all at once, so
+      ``J_i`` can exceed ``matches``;
+    * two distances count as equal when they differ by no more than
+      ``max(d_left, d_right) * sqrt(eps)``, so values on a decimal grid that are
+      equidistant on paper are treated as equidistant (both sides enter).
+
+    Ignoring ties (what earlier versions did) gives a different standard error
+    whenever the running variable has repeated values, which is common (vote
+    margins, test scores, ages).  See methodology/causal/rdd.md.
     """
     n = len(x)
     idx = np.argsort(x, kind="stable")
     x_s = x[idx]
     y_s = y[idx]
     res = np.zeros(n)
+    if n < 2:
+        return res
+    starts = np.flatnonzero(np.r_[True, x_s[1:] != x_s[:-1]])
+    lengths = np.diff(np.r_[starts, n])
+    dups = np.repeat(lengths, lengths)
+    dupsid = np.arange(n) - np.repeat(starts, lengths) + 1
+    tol_eps = float(np.sqrt(np.finfo(np.float64).eps))
     cap = min(matches, n - 1)
     for pos in range(n):
-        left = 0
-        right = 0
+        right = int(dups[pos] - dupsid[pos])
+        left = int(dupsid[pos] - 1)
         while left + right < cap:
             if pos - left - 1 < 0:
-                right += 1
+                right += int(dups[pos + right + 1])
             elif pos + right + 1 >= n:
-                left += 1
-            elif x_s[pos] - x_s[pos - left - 1] > x_s[pos + right + 1] - x_s[pos]:
-                right += 1
-            elif x_s[pos] - x_s[pos - left - 1] < x_s[pos + right + 1] - x_s[pos]:
-                left += 1
+                left += int(dups[pos - left - 1])
             else:
-                right += 1
-                left += 1
+                d_left = x_s[pos] - x_s[pos - left - 1]
+                d_right = x_s[pos + right + 1] - x_s[pos]
+                tol = max(d_left, d_right) * tol_eps
+                if d_left - d_right > tol:
+                    right += int(dups[pos + right + 1])
+                elif d_right - d_left > tol:
+                    left += int(dups[pos - left - 1])
+                else:
+                    right += int(dups[pos + right + 1])
+                    left += int(dups[pos - left - 1])
         lo = pos - left
         hi = pos + right + 1
         Ji = (hi - lo) - 1
-        if Ji == 0:
-            res[pos] = 0.0
-        else:
-            sf = (Ji / (Ji + 1)) ** 0.5
-            y_mean = (np.sum(y_s[lo:hi]) - y_s[pos]) / Ji
-            res[pos] = sf * (y_s[pos] - y_mean)
+        sf = (Ji / (Ji + 1)) ** 0.5
+        y_mean = (np.sum(y_s[lo:hi]) - y_s[pos]) / Ji
+        res[pos] = sf * (y_s[pos] - y_mean)
     # Unsort to original order
     res_orig = np.empty(n)
     res_orig[idx] = res

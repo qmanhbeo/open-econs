@@ -1,0 +1,33 @@
+# Regression Discontinuity (`rdd`) — built-in estimator and bandwidth
+
+`vm.rdd()` has two paths. With the `rdrobust` package installed and the default
+`bandwidth_select="cct"`, the estimate comes straight from `rdrobust`. Otherwise
+(no `rdrobust`, as on CI, or `bandwidth_select="ik"`) a built-in local linear
+estimator runs. This note records what the built-in path must reproduce and the
+bugs that replications exposed.
+
+Reference: R/Stata `rdrobust` (rdpackages/rdrobust, commit b879aeb, files
+`R/rdrobust/R/functions.R` and `stata/rdrobust_functions.do`). Parity fixture:
+`tests/r/generate-fixtures/rdd_builtin.R`, a base-R transcription of the
+conventional estimate and standard error at a given bandwidth, checked against
+the authors' Python `rdrobust` 2.1.4 to machine precision.
+
+## Nearest-neighbour residuals (`vcov="nn"`)
+
+`rdrobust_res(vce="nn")` finds at least 3 neighbours for each observation on its
+own side of the cutoff:
+
+- **Ties.** The observation's own tied values are always neighbours, and a tied
+  block on either side enters as a whole (`dups` / `dupsid`), so an observation
+  can have more than 3 neighbours.
+- **Equal distances.** Left and right distances count as equal when they differ
+  by at most `max(d_left, d_right) * sqrt(eps)`; then both sides enter. On a
+  decimal grid (0.01, 0.02, ...) floating-point differences would otherwise
+  break ties arbitrarily.
+
+**Bug found (Lee 2008 replication).** The built-in residuals ignored ties and
+compared distances exactly. On Lee's House data at h = 0.2649 (107 tied values
+in the window) the standard error was 0.008103 instead of rdrobust's 0.008303;
+Imbens and Kalyanaraman print 0.0083. Any running variable with repeated values
+(vote shares, test scores, ages, dates) was affected. Fixed; test
+`tests/r/tests/test_r_rdd_builtin.py`.
