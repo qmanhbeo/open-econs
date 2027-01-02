@@ -1,0 +1,56 @@
+table,row,column,statistic,published,verimetrics,status
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Victory, election t",1,estimate,0.077,0.076585,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Victory, election t",2,estimate,0.078,0.077701,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Victory, election t",3,estimate,0.077,0.076547,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Victory, election t",4,estimate,0.077,0.076511,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Victory, election t",5,estimate,0.078,0.077514,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Victory, election t",6,estimate,0.081,0.080753,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Victory, election t",7,estimate,0.079,0.078791,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Victory, election t",8,estimate,-0.002,-0.001819,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Dem. vote share, t-1",2,estimate,0.293,0.292511,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Dem. vote share, t-1",5,estimate,0.298,0.297572,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Dem. win, t-1",2,estimate,-0.017,-0.016553,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Dem. win, t-1",5,estimate,-0.006,-0.006485,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Dem. win, t-1",7,estimate,-0.175,-0.175078,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)","Dem. win, t-1",8,estimate,0.240,0.240015,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Dem. political experience,3,estimate,-0.001,-0.001124,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Dem. political experience,5,estimate,0.000,-0.000136,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Dem. political experience,7,estimate,-0.002,-0.001843,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Dem. political experience,8,estimate,0.002,0.002430,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Opp. political experience,3,estimate,0.001,0.000595,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Opp. political experience,5,estimate,0.000,-0.000207,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Opp. political experience,7,estimate,-0.008,-0.007823,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Opp. political experience,8,estimate,0.011,0.010842,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Dem. electoral experience,4,estimate,-0.001,-0.001230,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Dem. electoral experience,5,estimate,-0.003,-0.002945,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Dem. electoral experience,7,estimate,-0.003,-0.003060,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Dem. electoral experience,8,estimate,0.000,0.000164,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Opp. electoral experience,4,estimate,0.001,0.000762,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Opp. electoral experience,5,estimate,0.003,0.003294,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Opp. electoral experience,7,estimate,0.011,0.011258,match
+"Lee (2008), Table II: effect of winning election t (4th-order polynomial)",Opp. electoral experience,8,estimate,-0.011,-0.011339,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","IK bandwidth, h_opt",1,estimate,0.3005,0.300536,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","IK bandwidth, h_opt",2,estimate,0.0801,0.080118,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","IK bandwidth, h_opt",2,standard error,0.0083,0.008259,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","IK without regularization (h = 0.3042, given)",2,estimate,0.0802,0.080211,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","IK without regularization (h = 0.3042, given)",2,standard error,0.0082,0.008211,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","IK, density by normal kernel (h = 0.3004, given)",2,estimate,0.0801,0.080114,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","IK, density by normal kernel (h = 0.3004, given)",2,standard error,0.0083,0.008261,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","IK, separate cubics for m3 (h = 0.2847, given)",2,estimate,0.0795,0.079546,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","IK, separate cubics for m3 (h = 0.2847, given)",2,standard error,0.0085,0.008468,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","IK, homoskedastic variance (h = 0.3006, given)",2,estimate,0.0801,0.080119,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","IK, homoskedastic variance (h = 0.3006, given)",2,standard error,0.0083,0.008258,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","DesJardins-McCall (h = 0.3105, given)",2,estimate,0.0804,0.080407,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","DesJardins-McCall (h = 0.3105, given)",2,standard error,0.0081,0.008130,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","Ludwig-Miller cross-validation (h = 0.3250, given)",2,estimate,0.0810,0.080969,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data","Ludwig-Miller cross-validation (h = 0.3250, given)",2,standard error,0.0080,0.007956,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data",Global linear,2,estimate,0.1182,0.118233,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data",Global linear,2,standard error,0.0056,0.005628,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data",Global quadratic,2,estimate,0.0519,0.051868,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data",Global quadratic,2,standard error,0.0080,0.008009,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data",Global cubic,2,estimate,0.1115,0.111496,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data",Global cubic,2,standard error,0.0105,0.010523,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data",Global quartic,2,estimate,0.0766,0.076585,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data",Global quartic,2,standard error,0.0131,0.013074,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data",Global quintic,2,estimate,0.0433,0.043317,match
+"Imbens-Kalyanaraman (2010), Table 1: local linear RD on Lee's data",Global quintic,2,standard error,0.0157,0.015660,match
