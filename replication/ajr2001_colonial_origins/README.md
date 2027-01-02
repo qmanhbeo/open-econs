@@ -25,7 +25,7 @@ uv run replicate.py
 Or with pip:
 
 ```bash
-pip install "verimetrics>=2.0.0"
+pip install "verimetrics>=2.0.2"
 python replicate.py
 ```
 

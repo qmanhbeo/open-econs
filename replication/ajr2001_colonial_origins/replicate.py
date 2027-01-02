@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["verimetrics>=2.0.0,<3"]
+# dependencies = ["verimetrics>=2.0.2,<3"]
 # ///
 """Replicate Table 4 of Acemoglu, Johnson & Robinson (2001) with verimetrics.
 
