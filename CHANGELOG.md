@@ -1,6 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2.0.1] - 2027-01-02
+
+A bug-fix release: `fe` no longer crashes on panels where an entity is
+observed only once. It also adds a parity page, a quickstart for Stata
+users, and more Stata checks.
 
 ### Fixed
 
