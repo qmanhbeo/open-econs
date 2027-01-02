@@ -1,6 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## [2.0.2] - 2027-01-02
+
+Fixes wrong results in `iv` and `gmm`. **If you use either, upgrade and
+re-run the models described below.** 2.0.1 does not contain these fixes.
 
 ### Fixed: `iv()` and `gmm()` misread some formulas
 
