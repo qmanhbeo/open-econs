@@ -87,6 +87,19 @@ deliverable; the raw-statsmodels 3e-5 gap is never exposed to the user.
 
 ---
 
+### 2.4 Model-based covariance of the cutpoints
+
+statsmodels' `OrderedModel` estimates the first cutpoint and then the logs of
+the gaps between cutpoints. With `vcov="iid"`, verimetrics took the inverse
+Hessian in those parameters as the covariance, so `vcov()` rows `cut2`,
+`cut3`, ... were the variances of log gaps: on Randall's wine data (Christensen
+2019, `clm(rating ~ temp + contact)`) the standard error of `cut2` came out
+0.1999 where `clm` prints 0.4379. The slopes' block was right, because the map
+leaves the slopes alone. The robust branch already mapped the bread to the
+cumulative cutpoints; the model-based branch now applies the same Jacobian
+(`_threshold_jacobian`). Fixture `tests/r/generate-fixtures/ordered_vcov.R`
+(`ordinal::clm`), test `tests/non_stata_nor_r/test_ordered_vcov.py`.
+
 ## 3. Reported quantities
 
 - **Coefficients `β`** on the latent-index scale — match Stata to 1e-6.

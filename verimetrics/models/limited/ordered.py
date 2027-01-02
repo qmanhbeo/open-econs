@@ -145,7 +145,11 @@ def _fit_ordered(
     # observation scores (Stata's exact OIM-robust bread, see methodology).
     bread = np.linalg.inv(-model.hessian(params))
     if cov_type == "nonrobust":
-        cov = bread
+        # statsmodels' Hessian is in its own threshold parameters (first
+        # cutpoint, then log increments); map it to the cumulative cutpoints
+        # the result reports, as the sandwich branch does.
+        jac = _threshold_jacobian(params, X_clean.shape[1], len(cats))
+        cov = jac @ bread @ jac.T
     else:
         cov = _sandwich_cov(model, params, bread, cov_type, cats)
 
@@ -213,6 +217,24 @@ def _fit_ordered(
     ), omitted)
 
 
+def _threshold_jacobian(params: np.ndarray, p_exog: int, J: int) -> np.ndarray:
+    """Jacobian of (β, cumulative cutpoints) with respect to statsmodels' parameters.
+
+    statsmodels ``OrderedModel`` estimates ``(β, tau_1, delta_2..delta_{J-1})``
+    with ``cut_m = tau_1 + Σ_{r=2..m} exp(delta_r)``.
+    """
+    k_nat = p_exog + J - 1
+    Jmat = np.zeros((k_nat, k_nat))
+    Jmat[:p_exog, :p_exog] = np.eye(p_exog)
+    deltas = params[p_exog + 1:]        # delta_2..delta_{J-1}
+    for mm in range(1, J):              # nat cutpoint index m (1..J-1)
+        Jmat[p_exog + (mm - 1), p_exog] = 1.0
+        for r in range(2, J):
+            if mm >= r:
+                Jmat[p_exog + (mm - 1), p_exog + (r - 1)] = np.exp(deltas[r - 2])
+    return Jmat
+
+
 def _sandwich_cov(
     model: Any, params: np.ndarray, bread: np.ndarray, cov_type: str, cats: list
 ) -> np.ndarray:
@@ -230,7 +252,6 @@ def _sandwich_cov(
     p_exog = k_exog
     J = len(cats)                       # number of ordered categories
     n_thr = J - 1                       # number of free cutpoints
-    k_nat = p_exog + n_thr              # total params (β + cumulative cutpoints)
 
     # --- exact analytical observation scores in Stata's natural parameterization
     #     params_nat = (β_1..β_p, cut1..cut_{J-1}) with cutpoints cumulative.
@@ -261,16 +282,7 @@ def _sandwich_cov(
             S_thr[i, m - 1] = val / Pj
     S_nat = np.hstack([S_beta, S_thr])  # n x k_nat
 
-    # Jacobian nat <- sm (statsmodels incremental-exponential threshold params):
-    #   sm = (β, tau_1, delta_2..delta_{J-1});  nat cut_m = tau_1 + Σ_{r=2..m} exp(delta_r)
-    Jmat = np.zeros((k_nat, k_nat))
-    Jmat[:p_exog, :p_exog] = np.eye(p_exog)
-    deltas = params[p_exog + 1:]        # delta_2..delta_{J-1}
-    for mm in range(1, J):              # nat cutpoint index m (1..J-1)
-        Jmat[p_exog + (mm - 1), p_exog] = 1.0
-        for r in range(2, J):
-            if mm >= r:
-                Jmat[p_exog + (mm - 1), p_exog + (r - 1)] = np.exp(deltas[r - 2])
+    Jmat = _threshold_jacobian(params, p_exog, J)
     # bread in the natural (Stata) parameterization
     bread_nat = Jmat @ bread @ Jmat.T
 
