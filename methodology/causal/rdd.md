@@ -30,7 +30,7 @@ compared distances exactly. On Lee's House data at h = 0.2649 (107 tied values
 in the window) the standard error was 0.008103 instead of rdrobust's 0.008303;
 Imbens and Kalyanaraman print 0.0083. Any running variable with repeated values
 (vote shares, test scores, ages, dates) was affected. Fixed; test
-`tests/r/tests/test_r_rdd_builtin.py`.
+`tests/non_stata_nor_r/test_rdd_r_reference.py`.
 
 ## Sample: positive kernel weight only
 
@@ -85,7 +85,7 @@ if its constant is 2160, a `regularization=` option is the way to offer both
 variance from a local linear fit with h = 1, a Silverman-type density with a
 triangular kernel, second derivatives from global cubics, `m2_+^2 + m2_-^2` in
 place of `(m2_+ - m2_-)^2`, no regularization and a clamp to 1%-50% of the
-range. It gave 0.1912 on Lee's data. Fixed; test `tests/r/tests/test_r_rdd_ik.py`
+range. It gave 0.1912 on Lee's data. Fixed; test `test_rdd_ik_bandwidth_matches_r`
 (fixture `rdd_ik.R`, the steps in base R).
 
 ## Missing values
