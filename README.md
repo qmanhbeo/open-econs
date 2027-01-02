@@ -83,6 +83,20 @@ For more worked examples, see the [Applied Micro Tour](https://github.com/qmanhb
 [matching](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/psm.md), and
 [synthetic control](https://github.com/qmanhbeo/verimetrics/blob/main/docs/tutorials/synth_control.md).
 
+## Replicated papers
+
+Published tables, reproduced with verimetrics from one Python file each. Every
+number is compared with the printed one, and the results are in the repository.
+
+| Paper | Method | Numbers that match |
+|---|---|---|
+| [Autor, Dorn & Hanson (2013), *The China Syndrome*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/adh2013_china_syndrome/README.md) | Weighted 2SLS | 60 of 60 |
+| [Acemoglu, Johnson & Robinson (2001), *Colonial Origins*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/ajr2001_colonial_origins/README.md) | 2SLS | 110 of 112 (8 after the paper's coarser rounding) |
+| [Card & Krueger (1994), *Minimum Wages and Employment*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/ck1994_minimum_wages/README.md) | Difference-in-differences | 77 of 85 |
+| [Dehejia & Wahba (1999), *Training Programs*](https://github.com/qmanhbeo/verimetrics/blob/main/replication/dw1999_training_programs/README.md) | OLS (partial) | 11 of 12 |
+
+[All replications](https://github.com/qmanhbeo/verimetrics/blob/main/replication/README.md), with what does not match and why.
+
 ## Stata / R → verimetrics (top mappings)
 
 | Stata / R | verimetrics |
