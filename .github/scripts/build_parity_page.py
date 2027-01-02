@@ -64,9 +64,9 @@ ROWS: list[Row] = [
         r="manual `sandwich` computation", r_files=[R + "test_fe_hac.py"],
         note="Also checked against statsmodels `cov_nw_groupsum`."),
     Row("Linear models", "`iv` (2SLS, fixed-effects IV)",
-        "`ivregress 2sls`, `xtivreg, fe`", [STATA + "test_stata_iv.py"],
-        "`AER::ivreg` + `sandwich`", [R + "test_r_iv.py", R + "test_r_iv_formula.py", R + "test_r_iv_first_stage.py"],
-        stata_how="Stata run; Stata manual ([R] ivregress postestimation)",
+        "`ivregress 2sls`, `xtivreg, fe`", [STATA + "test_stata_iv.py", STATA + "test_stata_published_iv.py"],
+        "`AER::ivreg` + `sandwich`, `fixest::feols`", [R + "test_r_iv_singletons.py", R + "test_r_iv.py", R + "test_r_iv_formula.py", R + "test_r_iv_first_stage.py"],
+        stata_how="Stata run; Stata manual ([R] ivregress postestimation, [XT] xtivreg)",
         note="The first-stage F and Cragg-Donald statistic reproduce every digit "
              "printed in the manual. That example's data (1980 US Census, 50 "
              "states) is included."),

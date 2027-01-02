@@ -574,8 +574,11 @@ def _iv_pyfixest_path(
                 "This indicates an internal error in formula parsing."
             )
 
-    # Fit with pyfixest
-    fit = pf.feols(pf_fml, data=work, vcov=pf_vcov)
+    # Keep singleton groups, as Stata xtivreg and `fe` do (pyfixest drops them
+    # by default).  They leave the coefficients unchanged but count in N, the
+    # groups and the clusters, and every row keeps its own residual: residuals
+    # are labelled by position below, so no row may be dropped here.
+    fit = pf.feols(pf_fml, data=work, vcov=pf_vcov, fixef_rm="none")
 
     # Apply HAC post-hoc if needed
     # NOTE: pyfixest's NW already applies N/(N-K) internally (matching
@@ -613,7 +616,7 @@ def _iv_pyfixest_path(
 
     # Residuals and fitted values
     residuals_arr = fit.resid()
-    fitted_arr = y_arr[:len(residuals_arr)] - residuals_arr
+    fitted_arr = y_arr - residuals_arr
 
     # First-stage F statistics
     fs_f_stats = {}
@@ -631,7 +634,9 @@ def _iv_pyfixest_path(
     # endogenous regressor, for which it equals the iid first-stage F.
     cragg_donald = float("nan")
     if fs_f_stats:
-        iid_fit = fit if pf_vcov == "iid" else pf.feols(pf_fml, data=work, vcov="iid")
+        iid_fit = fit if pf_vcov == "iid" else pf.feols(
+            pf_fml, data=work, vcov="iid", fixef_rm="none",
+        )
         cragg_donald = _pfc.first_stage_f(iid_fit)
 
     # Hansen J: requires linearmodels fallback (pyfixest doesn't expose it)
@@ -672,8 +677,8 @@ def _iv_pyfixest_path(
         cragg_donald_f=cragg_donald,
         hansen_j_stat=hansen_j,
         hansen_j_p=hansen_p,
-        fitted=pd.Series(fitted_arr[:len(data_index)], index=data_index[:len(fitted_arr)], name="fitted"),
-        residuals=pd.Series(residuals_arr[:len(data_index)], index=data_index[:len(residuals_arr)], name="residuals"),
+        fitted=pd.Series(fitted_arr, index=data_index, name="fitted"),
+        residuals=pd.Series(residuals_arr, index=data_index, name="residuals"),
         call=call,
         _fit=None,
         _exog_names=exog_vars,

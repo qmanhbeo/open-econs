@@ -791,3 +791,13 @@ or run the `.do` from the repo root).
   (needs `ssc install boottest`). Same data and cases as the R
   `fwildclusterboot` fixture.
 - `collinear.do`: which regressor `regress` and `xtreg, fe` omit.
+
+## iv(): Hansen J ignores the fixed effects (open, wrong result)
+
+With `entity=`, `time_fe=` or `fixed_effects=`, `_compute_hansen_j` is given the
+raw matrices, so `hansen_j_stat` is the statistic of the model without fixed
+effects. Found 2027-01-02: on `tests/r/fixtures/inputs/iv_singletons_input.csv`
+it returns about 0.458, while 2SLS with entity dummies gives about 0.043. Partial
+the fixed effects out of y, X and Z first, and check against `fixest` (Sargan)
+or dummy-variable `ivreg`. Also decide what it is: the value is always the
+Sargan statistic (iid errors), although it is named Hansen J.

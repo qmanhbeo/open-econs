@@ -551,3 +551,9 @@ Reference: R `AER::ivreg` + `sandwich` (`vcovHC`/`estfun.ivreg`/`bread.ivreg`/`h
 - **Fixed-effects path.** pyfixest receives the evaluated columns under placeholder names (`_vm_x0`, ...), because labels such as `C(g)[T.b]` would be parsed again as formulas. The labels are restored afterwards.
 
 **Root cause of the error up to 2.0.0.** The string was split on `+ - * /` and joined with `+`, which changed `I(w**2)` into `I(w + 2)`, and endogenous columns were found by comparing names, which missed `C(x)`. Checked in `tests/r/tests/test_r_iv_formula.py` against `AER::ivreg`, and by hand on 2027-01-01 against stored Stata `ivreg2, noconstant` output from the R package `ivreg2r` (gaps below 1e-15).
+
+## Singleton groups with fixed effects
+
+Entities observed once are kept (`fixef_rm="none"` in pyfixest, which drops them by default). They do not affect the coefficients, but they count in N, the number of groups and the number of clusters. Stata `xtivreg, fe` keeps them: the `nlswork` example in [XT] xtivreg reports a minimum of 1 observation per group, N = 19,007 and 14,869 residual degrees of freedom. `fe` keeps them too. R `fixest` 0.14.2 drops them by default and keeps them with `fixef.rm = "none"`, which is the setting used for the R fixture.
+
+Residuals and fitted values are labelled by position, so no row may be dropped between parsing and fitting. Up to 2.0.0 pyfixest dropped the singletons and every later row was given another row's residual.

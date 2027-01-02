@@ -40,11 +40,17 @@ was fitted was not the one written. Plain `a + b` formulas were not affected.
 
 ### Fixed
 
+- **`iv` with fixed effects dropped singleton groups** (an entity observed
+  once) without saying so. Coefficients were right, but **`residuals` and
+  `fitted` were attached to the wrong rows** after the first dropped group,
+  and `nobs`, `df_resid` and robust or clustered standard errors did not
+  follow Stata. The groups are now kept, as in Stata `xtivreg, fe`
+  and in `fe`. (R `fixest` 0.14 drops them unless `fixef.rm = "none"`.)
 - **`fe` crashed on panels with singleton groups** (an entity observed
   once), with "Length of values does not match length of index": pyfixest
   drops singletons by default and the result no longer lined up with the
-  data. `fe` now keeps them, as Stata `xtreg` and R `fixest::feols` do; the
-  slopes are unchanged and `nobs`, the group count and clustered standard
+  data. `fe` now keeps them, as Stata `xtreg` does (and R `fixest` with
+  `fixef.rm = "none"`); the slopes are unchanged and `nobs`, the group count and clustered standard
   errors follow Stata. Found by reproducing the [XT] xtreg manual example.
 
 ### Documentation
