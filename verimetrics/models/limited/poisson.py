@@ -255,6 +255,10 @@ def _poisson_fit(
             weights=weights,
             ssc=pf_ssc,
             separation_check=separation_check,
+            # pyfixest's default (1e-8) leaves the fitted means accurate to
+            # about 1e-8, which moves robust standard errors by 1e-5
+            # relative: 1e-6 absolute, at the parity tolerance.
+            iwls_tol=1e-12,
         )
 
     # pyfixest drops observations it finds separated (e.g. every outcome in a
