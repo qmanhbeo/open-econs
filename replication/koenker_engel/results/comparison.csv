@@ -1,0 +1,13 @@
+table,row,statistic,published,verimetrics,status
+"Section 3: rq(foodexp ~ income, tau = 0.5)",(Intercept),estimate,81.4822474,81.4822474,match
+"Section 3: rq(foodexp ~ income, tau = 0.5)",income,estimate,0.5601806,0.5601806,match
+"Table 1: Engel's Law, income centred at its mean",tau = 0.05,(Intercept),462.223,462.2230243,match
+"Table 1: Engel's Law, income centred at its mean",tau = 0.05,xx,0.343,0.3433611,match
+"Table 1: Engel's Law, income centred at its mean",tau = 0.25,(Intercept),561.277,561.2771618,match
+"Table 1: Engel's Law, income centred at its mean",tau = 0.25,xx,0.474,0.4741032,match
+"Table 1: Engel's Law, income centred at its mean",tau = 0.50,(Intercept),631.845,631.8445387,match
+"Table 1: Engel's Law, income centred at its mean",tau = 0.50,xx,0.560,0.5601806,match
+"Table 1: Engel's Law, income centred at its mean",tau = 0.75,(Intercept),695.123,695.1231174,match
+"Table 1: Engel's Law, income centred at its mean",tau = 0.75,xx,0.644,0.6440141,match
+"Table 1: Engel's Law, income centred at its mean",tau = 0.95,(Intercept),760.745,760.7446674,match
+"Table 1: Engel's Law, income centred at its mean",tau = 0.95,xx,0.709,0.7090685,match
