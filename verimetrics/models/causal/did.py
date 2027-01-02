@@ -538,6 +538,9 @@ def event_study(
         Also ``"iid"``, ``"HC0"``–``"HC3"``, ``"cluster"``, ``"HAC"``.
     omitted_period : int, default -1
         Relative period held out as the baseline in the event-study graph.
+        Must be one of the event times in the data (``SpecificationError``
+        otherwise).  Rows with a missing event time are dropped, so
+        never-treated units are not used as controls.
     lags : int, optional
         Number of Newey-West lags (required when ``vcov="HAC"``).
     time : str, optional
@@ -630,7 +633,13 @@ def _event_study_fit(
 
     unique_periods = sorted(data[event_col].dropna().unique())
     if omitted_period not in unique_periods:
-        omitted_period = unique_periods[0]
+        # Stata's ib(#). and fixest's i(ref = #) both refuse a base level that
+        # is not in the data; earlier versions silently used the first period.
+        raise SpecificationError(
+            f"event_study(): omitted_period={omitted_period} is not a value of "
+            f"'{event_col}' (values: {[float(p) for p in unique_periods]}). Pass "
+            f"omitted_period= one of them."
+        )
 
     cov_rhs = _covariates_excluding(rhs, treatment, post)
     event_fml = f"{dep_var} ~ C({treatment}_event_cat, Treatment({omitted_period}))"
