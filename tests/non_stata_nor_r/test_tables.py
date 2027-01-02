@@ -67,3 +67,10 @@ def test_latex_has_no_bare_angle_brackets(fits):
     tex = vm.etable(list(fits)).to_latex()
     assert "<" not in tex and ">" not in tex
     assert r"* p\textless{}0.1, ** p\textless{}0.05, *** p\textless{}0.01" in tex
+
+
+def test_latex_without_summary_rows_has_one_closing_rule(fits):
+    """stats=() must not leave a \\midrule directly above \\bottomrule."""
+    tex = vm.etable(list(fits), stats=()).to_latex()
+    assert "\\midrule\n\\bottomrule" not in tex
+    assert tex.count("\\midrule") == 1
