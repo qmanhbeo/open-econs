@@ -170,8 +170,20 @@ def main():
     results.mkdir(exist_ok=True)
     comparison.to_csv(results / "comparison.csv", index=False)
     (results / "tables.md").write_text("\n".join([*top, *lines, *notes]) + "\n", encoding="utf-8")
+    manuscript_table(fm1, fm2, results)
     print(top[0].replace("**", ""))
     print(f"Saved to {results}")
+
+
+def manuscript_table(fm1, fm2, results):
+    """The cumulative link models as a reader would put them in a paper, built
+    with vm.etable, in LaTeX. etable takes the slopes from tidy(), which does
+    not list the thresholds, so the thresholds are not in this file."""
+    table = vm.etable({"fm1": fm1, "fm2": fm2}, digits=3, stats=("nobs", "ll", "vcov"),
+                      labels={"tempwarm": "Temperature: warm", "contactyes": "Contact: yes"})
+    (results / "clm.tex").write_text(
+        table.to_latex(caption="Cumulative link models for the bitterness of wine",
+                       label="tab:wine") + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -9,6 +9,9 @@ ratings in all.
 - **Code:** [replicate.py](replicate.py)
 - **Results:** [results/tables.md](results/tables.md), and every number at full
   precision in [results/comparison.csv](results/comparison.csv)
+- **Table for a paper:** [the two models](results/clm.tex) built with
+  `vm.etable`, in LaTeX. The thresholds are not in it: `etable` shows what
+  `tidy()` lists, which is the slopes.
 
 ```python
 fm1 = vm.ologit("rating ~ tempwarm + contactyes", wine, vcov="iid")
